@@ -1,8 +1,8 @@
 [
   {
     "id": "talent",
-    "name": "Talent / hiring",
-    "description": "People the brand would want to hire.",
+    "name": "Talent",
+    "description": "The brand gets their labour: people the brand would want to employ.",
     "scorer_question": "Would this brand want to hire this person?",
     "rubric": {
       "0-3": "No relevant skills or not looking.",
@@ -25,14 +25,14 @@
   {
     "id": "builder",
     "name": "Builder / IP",
-    "description": "People who can solve the brand's technical problem or build on its product.",
-    "scorer_question": "Could this person build something valuable on or for this brand's product during or after the event?",
+    "description": "The brand gets their output and ideas: people (or startups) who can solve the brand's problem or make something the brand can use.",
+    "scorer_question": "Could this person produce something valuable for this brand (a solution to its problem, a prototype, a pilot-ready product) during or after the event?",
     "rubric": {
       "0-3": "No building track record.",
-      "4-6": "Some building, not clearly relevant.",
-      "7-10": "Relevant shipped work, hackathon wins, or a demo offer that matches the brand's problem."
+      "4-6": "Some building, not clearly relevant to the brand's problem.",
+      "7-10": "Relevant shipped work, hackathon wins, a demo offer, or a startup product that matches the brand's problem."
     },
-    "positive_signals": ["hackathon wins", "users or stars on a project", "offers a demo", "already prototyped on the brand's product"],
+    "positive_signals": ["hackathon wins", "users or stars on a project", "offers a demo", "built something that matches the brand's problem", "founder of a product the brand could pilot"],
     "negative_signals": ["no projects", "only theory"],
     "heuristic_features": [
       { "field": "has_shipped", "weight": 3 },
@@ -46,37 +46,38 @@
     "color": "#0EA5E9"
   },
   {
-    "id": "pipeline",
-    "name": "Pipeline",
-    "description": "People whose company could buy from the brand.",
-    "scorer_question": "Could this person or their company become a customer of this brand, and can they influence the purchase?",
+    "id": "customer",
+    "name": "Customer",
+    "description": "The brand gets their money or usage: people who could buy, use, renew or expand, including existing users and developers adopting the product. Their product feedback counts here.",
+    "scorer_question": "Could this person or their company buy, use, renew or expand use of this brand's product, can they influence that decision, and would their feedback shape the product?",
     "rubric": {
-      "0-3": "Not a plausible buyer (student, wrong company type, competitor).",
-      "4-6": "Plausible company but low seniority or no stated need.",
-      "7-10": "Decision maker at a fitting company who describes a concrete pain the brand solves."
+      "0-3": "Not a plausible buyer or user (wrong company type, competitor, no need).",
+      "4-6": "Plausible buyer or user but low seniority or no stated need.",
+      "7-10": "Decision maker or active user at a fitting company who describes a concrete pain the brand solves, or already uses or has tried the product."
     },
-    "positive_signals": ["describes a concrete pain", "actively evaluating tools", "decision-making title", "company of 11-1000 people", "recently raised or scaling team"],
-    "negative_signals": ["student", "works for a competitor", "just networking"],
+    "positive_signals": ["describes a concrete pain", "actively evaluating tools", "decision-making title", "company of 11-1000 people", "recently raised or scaling team", "already uses or has tried the brand's product or API", "tried and churned from alternatives"],
+    "negative_signals": ["student with no buying role", "works for a competitor", "just networking"],
     "heuristic_features": [
       { "field": "is_senior", "weight": 3 },
       { "field": "mid_size_company", "weight": 2 },
       { "field": "mentions_pain", "weight": 4 },
-      { "field": "is_student", "weight": -3 }
+      { "field": "uses_product", "weight": 1 },
+      { "field": "is_student", "weight": -2 }
     ],
     "outcome_label": "became_customer",
     "owner_role": "AE",
-    "followup_template": "Offer a short call about the pain they described, with the booking link https://cal.com/demo-brand/intro.",
+    "followup_template": "Offer a short call about the pain they described, with the booking link https://cal.com/demo-brand/intro. If they already use the product, ask for feedback instead.",
     "color": "#16A34A"
   },
   {
-    "id": "reach",
-    "name": "Brand / reach",
-    "description": "People who will amplify the brand to an audience.",
-    "scorer_question": "Will this person meaningfully amplify the brand (audience, community, content)?",
+    "id": "amplifier",
+    "name": "Amplifier",
+    "description": "The brand gets their audience: people who will spread the word through a community, newsletter, podcast or following.",
+    "scorer_question": "Will this person meaningfully amplify the brand to an audience (community, content, following)?",
     "rubric": {
       "0-3": "No audience or community role.",
       "4-6": "Some public presence.",
-      "7-10": "Runs a community, newsletter, podcast or has a large engaged following."
+      "7-10": "Runs a community, newsletter or podcast, or has a large engaged following."
     },
     "positive_signals": ["runs a community", "newsletter or podcast", "follower numbers stated", "has an X handle"],
     "negative_signals": ["no public presence"],

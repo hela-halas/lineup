@@ -9,10 +9,10 @@
   ],
   "pillar_notes": {},
   "presets": {
-    "Hiring event":    { "talent": 60, "builder": 25, "pipeline": 5,  "reach": 10 },
-    "Hackathon / IP":  { "talent": 20, "builder": 60, "pipeline": 5,  "reach": 15 },
-    "Pipeline dinner": { "talent": 5,  "builder": 10, "pipeline": 75, "reach": 10 },
-    "Brand launch":    { "talent": 10, "builder": 15, "pipeline": 25, "reach": 50 }
+    "Hiring event":    { "talent": 60, "builder": 25, "customer": 5,  "amplifier": 10 },
+    "Hackathon / IP":  { "talent": 20, "builder": 60, "customer": 5,  "amplifier": 15 },
+    "Pipeline dinner": { "talent": 5,  "builder": 10, "customer": 75, "amplifier": 10 },
+    "Brand launch":    { "talent": 10, "builder": 15, "customer": 25, "amplifier": 50 }
   },
   "active_preset": "Pipeline dinner"
 }

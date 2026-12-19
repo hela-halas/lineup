@@ -1,7 +1,7 @@
 [
-  { "id": "tm1", "name": "Ola (Founder)", "role": "founder", "owns_pillars": ["pipeline"] },
-  { "id": "tm2", "name": "Marek (Account Executive)", "role": "AE", "owns_pillars": ["pipeline"] },
+  { "id": "tm1", "name": "Ola (Founder)", "role": "founder", "owns_pillars": ["customer"] },
+  { "id": "tm2", "name": "Marek (Account Executive)", "role": "AE", "owns_pillars": ["customer"] },
   { "id": "tm3", "name": "Priya (Recruiter)", "role": "recruiter", "owns_pillars": ["talent"] },
   { "id": "tm4", "name": "Jonas (Engineer)", "role": "engineer", "owns_pillars": ["builder"] },
-  { "id": "tm5", "name": "Clara (Marketing)", "role": "marketing", "owns_pillars": ["reach"] }
+  { "id": "tm5", "name": "Clara (Marketing)", "role": "marketing", "owns_pillars": ["amplifier"] }
 ]
