@@ -5,7 +5,7 @@ export const labels = {
     is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers"
 };
 export function failed(a: any, event: any) {
-    if (a.imported || a.incomplete || a.archived || a.override)
+    if (a.decision || a.imported || a.incomplete || a.archived || a.override)
         return "";
     for (const { field, operator, value } of event.eligibility_rules) {
         if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
@@ -69,8 +69,9 @@ export function redistribute(pillars: any[], weights: any, id = "", value = 0) {
 export function rank(d: any) {
     const { event, pillars, weights } = d;
     for(const a of d.rows)delete a.suggestion
-    const scored = d.rows.filter(a => !a.imported && !a.archived && !a.incomplete && !a.failure);
-    for (const a of scored) {
+    const rated=d.rows.filter(a=>!a.archived&&!a.incomplete&&!a.failure)
+    const scored=rated.filter(a=>!a.imported)
+    for (const a of rated) {
         a.total = 0;
         // Shift only the selection order, leaving displayed outcome probabilities intact.
         a.preference = d.taste && !a.decision ? probability(d.taste,a.features)-.5 : 0;

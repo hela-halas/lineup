@@ -296,7 +296,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     }
     const tabs = { review: "To review", accept: "Accepted", waitlist: "Waitlist", decline: "Declined", ineligible: "Ineligible" };
     function retrain(){
-        d.models=train(d)
+        d.models={...d.models,...train(d)}
         d.taste=trainTaste(d.feedback)
         refreshRanking(d)
     }
@@ -542,6 +542,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 retrain();
             }
             if (act === "go") {
+                assignmentChoice=""
                 if(page!==id&&typeof window!=="undefined")window.scrollTo?.(0,0)
                 page = id;
                 if(page==="train")refreshRanking(d);

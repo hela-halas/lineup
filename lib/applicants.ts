@@ -47,7 +47,7 @@ export function mapGuest(guest,questions=[]){
 export function questionColumns(headers:string[]){
     const last=headers.lastIndexOf("ticket_name")
     const fields=last>=0?headers.slice(last+1):headers.filter(h=>!Object.values(standardFields).includes(h)&&!["first_name","last_name","phone_number","checked_in_at","ticket_type_id"].includes(h))
-    return fields.filter(h=>h&&!h.startsWith("outcome_")&&!["vip","notable","must_invite","sector"].includes(h))
+    return fields.filter(h=>h&&!h.startsWith("outcome_")&&!["vip","notable","must_invite","sector","event_id","survey_response_rating","survey_response_feedback","rating","feedback","anonymous","is_anonymous"].includes(h))
 }
 export type RawRow = Record<string, string>;
 export function applicants(rows: RawRow[]) {

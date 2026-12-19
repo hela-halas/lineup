@@ -1,6 +1,6 @@
 import {importSatisfaction} from "./outcomes.ts"
 import {prepareForm} from "./forms.ts"
-import {questionField,applicants,questionColumns} from "./applicants.ts"
+import {applicants,questionColumns} from "./applicants.ts"
 import {initialiseLibrary} from "./pillar.ts"
 export const homeId="warsaw"
 export function mockCalendar(d){
@@ -45,7 +45,7 @@ export function applyMeta(d,meta){
 
 export function summaryFor(meta,state,extra=[]){
     if(!state?.rows)return meta
-    const unique=new Map<string,any>([...state.rows,...extra].map(a=>[a.id,a]))
+    const unique=new Map<string,any>([...extra,...state.rows].map(a=>[a.id,a]))
     const counts={approved:0,pending_approval:0,waitlist:0}
     for(const a of unique.values()){
         const status=({accept:"approved",decline:"declined",waitlist:"waitlist"})[a.decision]||a.platform_status||"pending_approval"
@@ -57,6 +57,12 @@ export function summaryFor(meta,state,extra=[]){
 export function importExport(d,raw){
     const columns=Object.keys(raw[0]||{})
     if(!columns.includes("guest_id"))throw Error("Choose a Luma CSV with a guest_id column.")
+    for(const row of raw){
+        const ticket=row.ticket_type_id||""
+        const source=row.event_id||(d.meta.mock&&ticket.startsWith("ticket-demo-")?ticket.slice(12):
+            d.meta.mock&&ticket==="ttype-MOCKstandard01"?homeId:"")
+        if(row.event_label||source&&source!==d.meta.id)throw Error("Choose a guest export for this event. Historical data belongs in Learning.")
+    }
     const known=new Set(d.rows.map(a=>a.id))
     const fresh=raw.filter(row=>{
         const id=row.guest_id?.trim()

@@ -1086,7 +1086,7 @@ function applyMeta(d,meta){
 
 function summaryFor(meta,state,extra=[]){
     if(!state?.rows)return meta
-    const unique=new Map            ([...state.rows,...extra].map(a=>[a.id,a]))
+    const unique=new Map            ([...extra,...state.rows].map(a=>[a.id,a]))
     const counts={approved:0,pending_approval:0,waitlist:0}
     for(const a of unique.values()){
         const status=({accept:"approved",decline:"declined",waitlist:"waitlist"})[a.decision]||a.platform_status||"pending_approval"
@@ -1098,6 +1098,12 @@ function summaryFor(meta,state,extra=[]){
 function importExport(d,raw){
     const columns=Object.keys(raw[0]||{})
     if(!columns.includes("guest_id"))throw Error("Choose a Luma CSV with a guest_id column.")
+    for(const row of raw){
+        const ticket=row.ticket_type_id||""
+        const source=row.event_id||(d.meta.mock&&ticket.startsWith("ticket-demo-")?ticket.slice(12):
+            d.meta.mock&&ticket==="ttype-MOCKstandard01"?homeId:"")
+        if(row.event_label||source&&source!==d.meta.id)throw Error("Choose a guest export for this event. Historical data belongs in Learning.")
+    }
     const known=new Set(d.rows.map(a=>a.id))
     const fresh=raw.filter(row=>{
         const id=row.guest_id?.trim()
@@ -1498,7 +1504,7 @@ function mapGuest(guest,questions=[]){
 function questionColumns(headers         ){
     const last=headers.lastIndexOf("ticket_name")
     const fields=last>=0?headers.slice(last+1):headers.filter(h=>!Object.values(standardFields).includes(h)&&!["first_name","last_name","phone_number","checked_in_at","ticket_type_id"].includes(h))
-    return fields.filter(h=>h&&!h.startsWith("outcome_")&&!["vip","notable","must_invite","sector"].includes(h))
+    return fields.filter(h=>h&&!h.startsWith("outcome_")&&!["vip","notable","must_invite","sector","event_id","survey_response_rating","survey_response_feedback","rating","feedback","anonymous","is_anonymous"].includes(h))
 }
                                      
 function applicants(rows          ) {
@@ -1546,7 +1552,7 @@ const labels = {
     is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers"
 };
 function failed(a     , event     ) {
-    if (a.imported || a.incomplete || a.archived || a.override)
+    if (a.decision || a.imported || a.incomplete || a.archived || a.override)
         return "";
     for (const { field, operator, value } of event.eligibility_rules) {
         if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
@@ -1610,8 +1616,9 @@ function redistribute(pillars       , weights     , id = "", value = 0) {
 function rank(d     ) {
     const { event, pillars, weights } = d;
     for(const a of d.rows)delete a.suggestion
-    const scored = d.rows.filter(a => !a.imported && !a.archived && !a.incomplete && !a.failure);
-    for (const a of scored) {
+    const rated=d.rows.filter(a=>!a.archived&&!a.incomplete&&!a.failure)
+    const scored=rated.filter(a=>!a.imported)
+    for (const a of rated) {
         a.total = 0;
         // Shift only the selection order, leaving displayed outcome probabilities intact.
         a.preference = d.taste && !a.decision ? probability(d.taste,a.features)-.5 : 0;
@@ -2178,7 +2185,7 @@ function mount(root             , d     , api     , signal             , Papa   
     }
     const tabs = { review: "To review", accept: "Accepted", waitlist: "Waitlist", decline: "Declined", ineligible: "Ineligible" };
     function retrain(){
-        d.models=train(d)
+        d.models={...d.models,...train(d)}
         d.taste=trainTaste(d.feedback)
         refreshRanking(d)
     }
@@ -2424,6 +2431,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 retrain();
             }
             if (act === "go") {
+                assignmentChoice=""
                 if(page!==id&&typeof window!=="undefined")window.scrollTo?.(0,0)
                 page = id;
                 if(page==="train")refreshRanking(d);
