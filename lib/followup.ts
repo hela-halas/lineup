@@ -1,5 +1,7 @@
-export function assign(d, a) {
-    a.acceptedTag = a.roomTag || a.tag || d.pillars[0].id;
+export function assign(d, a,objective="") {
+    const tag=[objective,a.roomTag,a.tag].find(id=>d.pillars.some(p=>p.id===id))||d.pillars[0].id
+    if(tag===a.acceptedTag&&a.owner)return
+    a.acceptedTag = tag;
     const p = d.pillars.find(p => p.id === a.acceptedTag);
     const owners = d.team.filter(t => t.owns_pillars.includes(p.id));
     d.turns ??= {};
@@ -16,7 +18,7 @@ export function outreach(a, p) {
                 /co-host/i.test(template) ? ["Would you like early access for a story or a session we could co-host?", "Content agreed"] :
                     ["Could we talk about " + p.name.toLowerCase() + " together?", p.name];
     const topic = (/challenge|roles/i.test(template) && a.features.has_shipped ? a.built : a.why_attend) || a.title;
-    return { outcome, brief: `${a.title} at ${a.company}. ${a.why_attend} Discuss ${p.name} and their recent work. Open with “What prompted your interest in ${dTopic(a)}?”`,
+    return { outcome, brief: `${[a.title,a.company].filter(Boolean).join(" at ")||a.name}. ${a.why_attend} Discuss ${p.name} and their recent work. Open with “What prompted your interest in ${dTopic(a)}?”`,
         draft: `Hi ${a.name.split(" ")[0] || "there"},\n\nThanks for joining us! ${topic ? "You mentioned “" + topic + "”" : ""}\n\n${ask}\n\n${a.owner.name.split(" ")[0]}` };
 }
 function dTopic(a) { return a.features.offers_demo ? "giving a demo" : a.features.open_to_roles ? "exploring a new role" : "this event"; }

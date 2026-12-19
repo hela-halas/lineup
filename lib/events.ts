@@ -26,6 +26,7 @@ export function mockEvent(base,meta){
 }
 export function applyMeta(d,meta){
     d.meta=meta
+    if(!meta.mock&&meta.max_capacity!=null)d.localCapacity=meta.max_capacity
     const total=d.localCapacity??meta.max_capacity
     if(d.csvQuestions){
         meta.registration_questions=d.csvQuestions

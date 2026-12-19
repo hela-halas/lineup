@@ -64,6 +64,7 @@ export function redistribute(pillars: any[], weights: any, id = "", value = 0) {
 }
 export function rank(d: any) {
     const { event, pillars, weights } = d;
+    for(const a of d.rows)delete a.suggestion
     const scored = d.rows.filter(a => !a.imported && !a.archived && !a.incomplete && !a.failure);
     for (const a of scored) {
         a.total = 0;
@@ -125,11 +126,11 @@ export function isPriority(a,event){
 export function explain(a,d){
     const priority=isPriority(a,d.event)
     const pending=a.imported||a.incomplete||a.archived||a.unassessed
-    a.verdict=a.failure?"Ineligible":pending?"Maybe":a.suggestion==="accept"?"Yes":priority||a.suggestion==="waitlist"?"Maybe":"No"
+    a.verdict=a.decision?"Reviewed":a.failure?"Ineligible":pending?"Maybe":a.suggestion==="accept"?"Yes":priority||a.suggestion==="waitlist"?"Maybe":"No"
     if(priority&&!a.failure&&!pending&&a.suggestion==="decline")a.suggestion="waitlist"
     a.confidence=a.failure?"High":pending||a.junk?"Low":a.features.answer_quality>=.5&&a.title&&a.company?"High":"Medium"
     a.fit=Object.fromEntries(d.pillars.map(p=>[p.id,a.scores?.[p.id]?.unknown?null:(a.scores?.[p.id]?.final??a.scores?.[p.id]?.score??0)/10]))
-    const why=a.unassessed?"Required signals were not asked on this form. Review manually.":a.imported?"Already "+a.platform_status+" on Luma.":a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
+    const why=a.decision?"Host decision · "+a.decision:a.unassessed?"Required signals were not asked on this form. Review manually.":a.imported?"Already "+a.platform_status+" on Luma.":a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
         a.verdict==="Yes"?"Within the proposed approval count.":priority?"Host priority. Keep for review.":a.verdict==="Maybe"?"Within the waitlist range.":"Outside the proposed room and waitlist."))
     const factors=d.pillars.filter(p=>d.weights[p.id]>0&&a.scores?.[p.id]).sort((p,q)=>a.fit[q.id]*d.weights[q.id]-a.fit[p.id]*d.weights[p.id])
     a.reasons=[why,...factors.map(p=>p.name+" · "+a.scores[p.id].reason),

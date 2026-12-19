@@ -2,9 +2,9 @@ import {formQuestions,formAnalysis,prepareForm} from "../lib/forms.ts"
 import {formSetup} from "./formSetup.ts"
 import {simulation,mergeArrivals} from "../lib/live.ts"
 import {applyMeta,importExport} from "../lib/events.ts"
-import {attendance,showRate} from "../lib/attendance.ts";
+import {attendance,showRate,roomSize,approvedGuest,anonymousApprovals,seatTargets,setSeats} from "../lib/attendance.ts";
 import { addPillar, initialiseLibrary } from "../lib/pillar.ts";
-import { outreach } from "../lib/followup.ts";
+import { outreach,assign } from "../lib/followup.ts";
 import { train, trainTaste } from "../lib/train.ts";
 import { status, decide } from "../lib/decisions.ts";
 
@@ -67,7 +67,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         }
     }
     function board() {
-        const guests = d.rows.filter(a => a.decision === "accept");
+        const guests = d.rows.filter(a => approvedGuest(a)&&a.owner);
         const counts = ["Expected hires", "Meetings held", "Projects started", "Content agreed"];
         return `<div class="page-heading"><div><span class="eyebrow">After the event</span><h1>Follow-ups</h1><p>Every accepted guest has one team contact. Briefs and drafts are ready for review.</p></div><span class="simulation-label">${uiIcon("info")} Simulation only</span></div>
         <section class="outcome-summary"><div class="section-heading"><h2>Simulated outcomes</h2><small>Fictional scenarios, not measured conversions</small></div><div class="grid outcome-grid">${counts.map(k => `<label class="outcome-stat">${k}<strong>${guests.filter(a => a.outcome === k).length}</strong><small>Simulated</small></label>`).join("")}</div><div class="pillar-breakdown">${P.map(p => `<span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}<b>${guests.filter(a => a.acceptedTag === p.id).length}</b></span>`).join("")}</div></section>
@@ -100,6 +100,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         else ids.add(id)
         activate([...ids],{...d.weights,[id]:d.previousWeights?.[id]||Math.round(100/ids.size)})
     }
+    let inspect="",assignmentChoice=""
     let page = initialPage||(location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup"), tab = "review", selected = "", query = "", busy = false;
     let saving = Promise.resolve();
     function persist() {
@@ -177,47 +178,72 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         return `<span class="avatar avatar-tone-${tone} ${extra}" aria-hidden="true">${esc(initials.toUpperCase())}</span>`;
     };
     const presets = () => `<div class="presets" role="group" aria-label="Event objective presets">${Object.keys(E.presets).map(k => btn("preset:" + k, esc(k), "preset-button" + (E.active_preset === k ? " active" : ""))).join("")}</div>`;
-    const sliders = () => `<div class="grid weight-grid">${P.map(p => `<label class="weight-control" title="${esc(p.description)}" style="--pillar-color:${p.color}"><span class="weight-label"><span class="pillar-name"><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</span><strong id="v-${p.id}">${d.weights[p.id]}%</strong></span><input type="range" data-weight="${p.id}" value="${d.weights[p.id]}" style="accent-color:${p.color}" aria-label="${esc(p.name)} weight"></label>`).join("")}</div>`;
+    const sliders = () => `<div class="grid weight-grid">${P.map(p => `<label class="weight-control" title="${esc(p.description)}" style="--pillar-color:${p.color}"><span class="weight-label"><span class="pillar-name"><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</span><strong id="v-${p.id}">${+d.weights[p.id].toFixed(2)}%</strong></span><input type="range" data-weight="${p.id}" value="${d.weights[p.id]}" style="accent-color:${p.color}" aria-label="${esc(p.name)} weight"><span class="seat-input">Seats ${page==="setup"?`<input type="number" min="0" max="${roomSize(d)}" data-seats="${p.id}" value="${seatTargets(d)[p.id]}" ${P.length===1?"readonly":""}>`:`<b data-count="${p.id}">${seatTargets(d)[p.id]}</b>`}</span></label>`).join("")}</div>`;
     const field = (key, label, type = "text") => `<label class="form-field">${label}<input type="${type}" min="0" data-field="${key}" value="${esc(E[key])}"></label>`;
     E.hard_cap??=Math.ceil(E.capacity*1.2)
     E.risk??=1.65
     E.rates??={}
     if(Object.values(d.models).some((m:any)=>!Object.hasOwn(m,"negative")||m.keys?.includes("score")))retrain()
+    function members(id){
+        return d.rows.filter(a=>approvedGuest(a)?a.acceptedTag===id:
+            d.screened&&a.suggestion==="accept"&&a.roomTag===id)
+    }
     function composition(g){
-        const ceiling=Math.max(1,g.target,g.expected+g.waiting)
-        const width=n=>(100*n/ceiling).toFixed(2)+"%"
-        return `<div class="composition-group" style="--pillar-color:${g.color}"><div class="composition-title"><b><i class="pillar-dot" style="background:${g.color}" aria-hidden="true"></i>${esc(g.name)}</b><strong>${g.expected.toFixed(1)}<small> seats</small></strong></div>
-        <small class="composition-estimate">${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small>
-        <div class="mix" style="--tone:${g.color}" aria-hidden="true">
-        <div style="width:${width(g.approved)}"></div>
-        <div style="width:${width(g.expected-g.approved)}"></div>
-        <div style="width:${width(g.waiting)}"></div>
-        <i style="left:${width(g.target)}"></i></div>
-        <small class="composition-detail">${g.approved.toFixed(1)} approved · ${g.target.toFixed(1)} target · ${g.waiting.toFixed(1)} waitlist</small></div>`
+        const people=members(g.id)
+        const accepted=people.filter(approvedGuest).length
+        const proposed=people.length-accepted
+        const remaining=g.target-accepted
+        const width=n=>100*n/Math.max(1,g.target,people.length)+"%"
+        return `<div class="composition-group" style="--pillar-color:${g.color}">
+        <button class="composition-title inspect-group" data-action="group:${g.id}" aria-expanded="${inspect===g.id}"><b><i class="pillar-dot" style="background:${g.color}"></i>${esc(g.name)}</b>${uiIcon("chevron-down")}</button>
+        <div class="allocation">${[["Target",g.target],["Accepted",accepted],["Proposed",proposed],["Remaining",remaining]].map(([label,n])=>`<span>${label}<b>${n}</b></span>`).join("")}</div>
+        <div class="mix" style="--tone:${g.color}" aria-hidden="true"><div style="width:${width(accepted)}"></div><div style="width:${width(proposed)}"></div><i style="left:${width(g.target)}"></i></div>
+        <small class="${remaining<0?"bad":""}">${remaining<0?-remaining+" over target":remaining?remaining+" below target":"Target filled"} · ${Math.round(100*g.rate)}% show rate</small>
+        ${inspect===g.id?people.map(a=>btn("guest:"+a.id,esc(a.name||a.email)+" · "+(approvedGuest(a)?"Accepted":"Proposed"),"inspect-guest")).join("")||"<small>No guests here yet.</small>":""}</div>`
     }
     function forecast(){
         const live=page==="screen"&&d.screened&&d.room
         const f=live||attendance(d)
-        const seats: {color:string;state:"approved"|"proposed"|"open";label:string}[]=[]
-        let approvedCount=0,proposedCount=0
-        for(const g of f.groups){
-            const approved=live?d.rows.filter(a=>a.decision==="accept"&&a.roomTag===g.id).length:0
-            const proposed=Math.max(0,(g.count||0)-approved)
-            approvedCount+=approved;proposedCount+=proposed
-            for(let i=0;i<approved;i++)seats.push({color:g.color,state:"approved",label:g.name+" · approved"})
-            for(let i=0;i<proposed;i++)seats.push({color:g.color,state:"proposed",label:g.name+" · proposed"})
-        }
-        const openCount=Math.max(0,(f.target||0)-seats.length)
-        for(let i=0;i<openCount;i++)seats.push({color:"#c7d2b5",state:"open",label:"Open seat"})
-        const maxDots=60
-        const visibleSeats=seats.slice(0,maxDots)
-        const seatMapHtml=visibleSeats.length?`<div class="room-seat-map" aria-label="Room seat composition: ${approvedCount} approved, ${proposedCount} proposed, ${openCount} open"><div class="seat-map-header"><span>Room seats</span><small>${live?`${approvedCount} approved · ${proposedCount} proposed`:`${proposedCount} planned`}${openCount?` · ${openCount} open`:""}</small></div><div class="seat-grid">${visibleSeats.map(s=>`<span class="seat-dot ${s.state}" style="--seat-color:${s.color}" title="${esc(s.label)}"></span>`).join("")}</div>${seats.length>maxDots?`<small class="seat-overflow">+${seats.length-maxDots} more seats</small>`:""}</div>`:""
-        return `<div class="forecast"><div class="room-heading"><span class="eyebrow">Room forecast</span>${uiIcon("users")}</div><h2>Approve ${f.count}${live?" total":""} → expect <span class="attendance-range">${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))}</span> attendees</h2>
-        <div class="forecast-stats"><div><small>Mean</small><strong>${f.mean.toFixed(1)}</strong></div><div><small>Target</small><strong>${f.target}</strong></div><div><small>Venue cap</small><strong>${f.cap}</strong></div></div><small class="planning-label">Planning estimate</small>
-        ${seatMapHtml}
-        ${f.mean+1e-8<f.target?`<p class="bad forecast-warning">${uiIcon("info")}<span>The current supply or risk limit leaves the target out of reach.</span></p>`:""}
-        ${live?live.warnings.map(w=>'<small class="room-warning">'+uiIcon("info")+esc(w)+"</small>").join("")+`<div class="forecast-legend"><small>Expected seats · solid approved · light proposed · striped waitlist · vertical mark target</small><div aria-hidden="true"><span><i class="legend-approved"></i>Approved</span><span><i class="legend-proposed"></i>Proposed</span><span><i class="legend-waitlist"></i>Waitlist</span></div></div>`:""}
-        <div class="grid room-composition">${f.groups.map(g=>live?composition(g):`<div class="composition-group"><div class="composition-title"><b><i class="pillar-dot" style="background:${g.color}" aria-hidden="true"></i>${esc(g.name)}</b><strong>${g.expected.toFixed(1)}<small> seats</small></strong></div><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></div>`).join("")}</div><div class="room-footer">${uiIcon("shield")}<small>Suggestions only. You make the admission decisions.</small></div></div>`
+        const accepted=d.rows.filter(approvedGuest)
+        const proposed=live?d.rows.filter(a=>!approvedGuest(a)&&a.suggestion==="accept"):[]
+        const approvedCount=accepted.length+anonymousApprovals(d)
+        const openCount=Math.max(0,roomSize(d)-approvedCount-proposed.length)
+        const seats=[...accepted,...proposed].map(a=>{
+            const state=approvedGuest(a)?"approved":"proposed"
+            const p=d.library.find(p=>p.id===(approvedGuest(a)?a.acceptedTag:a.roomTag))
+            const title=esc((a.name||a.email)+" · "+(p?.name||"Unassigned")+" · "+state)
+            return `<button data-action="guest:${esc(a.id)}" class="seat-dot ${state}" style="--seat-color:${p?.color||"#858674"}" title="${title}" aria-label="${title}"></button>`
+        })
+        const unassigned=accepted.filter(a=>!a.acceptedTag).length+anonymousApprovals(d)
+        const outside=accepted.filter(a=>a.acceptedTag&&!d.activeIds.includes(a.acceptedTag)).length
+        return `<div class="forecast"><div class="room-heading"><span class="eyebrow">Room forecast</span>${uiIcon("users")}</div>
+        <h2>${approvedCount} accepted · ${Math.max(0,roomSize(d)-approvedCount)} remaining</h2>
+        <div class="room-seat-map"><div class="seat-map-header"><span>Room seats</span><small>${proposed.length} proposed · ${openCount} open</small></div>
+        <div class="seat-grid">${seats.join("")}${'<span class="seat-dot approved" title="Unassigned · imported" style="--seat-color:#858674"></span>'.repeat(Math.min(300,anonymousApprovals(d)))}${'<span class="seat-dot open" title="Open seat"></span>'.repeat(Math.min(300,openCount))}</div>
+        ${openCount>300?"<small>Showing 300 open places</small>":""}
+        <small>Solid accepted · tinted proposed</small></div>
+        ${unassigned?`<small>${unassigned} unassigned · imported</small>`:""}${outside?`<small>${outside} assigned outside active objectives</small>`:""}
+        ${approvedCount>roomSize(d)?'<p class="bad">Accepted guests exceed capacity.</p>':""}
+        <div class="grid room-composition">${f.groups.map(composition).join("")}</div>
+        <div class="forecast-stats"><div><small>Capacity</small><strong>${roomSize(d)}</strong></div><div><small>Expected</small><strong>${Math.round(f.mean)}</strong></div><div><small>Venue cap</small><strong>${f.cap}</strong></div></div>
+        <small class="planning-label">${live?"With all proposals accepted":"Planning estimate for "+f.count+" approvals"} · expect ${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))} attendees after no-shows.</small>
+        ${live?live.warnings.map(w=>'<small class="room-warning">'+uiIcon("info")+esc(w)+"</small>").join(""):""}
+        <div class="room-footer">${uiIcon("shield")}<small>Suggestions only. You make the admission decisions.</small></div></div>`
+    }
+    function assignment(a){
+        if(!d.screened||a.archived||a.failure||a.imported&&!approvedGuest(a))return ""
+        const recommended=P.find(p=>p.id===(a.roomTag||a.tag))
+        const current=d.library.find(p=>p.id===a.acceptedTag)
+        const chosen=P.find(p=>p.id===(assignmentChoice||current?.id||recommended?.id))||P[0]
+        const n=members(chosen.id).filter(approvedGuest).length
+        const target=seatTargets(d)[chosen.id]
+        const fit=a.scores?.[recommended?.id]?.final
+        return `<section class="evidence-card seat-choice">
+        <b>${approvedGuest(a)?"Assigned · "+esc(current?.name||"Unassigned"):fit==null?"Choose an objective":"Recommended for "+esc(recommended.name)+" · "+fit.toFixed(1)+"/10"}</b>
+        <small>${esc(a.pickReason||a.scores?.[recommended?.id]?.reason)}</small>
+        <label>Invite for<select id="assignment">${P.map(p=>`<option value="${p.id}" ${p===chosen?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>
+        <small>${n} of ${target} ${esc(chosen.name)} seats filled. ${approvedGuest(a)&&current===chosen?"":(approvedGuest(a)?"Moving":"Accepting")+" this guest would fill seat "+(n+1)+(n>=target?" (over target)":"")+" and refresh proposals."}</small>
+        ${approvedGuest(a)?btn("assign","Save assignment"):""}</section>`
     }
     function assumptions(){
         return `<section class="setup-section attendance-planning"><div class="section-heading"><div><h2>Attendance planning</h2><p>Set the room limits and attendance assumptions.</p></div>${uiIcon("users")}</div>
@@ -248,7 +274,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         <p>Only new guest IDs are added. Existing answers and decisions stay unchanged. Use fictional exports only.</p>
         <small class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</small>
         <p class="good import-status" role="status">${esc(importNote)}</p>
-        <div class="row import-settings"><label>Capacity<input type="number" id="localCapacity" min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
+        <div class="row import-settings"><label>Capacity<input type="number" id="localCapacity" ${!d.meta.mock&&d.meta.max_capacity!=null?"readonly":""} min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
         <label>Require approval<select id="localApproval"><option value="yes" ${E.require_approval?"selected":""}>Yes</option><option value="no" ${!E.require_approval?"selected":""}>No</option></select></label>
         ${field("waitlist_size","Waitlist size","number")}</div><div id="remaining">${capacity()}</div></section>`
     }
@@ -325,7 +351,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         <section class="panel-recommendation"><div class="recommendation-heading"><span class="control-label">Recommendation · advisory</span>${a.decision?`<span class="decision ${esc(a.decision)}">${tabs[a.decision]}</span>`:""}</div>${a.suggestion ? `<div class="recommendation-score"><span class="suggestion ${esc(a.suggestion)}">Suggest ${esc(a.suggestion)}</span><span class="fit-score">${a.total.toFixed(2)}<small> / 10</small></span></div><small class="score-source">${esc(a.source)}</small>` : ""}
         ${d.taste&&a.rank&&!a.decision?`<small class="taste-adjustment">Your taste · ${a.preference>0?"+":""}${a.preference.toFixed(2)} ranking adjustment</small>`:""}
         <p class="verdict-detail">Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p><ol class="recommendation-reasons">${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p class="applicant-summary">${esc(a.summary)}</p><small class="total-reason">${esc(a.reason)}</small></section>
-        <div class="panel-review-actions">${a.imported ? '<p class="imported-status">Luma · '+esc(a.platform_status)+'</p>' : !d.screened ? '<p class="manual-review-note">Screen applicants to start review.</p>' : a.failure ? btn("override", uiIcon("shield")+"Override and review", "override-action") : a.archived ? "" : `<label class="decision-note">Decision note<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea></label><div class="row decision-actions">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, `<span>${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"}</span><kbd>${{accept:"A",waitlist:"W",decline:"D"}[k]}</kbd>`, "decision-action "+k+(k === "accept" ? " primary" : ""), `title="${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"} · ${{accept:"A",waitlist:"W",decline:"D"}[k]}"`)).join("")}</div><small class="human-decision-note">You make the admission decisions. Suggestions are advisory.</small>`}</div>
+        ${assignment(a)}<div class="panel-review-actions">${a.imported ? '<p class="imported-status">Luma · '+esc(a.platform_status)+'</p>' : !d.screened ? '<p class="manual-review-note">Screen applicants to start review.</p>' : a.failure ? btn("override", uiIcon("shield")+"Override and review", "override-action") : a.archived ? "" : `<label class="decision-note">Decision note<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea></label><div class="row decision-actions">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, `<span>${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"}</span><kbd>${{accept:"A",waitlist:"W",decline:"D"}[k]}</kbd>`, "decision-action "+k+(k === "accept" ? " primary" : ""), `title="${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"} · ${{accept:"A",waitlist:"W",decline:"D"}[k]}"`)).join("")}</div><small class="human-decision-note">You make the admission decisions. Suggestions are advisory.</small>`}</div>
         <div class="panel-evidence"><div class="section-heading"><h3>Evidence by pillar</h3><small>Self-reported</small></div>${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article class="evidence-card unknown" style="--pillar-color:${p.color}"><b>${esc(p.name)} · Unknown</b><small>${esc(s.reason)}</small></article>`:`<article class="evidence-card" style="--pillar-color:${p.color}"><div class="evidence-heading"><b><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</b><strong>${(a.fit?.[p.id]??0).toFixed(2)} fit</strong></div>
         <div class="evidence-signals">${evidence.positive.map(v=>'<div class="signal positive good"><span aria-hidden="true">＋</span><span>'+esc(v)+'</span></div>').join("")}
         ${evidence.negative.map(v=>'<div class="signal negative bad"><span aria-hidden="true">−</span><span>'+esc(v)+'</span></div>').join("")}</div>
@@ -337,7 +363,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         const rows = visible();
         if (!rows.length)
             return `<section class="empty-state queue-empty">${uiIcon("search")}<h3>No matching registrations.</h3><p>Try another search or review status.</p></section>`;
-        return `<div class="scroll"><table class="review-table applicant-table" aria-label="Applicant ranking and host decisions"><thead><tr><th class="col-rank" scope="col">#</th><th class="col-applicant" scope="col">Applicant</th><th class="col-verdict" scope="col">Verdict · host review</th><th class="col-secondary col-city" scope="col">City</th><th class="col-total" scope="col">Total</th>${P.map(p => `<th class="col-pillar" scope="col" style="--pillar-color:${p.color}"><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</th>`).join("")}<th class="col-suggestion" scope="col">Suggestion</th><th class="col-decision" scope="col">Decision</th><th class="col-secondary col-sync" scope="col">Sync</th><th class="col-secondary col-owner" scope="col">Owner</th></tr></thead><tbody>${rows.map(a => `<tr class="${highlights.has(a.id)?"arrived":a.id===selected?"selected":""}" data-id="${esc(a.id)}" id="${esc(a.id)}" aria-selected="${a.id===selected}"><td class="col-rank">${a.rank || "–"}</td><td class="col-applicant"><div class="applicant-cell">${personAvatar(a.name || a.email)}<div class="applicant-info"><div class="applicant-name"><b>${esc(a.name || a.email)}</b>${highlights.has(a.id)?'<span class="accept new-label">New</span>':""}${isPriority(a,E)?'<span class="priority-label">Priority</span>':""}</div><small class="applicant-company" title="${esc([a.title, a.company].filter(Boolean).join(" @ "))}">${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small><div class="row-flags">${flags(a)}</div><small class="source-label">Self-reported${a.sector?" · "+esc(a.sector):""}</small></div></div></td><td class="why col-verdict">${d.screened?`<div class="verdict-line"><span class="verdict ${esc(a.suggestion||"")}">${esc(a.verdict)}</span><small>${esc(a.confidence)} confidence</small></div><small class="verdict-reason" title="${esc(a.reasons[0])}">${esc(a.reasons[0])}</small>`:"–"}</td><td class="col-secondary col-city">${esc(a.city)}</td><td class="col-total" title="${esc(a.reason)}"><b class="fit-score">${a.total?.toFixed(1) ?? "–"}</b><small class="score-source">${a.total != null ? esc(a.source) : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td class="col-pillar pillar-score" style="--pillar-color:${p.color}" title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<div class="score-cell"><span class="score-bar" aria-hidden="true"><i style="width:${s.final * 10}%;background:${p.color}"></i></span><span class="score-value">${s.final.toFixed(1)}</span></div>` : '<span class="score-unknown">–</span>'}</td>`; }).join("")}<td class="col-suggestion">${a.suggestion ? `<span class="suggestion ${esc(a.suggestion)}">Suggest ${esc(a.suggestion)}</span>` : `<small class="eligibility-failure">${esc(a.failure)}</small>`}</td><td class="col-decision">${a.decision ? `<span class="decision ${esc(a.decision)}">${tabs[a.decision]}</span>` : a.imported?`<span class="decision imported">${esc(a.platform_status)}</span>`:'<span class="decision-pending">–</span>'}</td><td class="col-secondary col-sync">${a.sync === "Failed" ? btn("sync", "Failed · Retry", "sync-retry") : esc(a.sync || "–")}</td><td class="col-secondary col-owner">${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+        return `<div class="scroll"><table class="review-table applicant-table" aria-label="Applicant ranking and host decisions"><thead><tr><th class="col-rank" scope="col">#</th><th class="col-applicant" scope="col">Applicant</th><th class="col-verdict" scope="col">Verdict · host review</th><th class="col-secondary col-city" scope="col">City</th><th class="col-total" scope="col">Total</th>${P.map(p => `<th class="col-pillar" scope="col" style="--pillar-color:${p.color}"><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</th>`).join("")}<th class="col-suggestion" scope="col">Suggestion</th><th class="col-decision" scope="col">Decision</th><th class="col-secondary col-sync" scope="col">Sync</th><th class="col-secondary col-owner" scope="col">Owner</th></tr></thead><tbody>${rows.map(a => `<tr class="${highlights.has(a.id)?"arrived":a.id===selected?"selected":""}" data-id="${esc(a.id)}" id="${esc(a.id)}" aria-selected="${a.id===selected}"><td class="col-rank">${a.rank || "–"}</td><td class="col-applicant"><div class="applicant-cell">${personAvatar(a.name || a.email)}<div class="applicant-info"><div class="applicant-name"><b>${esc(a.name || a.email)}</b>${highlights.has(a.id)?'<span class="accept new-label">New</span>':""}${isPriority(a,E)?'<span class="priority-label">Priority</span>':""}</div><small class="applicant-company" title="${esc([a.title, a.company].filter(Boolean).join(" @ "))}">${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small><small>${esc(d.library.find(p=>p.id===(approvedGuest(a)?a.acceptedTag:a.roomTag||a.tag))?.name||(approvedGuest(a)?"Unassigned":""))}</small><div class="row-flags">${flags(a)}</div><small class="source-label">Self-reported${a.sector?" · "+esc(a.sector):""}</small></div></div></td><td class="why col-verdict">${d.screened?`<div class="verdict-line"><span class="verdict ${esc(a.suggestion||"")}">${esc(a.verdict)}</span><small>${esc(a.confidence)} confidence</small></div><small class="verdict-reason" title="${esc(a.reasons[0])}">${esc(a.reasons[0])}</small>`:"–"}</td><td class="col-secondary col-city">${esc(a.city)}</td><td class="col-total" title="${esc(a.reason)}"><b class="fit-score">${a.total?.toFixed(1) ?? "–"}</b><small class="score-source">${a.total != null ? esc(a.source) : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td class="col-pillar pillar-score" style="--pillar-color:${p.color}" title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<div class="score-cell"><span class="score-bar" aria-hidden="true"><i style="width:${s.final * 10}%;background:${p.color}"></i></span><span class="score-value">${s.final.toFixed(1)}</span></div>` : '<span class="score-unknown">–</span>'}</td>`; }).join("")}<td class="col-suggestion">${a.suggestion ? `<span class="suggestion ${esc(a.suggestion)}">Suggest ${esc(a.suggestion)}</span>` : `<small class="eligibility-failure">${esc(a.failure)}</small>`}</td><td class="col-decision">${a.decision ? `<span class="decision ${esc(a.decision)}">${tabs[a.decision]}</span>` : a.imported?`<span class="decision imported">${esc(a.platform_status)}</span>`:'<span class="decision-pending">–</span>'}</td><td class="col-secondary col-sync">${a.sync === "Failed" ? btn("sync", "Failed · Retry", "sync-retry") : esc(a.sync || "–")}</td><td class="col-secondary col-owner">${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
         if(signal.aborted)return
@@ -358,7 +384,8 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         if (!a || !d.screened)
             return;
         const rows = visible(), i = rows.indexOf(a);
-        decide(d, a, k, (document.getElementById("note") as HTMLTextAreaElement)?.value || "");
+        decide(d, a, k, (document.getElementById("note") as HTMLTextAreaElement)?.value || "",assignmentChoice);
+        assignmentChoice=""
         selected = visible()[i]?.id || "";
         persist();
         render();
@@ -391,8 +418,10 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             render();
             return;
         }
+        if(target.closest("button")||target.closest("tr[data-id]"))assignmentChoice=(document.getElementById("assignment") as HTMLSelectElement)?.value||""
         const row = target.closest<HTMLElement>("tr[data-id]");
         if (row && !target.closest("button")) {
+            assignmentChoice=""
             selected = row.dataset.id;
             render();
             return;
@@ -423,6 +452,13 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                     d.copyMessage=""
                 }
             }
+            if(act==="group")inspect=inspect===id?"":id
+            if(act==="guest"){selected=id;assignmentChoice=""}
+            if(act==="assign"){
+                const a=d.rows.find(a=>a.id===selected)
+                if(a&&approvedGuest(a))assign(d,a,assignmentChoice)
+                assignmentChoice=""
+            }
             if(act==="simulate"){
                 busy=true
                 await saving
@@ -437,7 +473,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 }
             }
             if (act === "send") {
-                const a = d.rows.find(a => a.id === id && a.decision === "accept");
+                const a = d.rows.find(a => a.id === id && approvedGuest(a));
                 if (a)
                     a.outcome = outreach(a, d.library.find(p => p.id === a.acceptedTag) || P[0]).outcome;
             }
@@ -530,6 +566,9 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             E.active_preset = "";
             d.weights = redistribute(P, d.weights, weight, +input.value);
             root.querySelectorAll<HTMLInputElement>("[data-weight]").forEach(x => { x.value = d.weights[x.dataset.weight]; document.getElementById("v-" + x.dataset.weight).textContent = x.value + "%"; });
+            const targets=seatTargets(d)
+            root.querySelectorAll<HTMLInputElement>("[data-seats]").forEach(x=>x.value=String(targets[x.dataset.seats]))
+            root.querySelectorAll<HTMLElement>("[data-count]").forEach(x=>x.textContent=String(targets[x.dataset.count]))
             if(page==="setup")updateFormPanel()
             root.querySelectorAll('[data-action^="preset"]').forEach(x => x.classList.remove("active"));
             if (page === "screen")
@@ -562,6 +601,19 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     };
     root.onchange = async (e) => {
         const input = e.target as HTMLInputElement;
+        if(input.id==="assignment"){
+            assignmentChoice=input.value
+            const block=root.querySelector(".seat-choice")
+            if(block)block.outerHTML=assignment(d.rows.find(a=>a.id===selected))
+            return
+        }
+        if(input.dataset.seats){
+            setSeats(d,input.dataset.seats,+input.value)
+            if(d.screened)rank(d)
+            persist()
+            render()
+            return
+        }
         if(input.dataset.objective){
             toggle(input.dataset.objective)
             persist()
@@ -585,8 +637,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             }else d.localApproval=input.value==="yes"
             applyMeta(d,d.meta)
             if(d.screened)rank(d)
-            document.getElementById("remaining").innerHTML=capacity()
-            document.getElementById("forecast").innerHTML=forecast()
+            render()
         }
         if (!input.files) {
             if (input.id !== "note")

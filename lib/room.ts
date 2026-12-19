@@ -1,4 +1,4 @@
-import {attendance} from "./attendance.ts"
+import {attendance,approvedGuest,anonymousApprovals,showRate} from "./attendance.ts"
 import {isPriority} from "./heuristic.ts"
 
 // Keep planning assignments separate from the host's decisions and owner routing.
@@ -30,16 +30,20 @@ export function propose(d,scored){
         variance+=g.rate*(1-g.rate)
         inc(companies,key(a.company));inc(sectors,key(a.sector));inc(roles,key(a.title))
     }
-    const locked=d.rows.filter(a=>a.decision==="accept")
+    const locked=d.rows.filter(approvedGuest)
+    const external=anonymousApprovals(d)
+    const fallback=showRate(forecast.target,d.event.paid)
     const priority=new Set<any>(choices.filter(a=>isPriority(a,d.event)))
     // Recalculate the sector limit if the candidate supply cannot fill the plan.
     function fill(){
+        mean=external*fallback
+        variance=mean*(1-fallback)
         for(const a of locked){
             const group=byId.get(a.acceptedTag)
             if(group)place(a,group,true)
-            else {picks.push(a);mean+=1;warnings.push("A prior assignment is outside the active objectives.")}
+            else {picks.push(a);mean+=fallback;variance+=fallback*(1-fallback)}
         }
-        while(mean+1e-8<forecast.target&&(!d.meta||picks.length<forecast.target)){
+        while(mean+1e-8<forecast.target&&(!d.meta||picks.length+external<forecast.target)){
             let best,high=-Infinity
             for(const g of groups){
                 if(g.count>=g.quota)continue
@@ -87,6 +91,6 @@ export function propose(d,scored){
         }
         if((a.decision||a.suggestion)==="waitlist")byId.get(a.tag).waiting+=byId.get(a.tag).rate
     }
-    d.room={...forecast,groups,mean,variance,high,low:Math.max(0,mean-forecast.z*Math.sqrt(variance)),count:picks.length,warnings}
+    d.room={...forecast,groups,mean,variance,high,low:Math.max(0,mean-forecast.z*Math.sqrt(variance)),count:picks.length+external,warnings}
     return [...picks.filter(a=>scored.includes(a)),...waiting]
 }
