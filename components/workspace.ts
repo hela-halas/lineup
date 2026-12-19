@@ -1,11 +1,11 @@
 import {simulation,mergeArrivals} from "../lib/live.ts"
-import {applyMeta} from "../lib/events.ts"
+import {applyMeta,importExport} from "../lib/events.ts"
 import {attendance,showRate} from "../lib/attendance.ts";
 import { addPillar } from "../lib/pillar.ts";
 import { outreach } from "../lib/followup.ts";
 import { train, trainTaste } from "../lib/train.ts";
 import { status, decide } from "../lib/decisions.ts";
-import { applicants } from "../lib/applicants.ts";
+
 export const esc = (v: any) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 export function flags(a: any) {
     return [a.incomplete ? "Incomplete application" : "", a.junk ? "Junk answer" : "", a.duplicate ? '<button data-link="' + esc(a.duplicate) + '">Possible duplicate · ' + (a.archived ? "archived" : "current") + '</button>' : ""].filter(Boolean).join(" ");
@@ -140,19 +140,32 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         <div class="grid">${P.map(p=>`<label>${esc(p.name)} (%)<input type="number" min="1" max="95" data-rate="${p.id}" placeholder="${Math.round(100*showRate(E.capacity))}" value="${E.rates[p.id]==null?"":Math.round(E.rates[p.id]*100)}"></label>`).join("")}</div></details>
         <div id="forecast">${forecast()}</div></section>`
     }
+    let importNote=""
     function capacity(){
         const m=d.meta
         if(!m)return ""
-        return `<div class="row"><b>Capacity ${m.max_capacity??d.localCapacity}</b><span class="accept">${m.max_capacity==null?"Saved in Lineup":"from Luma"}</span>
-        ${m.guest_counts.approved} approved · ${E.capacity} remaining · Approval ${m.require_approval?"required":"optional"} · Waitlist ${esc(m.waitlist_status)}</div>`
+        const approved=m.guest_counts.approved+d.rows.filter(a=>a.decision==="accept"&&!a.imported).length
+        const total=d.localCapacity??m.max_capacity
+        return `<div class="row"><b>Capacity ${total}</b> · ${approved} accepted · ${Math.max(0,total-approved)} remaining · Approval ${E.require_approval?"required":"optional"}</div>`
+    }
+    function importForm(){
+        if(!d.meta)return ""
+        return `<section><h2>Guest list</h2><div class="row">
+        <label class="button">Import Luma guest export (CSV)<input type="file" accept=".csv,text/csv" hidden></label>
+        <b>${d.rows.length} registrations</b></div>
+        <p>Only new guest IDs are added. Existing answers and decisions stay unchanged. Use fictional exports only.</p>
+        <p class="good" role="status">${esc(importNote)}</p>
+        <div class="row"><label>Capacity<input type="number" id="localCapacity" min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
+        <label>Require approval<select id="localApproval"><option value="yes" ${E.require_approval?"selected":""}>Yes</option><option value="no" ${!E.require_approval?"selected":""}>No</option></select></label>
+        ${field("waitlist_size","Waitlist size","number")}</div><div id="remaining">${capacity()}</div></section>`
     }
     function setup() {
         const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
         return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
- <section><h2>Event details</h2><div class="row">${capacity()}${field("waitlist_size", "Waitlist size", "number")}</div>
+ ${importForm()}<section><h2>Event details</h2>
  <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
  <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
- <div class="row"><b>${d.rows.length} registrations</b><label class="button">Import CSV<input type="file" accept=".csv" hidden></label> Mock Luma exports only</div></section>
+ </section>
  <section><h2>What matters at this event?</h2>${presets()}${sliders()}
  <details><summary>Scoring notes</summary>${P.map(p => `<label>${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</details>${extra}</section>
  ${assumptions()}<section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
@@ -420,6 +433,16 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     };
     root.onchange = async (e) => {
         const input = e.target as HTMLInputElement;
+        if(input.id==="localCapacity"||input.id==="localApproval"){
+            if(input.id==="localCapacity"){
+                if(!Number.isSafeInteger(+input.value)||+input.value<1){input.value=String(d.localCapacity??d.meta.max_capacity);return}
+                d.localCapacity=+input.value
+            }else d.localApproval=input.value==="yes"
+            applyMeta(d,d.meta)
+            if(d.screened)rank(d)
+            document.getElementById("remaining").innerHTML=capacity()
+            document.getElementById("forecast").innerHTML=forecast()
+        }
         if (!input.files) {
             if (input.id !== "note")
                 persist();
@@ -430,14 +453,10 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 const result = Papa.parse(await input.files[0].text(), { header: true, skipEmptyLines: true });
                 if (result.errors.length || !result.data.length)
                     throw Error("Check the CSV headers and quoting.");
-                const rows = applicants(result.data);
-                if (confirm("Replace the current queue and clear its decisions?")) {
-                    d.rows = rows;
-                    d.decisions = [];
-                    d.screened = false;
-                    persist();
-                    render();
-                }
+                const report=importExport(d,result.data)
+                importNote=report.added+" added · "+report.skipped+" duplicate guest IDs skipped"
+                persist()
+                render()
             }
             catch (error) {
                 alert(error.message);

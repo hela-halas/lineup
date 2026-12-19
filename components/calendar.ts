@@ -1,5 +1,5 @@
 import {mount,esc} from "./workspace.ts"
-import {applyMeta,homeId} from "../lib/events.ts"
+import {applyMeta,homeId,summaryFor} from "../lib/events.ts"
 export function calendar(root,events,api,signal,Papa,covers={}){
     let child
     const offline=location.protocol==="file:"
@@ -14,7 +14,7 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         root.innerHTML=`<header><div class="row"><b class="logo">◩ Lineup</b><button class="active">Events</button><small>Signed in as Northwind AI (demo)</small></div></header>
         <main class="calendar"><h1>Events</h1><div class="cards">${events.map(e=>{
             const counts=e.guest_counts
-            const total=counts.approved+counts.pending_approval+counts.waitlist
+            const total=e.registrations??(counts.approved+counts.pending_approval+counts.waitlist)
             if(visits(e.id)==null){
                 seen[e.id]=total
                 try{localStorage.setItem("lineup-seen-"+e.id,JSON.stringify(total))}catch{}
@@ -50,13 +50,14 @@ export function calendar(root,events,api,signal,Papa,covers={}){
             }
             const counts=state.meta.guest_counts
             Object.assign(meta,state.meta)
-            seen[id]=counts.approved+counts.pending_approval+counts.waitlist
+            seen[id]=state.rows.length
             try{localStorage.setItem("lineup-seen-"+id,JSON.stringify(seen[id]))}catch{}
             if(!offline)history.replaceState(null,"","/"+page+"?event="+encodeURIComponent(id))
             mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,async()=>{
                 child.abort()
                 Object.assign(meta,state.meta,{localCapacity:state.localCapacity})
                 try{events=await api({list:true})}catch{}
+                if(offline)Object.assign(meta,summaryFor(state.meta,state))
                 if(!signal.aborted)home()
             })
         }catch(err){home();root.insertAdjacentHTML("afterbegin","<p>"+esc(err.message)+"</p>")}

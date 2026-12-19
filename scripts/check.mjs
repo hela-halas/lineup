@@ -366,3 +366,20 @@ const shortDemo=mockEvent(source,calendarEvents[1])
 assert(shortDemo.rows.every(a=>Object.keys(a.answers).length===3&&!a.why_attend&&!a.built))
 assert(source.past.some(a=>a.event_label===shortDemo.meta.name&&a.why_attend))
 console.log('Short mock form and untouched history OK')
+import {importExport,summaryFor} from '../lib/events.ts'
+const csvState=structuredClone(imported)
+const rawRows=parse(fs.readFileSync('data/mock_luma_applicants.csv','utf8'))
+csvState.localCapacity=12
+csvState.localApproval=false
+decide(csvState,csvState.rows.find(a=>a.rank===1),'accept','Keep me')
+const prior=structuredClone(csvState.decisions)
+const newRow={...rawRows[0],guest_id:'gst-new-import'}
+const result=importExport(csvState,[...rawRows,newRow,newRow])
+assert.deepEqual(result,{added:1,skipped:85})
+assert.equal(importExport(csvState,[newRow]).added,0)
+assert.deepEqual(csvState.decisions,prior)
+assert.equal(csvState.event.require_approval,false)
+assert.equal(csvState.csvQuestions.length,11)
+assert.equal(summaryFor(csvState.meta,csvState).guest_counts.approved,1)
+assert(screen(csvState).filter(a=>a.suggestion==='accept'&&!a.decision).length<=11)
+console.log("Incremental CSV import, decisions, approval choice and remaining seats OK")

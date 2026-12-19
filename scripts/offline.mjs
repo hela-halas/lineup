@@ -43,7 +43,7 @@ try{
 if(!initial.demo)for(const e of events){
  try{
  const saved=JSON.parse(localStorage.getItem(e.id===homeId?storageKey:storageKey+'-'+e.id))
- if(saved?.meta)e.guest_counts=saved.meta.guest_counts
+ if(saved?.meta)Object.assign(e,summaryFor(e,saved))
  }catch{}
 }
 const offline=async b=>{
@@ -58,7 +58,10 @@ const offline=async b=>{
  const meta=events.find(e=>e.id===id)
  let saved=cache[id]
  if(!initial.demo)try{saved=JSON.parse(localStorage.getItem(key))||saved}catch{}
- return applyMeta({...mockEvent(initial,meta),...saved},meta)
+ const state={...mockEvent(initial,meta),...saved}
+ const original=structuredClone(meta)
+ original.guest_counts.approved=state.rows.filter(a=>a.platform_status==="approved").length
+ return applyMeta(state,original)
  }
  if(b.state){
  cache[id]=b.state

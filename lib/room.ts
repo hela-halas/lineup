@@ -35,7 +35,7 @@ export function propose(d,scored){
     // Recalculate the sector limit if the candidate supply cannot fill the plan.
     function fill(){
         for(const a of locked)place(a,byId.get(a.acceptedTag)||byId.get(a.tag)||groups[0],true)
-        while(mean+1e-8<forecast.target){
+        while(mean+1e-8<forecast.target&&(!d.meta||picks.length<forecast.target)){
             let best,high=-Infinity
             for(const g of groups){
                 if(g.count>=g.quota)continue

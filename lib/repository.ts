@@ -1,6 +1,6 @@
 import Papa from "papaparse"
 import {load} from "./store.ts"
-import {applyMeta,homeId,mockCalendar,mockEvent} from "./events.ts"
+import {summaryFor,applyMeta,homeId,mockCalendar,mockEvent} from "./events.ts"
 import {lumaReader} from "./platforms/luma.ts"
 import {screen} from "./heuristic.ts"
 import {mergeArrivals} from "./live.ts"
@@ -19,7 +19,11 @@ export async function listEvents(){
     const events=reader?await reader.events():mockCalendar(load(parse,true))
     return Promise.all(events.map(async meta=>{
         const saved=await readState(meta.id)
-        if(!reader)counts(meta,await arrivals(meta.id))
+        if(!reader){
+            const extra=await arrivals(meta.id)
+            if(saved)return summaryFor(meta,saved,extra)
+            counts(meta,extra)
+        }
         return {...meta,localCapacity:saved?.localCapacity}
     }))
 }

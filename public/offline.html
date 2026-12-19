@@ -171,14 +171,48 @@ function mockEvent(base,meta){
 
 function applyMeta(d,meta){
     d.meta=meta
-    const total=meta.max_capacity??d.localCapacity
+    const total=d.localCapacity??meta.max_capacity
+    if(d.csvQuestions){
+        meta.registration_questions=d.csvQuestions
+        meta.guest_counts.approved=d.rows.filter(a=>a.platform_status==="approved").length
+    }
     d.event.event_name=meta.name
     d.event.capacity=Math.max(0,(total??0)-meta.guest_counts.approved)
-    d.event.require_approval=meta.require_approval
+    d.event.require_approval=d.localApproval??meta.require_approval
     d.event.waitlist_status=meta.waitlist_status
     d.event.registration_questions=meta.registration_questions
     for(const a of d.rows)a.imported=!!a.platform_status&&a.platform_status!=="pending_approval"
     return d
+}
+
+function summaryFor(meta,state,extra=[]){
+    if(!state?.rows)return meta
+    const unique=new Map            ([...state.rows,...extra].map(a=>[a.id,a]))
+    const counts={approved:0,pending_approval:0,waitlist:0}
+    for(const a of unique.values()){
+        const status=({accept:"approved",decline:"declined",waitlist:"waitlist"})[a.decision]||a.platform_status||"pending_approval"
+        if(Object.hasOwn(counts,status))counts[status]++
+    }
+    return {...meta,localCapacity:state.localCapacity,registration_questions:state.csvQuestions??meta.registration_questions,
+        guest_counts:counts,registrations:unique.size}
+}
+function importExport(d,raw){
+    const columns=Object.keys(raw[0]||{})
+    if(!columns.includes("guest_id"))throw Error("Choose a Luma CSV with a guest_id column.")
+    const known=new Set(d.rows.map(a=>a.id))
+    const fresh=raw.filter(row=>{
+        const id=row.guest_id?.trim()
+        if(!id)throw Error("Every registration needs a guest_id.")
+        if(known.has(id))return false
+        known.add(id)
+        return true
+    })
+    const added=applicants(fresh)
+    d.csvQuestions=questionColumns(columns).map(label=>({id:label,label}))
+    d.rows.push(...added)
+    d.screened=false
+    applyMeta(d,d.meta)
+    return {added:added.length,skipped:raw.length-added.length}
 }
 
 
@@ -197,7 +231,7 @@ function calendar(root,events,api,signal,Papa,covers={}){
         root.innerHTML=`<header><div class="row"><b class="logo">◩ Lineup</b><button class="active">Events</button><small>Signed in as Northwind AI (demo)</small></div></header>
         <main class="calendar"><h1>Events</h1><div class="cards">${events.map(e=>{
             const counts=e.guest_counts
-            const total=counts.approved+counts.pending_approval+counts.waitlist
+            const total=e.registrations??(counts.approved+counts.pending_approval+counts.waitlist)
             if(visits(e.id)==null){
                 seen[e.id]=total
                 try{localStorage.setItem("lineup-seen-"+e.id,JSON.stringify(total))}catch{}
@@ -233,13 +267,14 @@ function calendar(root,events,api,signal,Papa,covers={}){
             }
             const counts=state.meta.guest_counts
             Object.assign(meta,state.meta)
-            seen[id]=counts.approved+counts.pending_approval+counts.waitlist
+            seen[id]=state.rows.length
             try{localStorage.setItem("lineup-seen-"+id,JSON.stringify(seen[id]))}catch{}
             if(!offline)history.replaceState(null,"","/"+page+"?event="+encodeURIComponent(id))
             mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,async()=>{
                 child.abort()
                 Object.assign(meta,state.meta,{localCapacity:state.localCapacity})
                 try{events=await api({list:true})}catch{}
+                if(offline)Object.assign(meta,summaryFor(state.meta,state))
                 if(!signal.aborted)home()
             })
         }catch(err){home();root.insertAdjacentHTML("afterbegin","<p>"+esc(err.message)+"</p>")}
@@ -287,7 +322,7 @@ function propose(d,scored){
     // Recalculate the sector limit if the candidate supply cannot fill the plan.
     function fill(){
         for(const a of locked)place(a,byId.get(a.acceptedTag)||byId.get(a.tag)||groups[0],true)
-        while(mean+1e-8<forecast.target){
+        while(mean+1e-8<forecast.target&&(!d.meta||picks.length<forecast.target)){
             let best,high=-Infinity
             for(const g of groups){
                 if(g.count>=g.quota)continue
@@ -899,19 +934,32 @@ function mount(root             , d     , api     , signal             , Papa   
         <div class="grid">${P.map(p=>`<label>${esc(p.name)} (%)<input type="number" min="1" max="95" data-rate="${p.id}" placeholder="${Math.round(100*showRate(E.capacity))}" value="${E.rates[p.id]==null?"":Math.round(E.rates[p.id]*100)}"></label>`).join("")}</div></details>
         <div id="forecast">${forecast()}</div></section>`
     }
+    let importNote=""
     function capacity(){
         const m=d.meta
         if(!m)return ""
-        return `<div class="row"><b>Capacity ${m.max_capacity??d.localCapacity}</b><span class="accept">${m.max_capacity==null?"Saved in Lineup":"from Luma"}</span>
-        ${m.guest_counts.approved} approved · ${E.capacity} remaining · Approval ${m.require_approval?"required":"optional"} · Waitlist ${esc(m.waitlist_status)}</div>`
+        const approved=m.guest_counts.approved+d.rows.filter(a=>a.decision==="accept"&&!a.imported).length
+        const total=d.localCapacity??m.max_capacity
+        return `<div class="row"><b>Capacity ${total}</b> · ${approved} accepted · ${Math.max(0,total-approved)} remaining · Approval ${E.require_approval?"required":"optional"}</div>`
+    }
+    function importForm(){
+        if(!d.meta)return ""
+        return `<section><h2>Guest list</h2><div class="row">
+        <label class="button">Import Luma guest export (CSV)<input type="file" accept=".csv,text/csv" hidden></label>
+        <b>${d.rows.length} registrations</b></div>
+        <p>Only new guest IDs are added. Existing answers and decisions stay unchanged. Use fictional exports only.</p>
+        <p class="good" role="status">${esc(importNote)}</p>
+        <div class="row"><label>Capacity<input type="number" id="localCapacity" min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
+        <label>Require approval<select id="localApproval"><option value="yes" ${E.require_approval?"selected":""}>Yes</option><option value="no" ${!E.require_approval?"selected":""}>No</option></select></label>
+        ${field("waitlist_size","Waitlist size","number")}</div><div id="remaining">${capacity()}</div></section>`
     }
     function setup() {
         const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
         return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
- <section><h2>Event details</h2><div class="row">${capacity()}${field("waitlist_size", "Waitlist size", "number")}</div>
+ ${importForm()}<section><h2>Event details</h2>
  <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
  <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
- <div class="row"><b>${d.rows.length} registrations</b><label class="button">Import CSV<input type="file" accept=".csv" hidden></label> Mock Luma exports only</div></section>
+ </section>
  <section><h2>What matters at this event?</h2>${presets()}${sliders()}
  <details><summary>Scoring notes</summary>${P.map(p => `<label>${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</details>${extra}</section>
  ${assumptions()}<section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
@@ -1179,6 +1227,16 @@ function mount(root             , d     , api     , signal             , Papa   
     };
     root.onchange = async (e) => {
         const input = e.target                    ;
+        if(input.id==="localCapacity"||input.id==="localApproval"){
+            if(input.id==="localCapacity"){
+                if(!Number.isSafeInteger(+input.value)||+input.value<1){input.value=String(d.localCapacity??d.meta.max_capacity);return}
+                d.localCapacity=+input.value
+            }else d.localApproval=input.value==="yes"
+            applyMeta(d,d.meta)
+            if(d.screened)rank(d)
+            document.getElementById("remaining").innerHTML=capacity()
+            document.getElementById("forecast").innerHTML=forecast()
+        }
         if (!input.files) {
             if (input.id !== "note")
                 persist();
@@ -1189,14 +1247,10 @@ function mount(root             , d     , api     , signal             , Papa   
                 const result = Papa.parse(await input.files[0].text(), { header: true, skipEmptyLines: true });
                 if (result.errors.length || !result.data.length)
                     throw Error("Check the CSV headers and quoting.");
-                const rows = applicants(result.data);
-                if (confirm("Replace the current queue and clear its decisions?")) {
-                    d.rows = rows;
-                    d.decisions = [];
-                    d.screened = false;
-                    persist();
-                    render();
-                }
+                const report=importExport(d,result.data)
+                importNote=report.added+" added · "+report.skipped+" duplicate guest IDs skipped"
+                persist()
+                render()
             }
             catch (error) {
                 alert(error.message);
@@ -1241,7 +1295,7 @@ try{
 if(!initial.demo)for(const e of events){
  try{
  const saved=JSON.parse(localStorage.getItem(e.id===homeId?storageKey:storageKey+'-'+e.id))
- if(saved?.meta)e.guest_counts=saved.meta.guest_counts
+ if(saved?.meta)Object.assign(e,summaryFor(e,saved))
  }catch{}
 }
 const offline=async b=>{
@@ -1256,7 +1310,10 @@ const offline=async b=>{
  const meta=events.find(e=>e.id===id)
  let saved=cache[id]
  if(!initial.demo)try{saved=JSON.parse(localStorage.getItem(key))||saved}catch{}
- return applyMeta({...mockEvent(initial,meta),...saved},meta)
+ const state={...mockEvent(initial,meta),...saved}
+ const original=structuredClone(meta)
+ original.guest_counts.approved=state.rows.filter(a=>a.platform_status==="approved").length
+ return applyMeta(state,original)
  }
  if(b.state){
  cache[id]=b.state
