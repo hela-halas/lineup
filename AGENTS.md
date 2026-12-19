@@ -4,6 +4,8 @@ Read this whole file before writing any code. Then build in the order of **Secti
 
 Then read `HACKATHON.md` for event context (deadline, tools, judging criteria) and apply its Section 7 build changes. It never overrides Section 1 below.
 
+Then read `OKRS.md`. Its P0 key results are the remaining scope. Follow the order in the user's latest instruction, otherwise its "Remaining-time order". It never overrides Section 1 either.
+
 ## 0. TL;DR
 
 - **What:** a web app that screens event applicants. A brand says *why* it is hosting the event, using four pillars: **Talent** (hire them), **Builder / IP** (use what they make), **Customer** (they buy or use the product) and **Amplifier** (they spread the word). The app scores every applicant against those goals, explains each score, and **suggests** accept / waitlist / decline. A **human makes every decision.** Accepted guests are routed to a team member with a brief and a follow-up draft.
