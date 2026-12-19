@@ -759,3 +759,8 @@ button.seat-dot:hover{transform:scale(1.25)}
 .inspect-guest{font-size:12px;justify-content:flex-start}
 .allocation{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-block:6px;font-size:11px;color:var(--muted)}
 .allocation b{display:block;font-size:15px;color:var(--ink)}
+
+.learn-steps{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-bottom:24px}
+.learn-steps .model-card,.page-train details.model-card{padding:20px}
+.learn-steps h3,.page-train summary{font-size:16px;font-weight:650}
+.page-train .model-card p,.model-intro p{font-size:14px;line-height:1.55;color:var(--muted);margin:10px 0}

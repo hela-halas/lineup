@@ -300,7 +300,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     }
     function model() {
         const fmt = x => x == null ? "–" : x.toFixed(3);
-        const trained=Object.keys(d.models).length>0
+        const trained=P.some(p=>d.models[p.id])
         const finding=P.some(p=>p.outcome_label==="became_customer"&&d.models[p.id]?.top[0]?.key==="mentions_pain")
         const outcomes={hired:"getting hired",shipped_winning_project:"shipping a winning project",became_customer:"becoming a customer",posted_about_brand:"posting about the brand"}
         const weights=items=>items.map(x=>`<div class="coefficient ${x.w>0?"positive":"negative"}"><div>${esc(x.name)}</div><b class="${x.w>0?"good":"bad"}">${x.w>0?"+":""}${x.w.toFixed(3)}</b><div class="coefficient-meter" aria-hidden="true"><i style="width:${Math.abs(x.w)/Math.max(...items.map(item=>Math.abs(item.w)),Number.EPSILON)*100}%"></i></div></div>`).join("")||'<small class="no-signal">No measurable signal yet.</small>'
@@ -310,28 +310,46 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         const card=p=>{
             const m=d.models[p.id]
             const title=`<div class="model-card-heading"><h2><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</h2>${uiIcon("model")}</div>`
-            if(!m)return `<section class="model-card" style="--pillar-color:${p.color}">${title}<div class="empty-state model-empty">${uiIcon("model")}<p>${!p.outcome_label||d.past.filter(a=>p.outcome_label in a.outcomes).length<30?"No training data yet":"Ready to train"}</p></div></section>`
+            if(!m)return `<section class="model-card" style="--pillar-color:${p.color}">${title}<div class="empty-state model-empty">${uiIcon("model")}<p>${!p.outcome_label||d.past.filter(a=>p.outcome_label in a.outcomes).length<30?"Insufficient labelled history. At least 30 examples with an outcome are needed.":"Ready to train"}</p></div></section>`
             const outcome=outcomes[p.outcome_label]||p.outcome_label.replaceAll("_"," ")
-            const comparison=m.auc!=null&&m.baseline!=null&&m.auc<=m.baseline
+            const compare=(other,label)=>m.auc==null||other==null?"Insufficient examples to compare.":m.auc===other?"The reported mean equalled "+label+".":"Learning scored "+fmt(Math.abs(m.auc-other))+(m.auc>other?" above ":" below ")+label+"."
             return `<section class="model-card" style="--pillar-color:${p.color}">${title}
-            <small class="model-sample">Mean AUC · ${m.n} past attendees · higher is better</small>
-            <table class="auc-table" aria-label="${esc(p.name)} model comparison"><thead><tr><th>Seniority only</th><th>Hand-written rules</th><th>Learned from history</th></tr></thead>
-            <tbody><tr>${aucCell(m.seniority)}${aucCell(m.baseline)}${aucCell(m.auc,true)}</tr></tbody></table>
-            ${comparison?`<p class="comparison">Matches hand-written rules, so it recovered our best guess from data alone. ${m.auc<m.baseline?"The learned mean is "+fmt(m.baseline-m.auc)+" AUC lower.":""}</p>`:""}
-            <div class="model-signals"><h3>What predicts ${esc(outcome)}</h3><small>standardised weight</small>${weights(m.top)}</div>
-            <div class="model-signals negative-signals"><h3>Counts against</h3><small>standardised weight</small>${weights(m.negative?[m.negative]:[])}</div>
+            <div class="model-signals"><h3>What predicts ${esc(outcome)}</h3>
+            ${m.top.map((item,i)=>`<div class="coefficient positive"><div>${esc(item.name)}</div><small>${i?"Positive link":"Strongest positive link"}</small></div>`).join("")||"No positive association found."}</div>
+            <div class="model-signals negative-signals"><h3>Counts against</h3><p>${esc(m.negative?.name||"No negative association found.")}</p></div>
+            <p class="comparison">${compare(m.seniority,"seniority alone")} ${compare(m.baseline,"hand-written rules")}</p>
             </section>`
         }
-        return `<div class="page-heading"><div><span class="eyebrow">Evidence, not intuition alone</span><h1>Learning loop</h1><p>Compare historical outcomes and learn from your own review decisions.</p></div>${btn("train",uiIcon("sync")+(trained?"Retrain":"Train"),"primary")}</div>
-        <div class="model-intro"><div class="methodology-note">${uiIcon("shield")}<p>${trained?`Logistic regression trained on ${d.past.length} past attendees, 5-fold cross-validated. Features are defined by us; the model learns their weights.`:"Train on "+d.past.length+" past attendees to compare historical outcomes."}</p></div>
-        ${finding?'<div class="learning-finding">'+uiIcon("model")+'<h2>Learned from past events alone, without being told: describing a concrete pain is the top signal for becoming a customer.</h2></div>':""}</div>
-        <section class="taste"><div class="section-heading"><h2>Your taste</h2><span class="subtle-badge">Separate from historical outcomes</span></div>
+        const technical=p=>{
+            const m=d.models[p.id]
+            if(!m)return ""
+            return `<section class="model-card"><h3>${esc(p.name)} · ${m.n} past attendees</h3>
+            <table class="auc-table" aria-label="${esc(p.name)} model comparison"><thead><tr><th>Seniority only</th><th>Hand-written rules</th><th>Learned from history</th></tr></thead>
+            <tbody><tr>${aucCell(m.seniority)}${aucCell(m.baseline)}${aucCell(m.auc,true)}</tr></tbody></table>
+            <small>Historical fit · standardised weight</small>${weights([...m.top,...(m.negative?[m.negative]:[])])}</section>`
+        }
+        return `<div class="page-heading"><div><span class="eyebrow">Learning</span><h1>How Lineup learns</h1><p>You always make the final decision.</p></div>${btn("train",uiIcon("sync")+(trained?"Retrain":"Train"),"primary")}</div>
+        <div class="grid learn-steps">${[
+            ["You tell us what matters","Choose your objectives and how many seats each should have."],
+            ["We look for relevant evidence","Registration answers show how a guest might fit each objective. Unasked questions stay unknown."],
+            ["We learn from previous events","We compare applications with what happened after the event. These patterns cannot predict any individual’s future."],
+            ["We learn your preferences","Your accept and decline clicks help us understand who you want to meet."]
+        ].map(([h,b],i)=>`<article class="model-card"><span class="eyebrow">0${i+1}</span><h3>${h}</h3><p>${b}</p></article>`).join("")}</div>
+        <section class="model-intro"><h2>Historical outcomes</h2><p>Train on ${d.past.length} fictional past attendees. Review’s trust slider blends these patterns with the screening scores. Retraining refreshes the ranking and keeps your decisions.</p>
+        ${finding?'<div class="learning-finding">'+uiIcon("model")+'<h2>Describing a specific business problem was the strongest positive signal for becoming a customer in these previous events.</h2></div>':""}</section>
+        <div class="models history">${P.map(card).join("")}</div>
+        <section class="taste"><div class="section-heading"><h2>Your preferences</h2><span class="subtle-badge">This event only</span></div>
         <b>${d.taste?.n||0} decisions learned · re-ranked ${d.reranked||0} applicants</b>
-        <small>Only accept and decline clicks shape this ranking adjustment. Historical outcomes and their probabilities stay separate.</small>
-        ${d.taste?`<h3>Top signals · standardised weight</h3><div class="taste-signals">${weights(d.taste.top)}</div><small>Positive weights favour approval. Negative weights favour decline. ${d.taste.top.length<3?"Fewer than three features have measurable weights so far.":""}</small>`:""}
+        <small>After at least one accept and one decline, retrain to nudge rankings by up to half a point. Waitlists are ignored. A preference tells us who you want to meet, never whether a guest became a customer.</small>
+        ${d.taste?`<p>${d.taste.top.map(x=>esc(x.name)+(x.w>0?" · favours acceptance":" · favours decline")).join(" / ")}</p>`:""}
         ${!mixed?`<p>${clicks.length} eligible clicks recorded. Add at least one accept and one decline, then retrain.</p>`:clicks.length!==(d.taste?.n||0)?"<p>Train again to include the latest decisions.</p>":""}
         </section>
-        <div class="models history">${P.map(card).join("")}</div>`
+        <details class="settings-disclosure model-card"><summary>How the model works ${uiIcon("chevron-down")}</summary>
+        <p>Logistic regression ${trained?"trained on":"uses"} ${d.past.length} past attendees, 5-fold cross-validated. We predefine application features. The model learns their weights. Each historical outcome has its own fit using at least 30 labelled examples. Scores and organiser clicks are excluded.</p>
+        <p>Five-fold stratified cross-validation holds out each fifth in turn, keeping similar proportions of successes in each group. Mean AUC measures how often a success ranks above a non-success. A value of 0.5 is chance and 1 is perfect ordering. Each comparison uses identical folds.</p>
+        <p>These synthetic examples show associations. They cannot establish causation, statistical equivalence or accuracy at a new event.</p>
+        <div class="models history">${P.map(technical).join("")}</div>
+        ${d.taste?`<h3>Preference model · standardised weight</h3>${weights(d.taste.top)}`:""}</details>`
     }
     function review() {
         const body=table()
