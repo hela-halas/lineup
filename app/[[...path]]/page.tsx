@@ -7,7 +7,8 @@ export default function Page() {
     useEffect(() => {
         const abort = new AbortController();
         const api = async (body?: any) => {
-            const response = await fetch(body?.open?"/api?event="+encodeURIComponent(body.open):"/api", body&&!body.open ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+            const path=body?.webhook?"/api/webhooks/luma":body?.poll?"/api?arrivals=1&event="+encodeURIComponent(body.eventId):body?.open?"/api?event="+encodeURIComponent(body.open):"/api"
+            const response = await fetch(path, body&&!body.open&&!body.poll&&!body.list ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body.webhook??body) } : { cache: "no-store" });
             if (!response.ok)
                 throw Error("Local request failed. Please retry.");
             return response.json();

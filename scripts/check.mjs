@@ -278,3 +278,86 @@ assert.equal(remote.length,2)
 assert.equal(remote[0].title,source.rows[0].title)
 assert.equal(calls.length,5)
 console.log("Read-only Luma endpoints, nested answers, metadata and pagination OK")
+import {POST as register} from '../app/api/webhooks/luma/route.ts'
+import {GET as appRead} from '../app/api/route.ts'
+import {simulation,mergeArrivals} from '../lib/live.ts'
+import {arrivals,insertGuest} from '../lib/storage.ts'
+const eventRoot=fs.mkdtempSync(os.tmpdir()+'/lineup-live-')
+const envNames=["KV_REST_API_URL","KV_REST_API_TOKEN","VERCEL","LUMA_API_KEY","AI_GATEWAY_API_KEY"]
+const previousEnv=envNames.map(name=>process.env[name])
+const previousFetch=globalThis.fetch
+for(const name of envNames)delete process.env[name]
+fs.mkdirSync(eventRoot+'/data')
+for(const filename of ['pillars.json','event.json','team.json','mock_luma_applicants.csv','mock_luma_past_events.csv'])fs.copyFileSync('data/'+filename,eventRoot+'/data/'+filename)
+process.chdir(eventRoot)
+try{
+ const get=async search=>(await appRead(new Request("https://lineup.invalid/api"+search))).json()
+ const send=payload=>register(new Request("https://lineup.invalid/api/webhooks/luma",{method:"POST",body:JSON.stringify(payload)}))
+ const initial=await get('?event=warsaw')
+ initial.weights=initial.event.presets['Hiring event']
+ initial.event.active_preset='Hiring event'
+ screen(initial)
+ await writeState('warsaw',initial)
+ const payload=simulation(initial)
+ const replies=await Promise.all([send(payload),send({...payload,type:'guest.updated'})])
+ const flags=await Promise.all(replies.map(r=>r.json()))
+ assert.equal(flags.filter(r=>r.duplicate).length,1)
+ const feed=await get('?event=warsaw&arrivals=1')
+ assert.equal(feed.length,1)
+ assert(feed[0].scores&&feed[0].rank&&!feed[0].decision)
+ assert.equal(feed[0].platform_status,'pending_approval')
+ assert.equal((await arrivals('dinner')).length,0)
+ let tick,stopped=false
+ const active=new AbortController()
+ const view={querySelector:()=>null}
+ const queue=structuredClone(initial)
+ globalThis.window={setInterval:(callback,ms)=>{assert.equal(ms,5000);tick=callback;return 42},clearInterval:id=>{stopped=id===42}}
+ try{
+    mount(view,queue,async b=>b.poll?structuredClone(feed):{},active.signal,null,'screen')
+    await tick()
+    await tick()
+    assert.equal(queue.rows.length,85)
+    assert.match(view.innerHTML,/class="arrived"/)
+    active.abort()
+    assert(stopped)
+ }finally{delete globalThis.window}
+ console.log('Five-second timer, idempotent queue merge and timer cleanup OK')
+ assert.equal((await get(''))[0].guest_counts.pending_approval,85)
+ await writeState('warsaw',initial)
+ const reopened=await get('?event=warsaw')
+ assert.equal(reopened.rows.length,85)
+ assert.deepEqual(reopened.weights,initial.weights)
+ assert.equal(mergeArrivals(reopened,feed).length,0)
+ const wrong=simulation(initial)
+ wrong.data.registration_answers.find(a=>a.label==='City').answer='Elsewhere'
+ await send(wrong)
+ const blocked=(await arrivals('warsaw')).find(a=>a.id===wrong.data.id)
+ assert(blocked.failure&&!blocked.decision&&blocked.platform_status==='pending_approval')
+ assert.equal((await send({type:'other'})).status,400)
+ process.env.VERCEL='1'
+ await writeState('ram',{value:1})
+ assert.equal((await readState('ram')).value,1)
+ process.env.KV_REST_API_URL='https://redis.invalid'
+ process.env.KV_REST_API_TOKEN='mock'
+ const values=new Map()
+ globalThis.fetch=async(url,options)=>{
+    assert.equal(options.headers.Authorization,'Bearer mock')
+    const [cmd,k,v,item]=JSON.parse(options.body)
+    let result
+    if(cmd==='SET'){values.set(k,v);result='OK'}
+    if(cmd==='GET')result=values.get(k)
+    if(cmd==='HSETNX'){result=values.has(k+v)?0:1;values.set(k+v,item)}
+    if(cmd==='HVALS')result=[...values.entries()].filter(([key])=>key.startsWith(k)).map(([,row])=>row)
+    return Response.json({result})
+ }
+ await writeState('example',{value:2})
+ assert.equal((await readState('example')).value,2)
+ assert(await insertGuest('example',feed[0]))
+ assert(!await insertGuest('example',feed[0]))
+ assert.equal((await arrivals('example')).length,1)
+ console.log('Webhook, duplicate delivery, polling, eligibility, stale snapshots, local, memory and mocked Redis OK')
+}finally{
+ globalThis.fetch=previousFetch
+ envNames.forEach((name,i)=>{if(previousEnv[i]===undefined)delete process.env[name];else process.env[name]=previousEnv[i]})
+ process.chdir(cwd);fs.rmSync(eventRoot,{recursive:true})
+}

@@ -1,3 +1,5 @@
+import {simulation,mergeArrivals} from "../lib/live.ts"
+import {applyMeta} from "../lib/events.ts"
 import {attendance,showRate} from "../lib/attendance.ts";
 import { addPillar } from "../lib/pillar.ts";
 import { outreach } from "../lib/followup.ts";
@@ -45,6 +47,52 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     function persist() {
         const state = structuredClone({ ...d, past: undefined });
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
+    }
+    const highlights=new Set()
+    let polling=false
+    async function integrate(rows){
+        if(signal.aborted)return
+        const added=mergeArrivals(d,rows)
+        if(!added.length)return
+        for(const a of added){
+            highlights.add(a.id)
+            if(Object.hasOwn(d.meta.guest_counts,a.platform_status))d.meta.guest_counts[a.platform_status]++
+        }
+        applyMeta(d,d.meta)
+        rank(d)
+        if(page==="screen"){
+            const scroller=root.querySelector(".scroll")
+            const offset=scroller?.scrollTop||0
+            const note=root.querySelector<HTMLTextAreaElement>("#note")
+            const draft=note?.value,focused=note&&document.activeElement===note
+            const position=note?.selectionStart
+            render()
+            const replacement=root.querySelector<HTMLTextAreaElement>("#note")
+            if(replacement&&draft!==undefined){
+                replacement.value=draft
+                if(focused){replacement.focus();replacement.setSelectionRange(position,position)}
+            }
+            const next=root.querySelector(".scroll")
+            if(next)next.scrollTop=offset
+        }
+        persist()
+    }
+    async function poll(){
+        if(busy||polling||signal.aborted||page!=="screen")return
+        polling=true
+        try{
+            const rows=await api({poll:true})
+            if(!busy&&page==="screen")await integrate(rows)
+            const warning=root.querySelector<HTMLElement>("#liveError")
+            if(warning)warning.hidden=true
+        }catch{
+            const warning=root.querySelector<HTMLElement>("#liveError")
+            if(warning)warning.hidden=false
+        }finally{polling=false}
+    }
+    if(d.meta&&location.protocol!=="file:"&&typeof window!=="undefined"){
+        const interval=window.setInterval(poll,5000)
+        signal.addEventListener("abort",()=>window.clearInterval(interval),{once:true})
     }
     const preset = name => { E.active_preset = name; d.weights = redistribute(P, E.presets[name]); };
 
@@ -156,6 +204,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         const body=table()
         const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
         return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
+ ${d.meta?`<div class="row">${btn("simulate","Simulate new Luma registration")}<small id="liveError" hidden>Live updates interrupted. Retrying…</small></div>`:""}
  <section>${capacity()}${presets()}${sliders()}<label>Trust historical model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
  <div id="forecast">${forecast()}</div><div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
  <div id="results">${body}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
@@ -180,7 +229,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         const rows = visible();
         if (!rows.length)
             return "<section>No matching registrations.</section>";
-        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : a.imported?esc(a.platform_status):"–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr class="${highlights.has(a.id)?"arrived":""}" data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b>${highlights.has(a.id)?'<span class="accept">New</span>':""}<small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : a.imported?esc(a.platform_status):"–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
         root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${home?btn("events","Events"):""}${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
@@ -239,6 +288,13 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         if(el.dataset.action==="events"){await saving;home?.();return}
         const [act, ...args] = (el.dataset.action || "").split(":"), id = args.join(":");
         try {
+            if(act==="simulate"){
+                busy=true
+                await saving
+                const result=await api({webhook:simulation(d)})
+                tab="review";query="";selected=""
+                await integrate(result.rows??await api({poll:true}))
+            }
             if (act === "send") {
                 const a = d.rows.find(a => a.id === id && a.decision === "accept");
                 if (a)
@@ -387,5 +443,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 alert(error.message);
             }
     };
+    for(const a of d.rows)if(a.receivedAt&&a.receivedAt>(d.lastVisit||0))highlights.add(a.id)
+    if(d.meta){d.lastVisit=Date.now();persist()}
     render();
 }

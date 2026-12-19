@@ -16,6 +16,7 @@ const patterns:[string,RegExp][]=[
 export function questionField(title:string,id=""){
     if(Object.hasOwn(fieldMap,id))return fieldMap[id]
     if(Object.hasOwn(fieldMap,title))return fieldMap[title]
+    if(typeof title!=="string")return undefined
     if(title==="open_to_roles_raw"||/open to.*role|looking for.*work/i.test(title))return "open_to_roles_raw"
     return patterns.find(([key,re])=>title===key||re.test(title))?.[0]
 }
@@ -27,9 +28,9 @@ export function mapGuest(guest,questions=[]){
         approval_status:g.approval_status||"pending_approval",referrer:g.referrer}
     const answers=g.registration_answers||[]
     for(const a of Array.isArray(answers)?answers:Object.entries(answers).map(([question_id,answer])=>({question_id,answer}))){
-        const id=a.question_id||a.question_api_id||a.question?.id||a.id
+        const id=a.question_id||a.question_api_id||a.question?.id||a.question?.api_id||a.id
         const q=questions.find(q=>id&&[q.id,q.api_id,q.question_id].includes(id))
-        const title=a.question?.label||a.question?.title||q?.label||q?.question||q?.title||q?.name||a.label||(typeof a.question==="string"?a.question:id)||""
+        const title=a.question?.label||a.question?.title||q?.label||q?.title||q?.name||q?.question||a.label||(typeof a.question==="string"?a.question:id)||""
         const key=questionField(title,id)
         const value=a.answer??a.value??a.response
         if(key&&value!=null&&!row[key])row[key]=Array.isArray(value)?value.join(", "):String(value)

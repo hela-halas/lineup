@@ -1,54 +1,50 @@
+import Papa from "papaparse"
+import {load} from "./store.ts"
+import {applyMeta,homeId,mockCalendar,mockEvent} from "./events.ts"
 import {lumaReader} from "./platforms/luma.ts"
 import {screen} from "./heuristic.ts"
-import fs from "node:fs"
-import Papa from "papaparse"
-import {load,read,save} from "./store.ts"
-import {applyMeta,homeId,mockCalendar,mockEvent} from "./events.ts"
+import {mergeArrivals} from "./live.ts"
+import {arrivals,readState} from "./storage.ts"
+export {readState,writeState} from "./storage.ts"
+
 const parse=text=>Papa.parse(text,{header:true,skipEmptyLines:true}).data
-const memory:Map<string,any>=(globalThis as any).__lineup??=new Map()
-function file(id){
-    if(!/^[a-zA-Z0-9_-]{1,120}$/.test(id))throw Error("Invalid event ID")
-    return "events/"+id
-}
-export async function readState(id){
-    const name=file(id)
-    return structuredClone(memory.get(name)??read(name))
-}
-export async function writeState(id,state){
-    const name=file(id)
-    const {past,team, ...snapshot}=state
-    if(!process.env.VERCEL)try{
-        fs.mkdirSync("data/events",{recursive:true})
-        save(name,snapshot)
-        return
-    }catch(error){if(!["EROFS","EACCES","EPERM"].includes(error.code))throw error}
-    memory.set(name,structuredClone(snapshot))
+function counts(meta,rows){
+    for(const a of rows){
+        if(Object.hasOwn(meta.guest_counts,a.platform_status))meta.guest_counts[a.platform_status]++
+    }
+    return meta
 }
 export async function listEvents(){
-    const base=load(parse,true)
     const reader=lumaReader()
-    return reader?reader.events():mockCalendar(base)
+    const events=reader?await reader.events():mockCalendar(load(parse,true))
+    return Promise.all(events.map(async meta=>{
+        const saved=await readState(meta.id)
+        if(!reader)counts(meta,await arrivals(meta.id))
+        return {...meta,localCapacity:saved?.localCapacity}
+    }))
 }
-export async function openState(id){
+export async function openState(id,forWebhook=false){
     const base=load(parse,true)
     const reader=lumaReader()
     const meta=reader?await reader.event(id):mockCalendar(base).find(e=>e.id===id)
     if(!meta)return null
     const saved=await readState(id)
+    const incoming=await arrivals(id)
+    if(!reader)counts(meta,incoming)
+    const state=!reader&&id===homeId&&!saved?load(parse):{...mockEvent(base,meta),...saved}
     if(reader){
-        const incoming=await reader.guests(meta)
-        const state={...mockEvent(base,meta),...saved}
         const existing=new Map<string,any>((saved?.rows||[]).map(a=>[a.id,a]))
-        state.rows=incoming.map(a=>{
+        const guests=forWebhook?[]:await reader.guests(meta)
+        state.rows=guests.map(a=>{
             const previous=existing.get(a.id)
             existing.delete(a.id)
             return {...previous,...a}
         })
         state.rows.push(...existing.values())
-        applyMeta(state,meta)
-        if(state.screened&&state.rows.some(a=>!a.imported&&!a.scores&&!a.incomplete&&!a.archived))screen(state)
-        return state
     }
-    const state=saved?{...mockEvent(base,meta),...saved}:id===homeId?load(parse):mockEvent(base,meta)
-    return applyMeta(state,meta)
+    state.demo=!!process.env.VERCEL&&!process.env.KV_REST_API_URL
+    applyMeta(state,meta)
+    if(state.screened&&state.rows.some(a=>!a.imported&&!a.scores&&!a.incomplete&&!a.archived))screen(state)
+    mergeArrivals(state,incoming)
+    return state
 }

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const code=fs.readFileSync('Lineup.html','utf8').split('<script type="module">')[1].split('</script>')[0]
-const root={},store=new Map()
+const root={querySelector:()=>null},store=new Map()
 let keyboard
 const doc={getElementById:id=>id==='app'?root:{value:'Demo note'},addEventListener:(_,f)=>keyboard=f}
 let calls=0
@@ -49,3 +49,11 @@ assert.match(root.innerHTML,/Demo mode/)
 assert.match(root.innerHTML,/Heuristic/)
 assert.equal(calls,0)
 console.log('Offline without storage or network OK')
+await action("simulate")
+assert.match(root.innerHTML,/85 registrations/)
+assert.match(root.innerHTML,/class="arrived"/)
+assert.match(root.innerHTML,/>New<\/span>/)
+await action("events")
+assert.match(root.innerHTML,/1 new since last visit/)
+assert.equal(calls,0)
+console.log('Offline simulation, highlight and visit badge OK')

@@ -15,11 +15,15 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         <main class="calendar"><h1>Events</h1><div class="cards">${events.map(e=>{
             const counts=e.guest_counts
             const total=counts.approved+counts.pending_approval+counts.waitlist
+            if(visits(e.id)==null){
+                seen[e.id]=total
+                try{localStorage.setItem("lineup-seen-"+e.id,JSON.stringify(total))}catch{}
+            }
             const fresh=Math.max(0,total-(visits(e.id)??total))
             const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(new Date(e.start_at))
             return `<button class="eventcard" data-action="open:${esc(e.id)}"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}">
             <div><small>${esc(date)} · ${esc(e.timezone)}</small><h2>${esc(e.name)}</h2>
-            ${esc(e.location)} · Capacity ${e.max_capacity??"unset"}
+            ${esc(e.location)} · Capacity ${e.max_capacity??e.localCapacity??"unset"}
             <div class="stats">${[["Approved",counts.approved],["Pending",counts.pending_approval],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
             <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
         }).join("")||"No managed events found."}</div></main>`
@@ -49,7 +53,12 @@ export function calendar(root,events,api,signal,Papa,covers={}){
             seen[id]=counts.approved+counts.pending_approval+counts.waitlist
             try{localStorage.setItem("lineup-seen-"+id,JSON.stringify(seen[id]))}catch{}
             if(!offline)history.replaceState(null,"","/"+page+"?event="+encodeURIComponent(id))
-            mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,home)
+            mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,async()=>{
+                child.abort()
+                Object.assign(meta,state.meta,{localCapacity:state.localCapacity})
+                try{events=await api({list:true})}catch{}
+                if(!signal.aborted)home()
+            })
         }catch(err){home();root.insertAdjacentHTML("afterbegin","<p>"+esc(err.message)+"</p>")}
     }
     signal.addEventListener("abort",()=>child?.abort())

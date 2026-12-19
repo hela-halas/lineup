@@ -91,3 +91,8 @@ aside ol{list-style:decimal;padding-left:22px}
 .stats{display:flex;gap:12%;border-top:1px solid #ececf2;padding-top:12px;margin:16px 0}
 .stats b{font-size:21px}
 @media(max-width:780px){.cards{grid-template-columns:1fr}}
+.arrived{background:#eafbf4;animation:join .55s ease-out}
+.arrived .accept{margin-left:8px;background:#c7f4df}
+#liveError[hidden]{display:none}
+@keyframes join{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.arrived{animation:none}}
