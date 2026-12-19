@@ -1,10 +1,6 @@
 # HACKATHON.md — event context for Lineup
 
-Codex: read this after AGENTS.md. It explains the event, the tools available and what the judges reward. **It does not override AGENTS.md Section 1.** Where it asks for a change to the build, Section 7 of this file lists it.
-
-Last checked: 19 Dec 2026, ~14:10 CET.
-
----
+These notes capture the Warsaw hackathon context on 19 December 2026. For current features see [README](README.md). For proposed changes see [OKRS](OKRS.md). Section 1 of [AGENTS](AGENTS.md) covers the demo rules.
 
 ## 1. Event logistics
 
@@ -94,46 +90,32 @@ Dom Sipowicz (Vercel), Antoni Olendzki (Viktor), Bartek Pucek (Thinking.Inc / an
 
 ---
 
-## 5. What the judges will look for, mapped to Lineup
+## 5. Demo and judging
 
-| Criterion | What scores | How Lineup shows it |
+**Opening.** Two organisers can look at the same guest list and want very different rooms. Lineup helps them ask better questions, choose who to invite and give every accepted guest a follow-up owner.
+
+| Time | Show | Point to make |
 |---|---|---|
-| Technical excellence | Working end to end, deployed, robust | Live Vercel URL; model scoring + trained per-pillar model + config-driven pillars + live retrain; works offline via cache/heuristic |
-| Creativity | Not another outbound agent | "Why is the brand hosting this event?" sliders reshuffle the same applicant pool live |
-| Real business impact | Outcome KPIs, a real repeated task, human in the loop | Dashboard shows expected hires, meetings **held** and projects, not "guests accepted". Humans make every decision. Numbers: 300 applicants × 3 min ≈ 15 h of screening per event, cut to minutes. |
+| 0:00–0:35 | Open Builder Night and inspect its three questions. | A form can tell us what someone built without telling us whether they want a new role. |
+| 0:35–1:25 | Screen 314 fictional hackathon registrations. Adjust the 60/40 split and inspect a recommendation. | The proposed room changes with the host’s priorities. A person can fit two goals and occupy one seat. |
+| 1:25–2:05 | Make an acceptance and a decline. Open Learning and retrain. | Preferences affect ranking. The historical model uses a separate set of 180 fictional attendees. |
+| 2:05–2:45 | Open the accepted guest’s brief, owner and draft. | The host can see who will follow up and why. All sends and outcomes are simulated. |
+| 2:45–3:00 | Return to the guest list. | A future test would measure time saved and completed meetings, hires or shipped projects. |
 
-### Pitch framing (README and demo)
-- **Problem:** event teams screen hundreds of applicants by hand, pick guests who don't match why the event exists, and lose follow-up afterwards.
-- **One line:** "Lineup turns events into measurable pipeline, hires and builders."
-- **Four pillars** (why companies host events, defined by what the brand gets from a guest): Talent (labour), Builder / IP (output), Customer (money or usage), Amplifier (audience).
-- **Principle tie-ins:** trained on past-event outcomes = "work backwards from your best customers"; human approval = "the human part can't be replaced"; outcome dashboard = "KPIs are end outcomes".
-- **Never call it "event management".**
+**Technical evidence.** Customer AUC averaged 0.814 for seniority, 0.883 for rules and 0.861 for learned predictions across the same five folds. The strongest positive learned feature was describing a concrete problem. These are synthetic benchmark results.
 
----
+**Business case.** At three minutes per application, 300 applications take 15 staff hours. This illustrates the workload. Measure actual review time before claiming savings.
 
-## 6. Submission checklist (target 17:15)
+## 6. Submission checklist
 
-- [ ] Repo `hela-halas/lineup` switched to **public**: `gh repo edit --visibility public --accept-visibility-change-consequences`
-- [ ] Live Vercel URL in the README
-- [ ] README: problem, one-liner, four pillars, how training works, how to run, env vars
-- [ ] 60-second backup screen recording of the AGENTS.md Section 10 demo
-- [ ] `data/cache/` committed after one full run with a key, so the demo works without Wi-Fi
-- [ ] Submit via the hosts' method before ~17:30
+- [ ] Verify the final build and local walkthrough without keys.
+- [ ] Open the standalone HTML offline and record a short backup demo.
+- [ ] Verify any hosted URL and its offline route before adding links to the README.
+- [ ] Confirm the submission channel, deadline and repository access requirements with the hosts.
 
----
+## 7. Demo boundaries
 
-## 7. Build changes for Codex (in addition to AGENTS.md)
-
-These are small and must not break AGENTS.md Section 1.
-
-1. **Model config:** read the model id from env `LINEUP_MODEL` (default: a fast, cheap OpenAI model available in Vercel AI Gateway). Document it in the README.
-2. **Offline-safe demo:** after the first full scoring run with a key, `data/cache/*.json` must be committed so the deployed and local demo both work with no network. The heuristic fallback stays.
-3. **Outcome dashboard wording:** the `/followup` strip shows *expected hires, meetings held, projects started, content agreed*, never "guests accepted" alone.
-4. **Vercel-ready:** the app must build with `npm run build` and run on Vercel with only `AI_GATEWAY_API_KEY` (and optional `LINEUP_MODEL`, `LUMA_API_KEY`) set. Runtime writes to `data/` must fail soft on Vercel's read-only filesystem: keep state in memory with a "demo mode: changes not saved" banner.
-5. **README pitch section:** add the problem, one-liner and pillar framing from Section 5 above.
-6. **Footer line:** "Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026."
-
----
+Use the fictional Northwind AI workspace. Keep credentials, guest exports and caches outside Git. Luma API reads have mock coverage only. Demonstrate simulated arrivals and confirmed mock sync. Show public link import only after verifying it in the build being presented.
 
 ## 8. Still unknown (ask at the venue)
 

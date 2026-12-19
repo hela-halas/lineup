@@ -1,17 +1,10 @@
 # AGENTS.md — Lineup
 
-Read this whole file before writing any code. Then build in the order of **Section 9**, stopping at each checkpoint.
+Read this guide before editing. [README](README.md) describes the working app. [OKRS](OKRS.md) separates delivery targets from future work. [HACKATHON](HACKATHON.md) records the event context. Follow the current task and preserve other work in progress.
 
-Then read `HACKATHON.md` for event context (deadline, tools, judging criteria) and apply its Section 7 build changes. It never overrides Section 1 below.
+## 0. Product
 
-Then read `OKRS.md`. Its P0 key results are the remaining scope. Follow the order in the user's latest instruction, otherwise its "Remaining-time order". It never overrides Section 1 either.
-
-## 0. TL;DR
-
-- **What:** a web app that screens event applicants. A brand says *why* it is hosting the event, using four pillars: **Talent** (hire them), **Builder / IP** (use what they make), **Customer** (they buy or use the product) and **Amplifier** (they spread the word). The app scores every applicant against those goals, explains each score, and **suggests** accept / waitlist / decline. A **human makes every decision.** Accepted guests are routed to a team member with a brief and a follow-up draft.
-- **Context:** hackathon demo, ~4 hours of build time. A working end-to-end demo matters more than polish.
-- **Stack:** Next.js (App Router) + TypeScript + Tailwind. Vercel AI SDK through Vercel AI Gateway. Local JSON/CSV files, no database.
-- **Data is provided** in `data/`. Do not invent a different data format.
+Lineup is a Next.js App Router and TypeScript demo for organisers of application-based events. The organiser checks form coverage, chooses objectives, reviews a proposed room and assigns follow-ups. Preserve the star identity, event artwork, accessible keyboard controls and offline path.
 
 ## 1. Rules you must never break
 
@@ -20,7 +13,7 @@ Then read `OKRS.md`. Its P0 key results are the remaining scope. Follow the orde
 3. **Mock data only.** All people in `data/` are fictional. Never add real personal data.
 4. **No real sends.** Emails and follow-ups are drafts or simulated sends. Nothing is pushed to Luma without a confirmation dialog, and Luma emails are off by default.
 5. **No LinkedIn scraping or API.** LinkedIn fields are just text from the CSV. Label them "LinkedIn (mocked)" in the UI.
-6. **The demo must never break.** If there is no `AI_GATEWAY_API_KEY`, or a model call fails, use the heuristic scorer (Section 5.2). Cache every model result to `data/cache/`.
+6. **The demo must never break.** If there is no `AI_GATEWAY_API_KEY`, or a model call fails, use the heuristic scorer (Section 5.2). Cache validated results outside the checkout using the runtime storage helper.
 
 ## 2. Files already in the repo
 
@@ -31,10 +24,11 @@ Then read `OKRS.md`. Its P0 key results are the remaining scope. Follow the orde
 | `data/pillars.json` | Pillar definitions (the 4 starter pillars). |
 | `data/event.json` | Event config: brand description, capacity, eligibility rules, weight presets. |
 | `data/team.json` | 5 brand team members and which pillars they own. |
-| `HACKATHON.md` | Event logistics, available tools, judging criteria and extra build changes (its Section 7). |
-| `scripts/gen_mock_luma.py` | Python script that generated the CSVs. Only needed if pillars are added. Run: `python3 scripts/gen_mock_luma.py data` |
+| `data/events.json` | Metadata and starting weights for the three additional events. |
+| `data/mock_luma_builder-night.csv`, `data/mock_luma_founder-social.csv`, `data/mock_luma_parallel-computing.csv` | 87, 50 and 314 synthetic registrations. Keep these separate from training examples. |
+| `scripts/gen_mock_luma.py` | Generator for the original fixtures. Avoid overwriting the additional event files. |
 
-Files the app creates at runtime: `data/applicants.json`, `data/decisions.json`, `data/feedback.json`, `data/sync-log.json`, `data/models.json`, `data/cache/*.json`.
+Store event snapshots and model responses through the existing helpers. Local runtime files default to `~/.lineup/`. Never commit real exports, secrets, caches or session data.
 
 ## 3. Data: CSV → Applicant
 
@@ -106,7 +100,7 @@ type Pillar = {
   scorer_question: string;                 // the question the model answers, 0-10
   rubric: Record<string, string>;          // score bands → meaning
   positive_signals: string[]; negative_signals: string[];
-  heuristic_features: { field: string; weight: number }[]; // fallback scorer, uses Section 3.2 features
+  heuristic_features: { field: string; weight: number; needs?: string[] }[]; // fallback scorer, uses Section 3.2 features
   outcome_label: string | null;            // matches a key in outcomes; null = never trained
   owner_role: string;                      // matches team.json role
   followup_template: string;               // instruction for the follow-up draft
@@ -119,7 +113,7 @@ Requirements:
 - Weights are sliders that always sum to 100% across however many pillars exist. A preset that lacks a pillar gives it 0.
 - Cache keys include a hash of the pillar list, so adding or changing a pillar re-scores.
 - A pillar with `outcome_label: null`, or fewer than 30 labelled rows, skips training and shows "no training data yet".
-- Optional, if time allows: an "Add pillar" form on the setup page that appends to `pillars.json`. It should reject an `outcome_label` already used by another pillar.
+- Keep the workspace library separate from each event’s active objectives. Preserve custom definitions, owner assignments and historical labels when enabling or disabling objectives.
 
 ## 5. Scoring pipeline (runs when the user clicks "Screen applicants")
 
@@ -134,90 +128,49 @@ Apply `event.json` → `eligibility_rules` (operators: `in`, `not_in`, `==`, `!=
 ### 5.3 Learned model (Section 7) — blends into the pillar score
 `final_pillar_score = (1 - t) × model_or_heuristic_score + t × 10 × learned_probability`, where `t` is a "trust learned model" slider (default 0.5). Pillars without a trained model use the score alone.
 
-### 5.4 Ranking and suggestion
-`total = Σ final_pillar_score × weight / 100`. Sort descending. Suggestions: top `capacity` → **Suggest accept**, next `waitlist_size` → **Suggest waitlist**, rest → **Suggest decline**. Add a 1–2 sentence overall reason (the model writes it; the heuristic uses a template). **Changing weights or presets re-ranks instantly from cached scores, with no new model calls.**
+### 5.4 Ranking and room composition
 
-### 5.5 Tag and owner (after a human accepts)
-Tag = the pillar with the highest `final_pillar_score × weight`. Owner = the `team.json` member whose `owns_pillars` includes the tag (round-robin if several). Never assign one person to two owners.
+Weight the active scores and reuse them when sliders change. Keep unavailable evidence separate from an explicit negative. See `lib/forms.ts`, `lib/heuristic.ts`, `lib/attendance.ts` and `lib/room.ts`. The proposal also considers remaining places, host decisions and priority guests. A forecast never frees an approved place.
 
-## 6. Human review, follow-up and platform sync
+### 5.5 Assignment
 
-### 6.1 Decisions
-Accept / Waitlist / Decline buttons (keyboard A / W / D, with J / K to move between rows) plus an optional note. Save to `data/decisions.json`: `{ applicant_id, decision, note, decided_at, suggestion, agreed: boolean }`. Each decision is also appended to `data/feedback.json` as a training row (Section 7). A bulk "Accept all suggested accepts" needs a confirmation dialog listing the names.
+An accepted guest occupies one place and has one primary objective and owner. Preserve the host’s choice when recalculating proposals. Reassignment must update counts and ownership together.
 
-### 6.2 Briefs and follow-ups (on demand, accepted guests only)
-- **Pre-event brief** for the owner: who they are, why they're coming, what to talk about, and one opening line.
-- **Post-event follow-up draft**, in the owner's voice, using the tag pillar's `followup_template`. A "Simulate send" button marks it sent and sets a simulated outcome (interview / project accepted / meeting booked / content agreed).
+## 6. Review and integrations
 
-### 6.3 Event platform adapters (`lib/platforms/`)
-```ts
-interface EventPlatform {
-  name: string;
-  capabilities: { canImport: boolean; canSetStatus: boolean };
-  listApplicants(eventId: string): Promise<RawRow[]>;
-  setStatus(eventId: string, guest: { id?: string; email: string },
-            status: "approved" | "waitlist" | "declined" | "pending_approval",
-            opts?: { sendEmail?: boolean }): Promise<void>;
-}
-```
-- **`MockLumaPlatform` (default, used in the demo):** reads the CSV and writes pushes to `data/sync-log.json`.
-- **`LumaPlatform` (only if time allows):** used when `LUMA_API_KEY` is set. Header `x-luma-api-key`, base URL `https://public-api.luma.com`. Import with `GET /v1/events/guests/list`; push with `POST /v1/events/guests/update-status` and `send_email: false` unless the organiser ticks "Let Luma email the guest". Check field names at https://docs.luma.com before coding.
-- **`EventbritePlatform` (only if time allows):** import only (`canSetStatus: false`). Decisions export as CSV, and the UI says why.
-- **Sync flow:** the header button "Sync N decisions to Luma" → a dialog listing each person and their new status → push → per-row sync status (not synced / synced / failed + retry). Ineligible applicants are only pushed if the human includes them.
+- Keep suggestions, recorded decisions and external statuses distinct. Confirm bulk actions and simulated sync with names and statuses. Keep follow-ups and outcomes explicitly simulated.
+- Reuse the CSV parser, per-event mappings and event-scoped storage. A public event URL can identify event metadata only. Guest answers require an export or authorised access.
+- The optional Luma reader and webhook receiver are tested with fixtures. Do not enable real sends or guest writes in the demo. Use mocked LinkedIn fields only.
+- Preserve J/K navigation, A/W/D decisions, Escape, deep links and browser history.
 
-## 7. Training (`lib/train.ts`)
+## 7. Training
 
-- Write logistic regression in TypeScript yourself (gradient descent, L2 regularisation, standardised features). No Python, no ML library.
-- **One model per pillar** that has an `outcome_label`. Rows = past-event attendees + human decisions from `feedback.json` (accept = 1 and decline = 0 for the tag pillar; the past-event outcome for that pillar otherwise).
-- **Features:** all Section 3.2 features + the pillar's model/heuristic score.
-- **Evaluation:** a fixed-seed 80/20 split. Show AUC for (a) the heuristic score alone and (b) the trained model, plus the top 5 weights in plain English (e.g. "mentions a concrete pain → much more likely to become a customer").
-- The past-event data hides one non-obvious pattern: `mentions_pain` predicts `became_customer` far better than seniority does. The trained model for the Customer pillar should surface this. It's a demo moment.
-- Save to `data/models.json`. A "Retrain" button re-runs training and re-ranks.
+Keep two supervised models separate. Fit each historical logistic regression only on labelled past attendees and registration features. Compare seniority, rules and learned predictions on the same five stratified folds with seed 42. Standardise on training rows within each fold. Never select a favourable split or require an improvement over the rules.
+
+Train organiser preferences only from explicit accept and decline feedback with both classes present. Keep waitlist actions, simulated outcomes and eligibility flags out of business outcome labels. Preserve uncertainty when the form did not ask for evidence.
 
 ## 8. Pages
 
-1. **`/` Setup:** event name, brand description, preset buttons (from `event.json`), one weight slider per pillar (always summing to 100%, each with the pillar's `description` as a tooltip), capacity and waitlist size, eligibility rule rows, per-pillar notes, and a "Screen applicants" button. Also "Import CSV" (upload a Luma export).
-2. **`/screen` Review queue:** tabs To review / Accepted / Waitlist / Declined / Ineligible, and a progress bar ("34 of 84 reviewed"). Table columns: rank, name, title @ company, city, total, one score bar per pillar, **Suggestion** (styled as a soft chip, visibly different from a decision), Decision, Sync, Owner. Clicking a row opens a side panel with the overall reason, each pillar's score + reason + evidence, the learned probability, flags (duplicate / incomplete / ineligible rule) and the decision buttons. A preset switcher and the trust slider sit at the top, and re-ranking is live. The "Sync to Luma" button is in the header.
-3. **`/train` Model:** train/retrain button, AUC per pillar (heuristic vs. trained), top weights in plain English, and the number of feedback rows.
-4. **`/followup` Pipeline board:** columns per owner and cards per accepted guest, each with its brief, follow-up draft and Simulate send. A top strip shows counts per tag and simulated outcomes (interviews, projects, meetings booked, content).
+- `/` lists events. Preserve the event identifier when navigating.
+- `/setup` configures form mappings, objectives, eligibility and capacity.
+- `/screen` reviews evidence, proposals, assignments and decisions.
+- `/train` explains the historical model and organiser preferences.
+- `/followup` groups accepted guests by owner and prepares drafts.
 
-Keep the design clean and simple: Tailwind, neutral colours, pillar colours from `pillars.json`.
+## 9. Development checkpoints
 
-## 9. Build order and checkpoints
+Inspect the current branch and task scope first. Update shared logic and the relevant tests together. When changing app behaviour or assets, regenerate both HTML files using `npm run offline`. The generator strips the first line of `app/global.css`, so keep the Tailwind import there. Avoid runtime network dependencies in the standalone demo.
 
-| Step | Build | Done when |
-|---|---|---|
-| 1 | Next.js app, CSV import (`fieldMap.ts`), features, messy-row handling | `/screen` lists all 84 applicants with flags |
-| 2 | Eligibility gate, heuristic scorer, weights, presets, ranking, suggestions | Switching presets reshuffles the table instantly with **no API key** |
-| 3 | Model scorer with cache and fallback | Reasons and evidence show; killing the key falls back cleanly |
-| 4 | Decisions, tabs, keyboard shortcuts, side panel | A full review session works; decisions persist across reload |
-| 5 | Training page, blend slider, feedback, retrain | Trained AUC beats the heuristic for the Customer pillar; the pain feature is in its top weights |
-| 6 | Owners, briefs, follow-ups, pipeline board | Accepted customer → brief → draft with booking link → simulated send |
-| 7 | `MockLumaPlatform` + sync dialog | The sync dialog lists the decisions; the log is written |
-| 8 | (optional) real `LumaPlatform`, `EventbritePlatform`, Add-pillar form | Works behind env keys |
-| 9 | README and polish | Section 11 checks pass |
+## 10. Demo
 
-**If time runs short, cut from the bottom:** step 8, then the follow-up board polish, then retrain-from-feedback. **Never cut:** the eligibility gate, live re-ranking, reasons, or the human decision buttons.
-
-## 10. Demo script (the app must support this exactly)
-
-1. Setup → preset "Hiring event" → Screen. The top of the list is engineers who are open to roles, each with a reason.
-2. Switch to "Pipeline dinner". The list reshuffles live and heads of sales and founders rise to the top on the Customer pillar. Open the Ineligible tab: a strong VP Sales was blocked by the city rule, with the reason shown.
-3. `/train` → Train. The trained model beats the heuristic, and "mentions a concrete pain" is the top signal for becoming a customer.
-4. Back in review: accept 3 with the keyboard, decline one the app suggested accepting (with a note), Retrain, and the suggestions update.
-5. Sync to Luma → the confirmation dialog → "Synced ✓" (mock).
-6. `/followup` → open an accepted guest tagged Customer → brief → follow-up with booking link → Simulate send → the counter updates.
+Follow the [README walkthrough](README.md#walkthrough). Use Builder Night for registration gaps, Parallel Computing Hackathon for scale and Warsaw for messy rows. Keep the history benchmark separate from these live queues.
 
 ## 11. Acceptance checks
 
-- `npm install && npm run dev` works from a clean checkout.
-- Every step in Section 10 works **without** an API key (heuristic mode) and better with one.
-- Every score shown has a human-readable reason.
-- No eligible applicant's status changes without a human click.
-- Nothing reaches a platform without the sync dialog.
-- Re-ranking after a weight change takes under 300 ms.
-- **Extensibility:** add a 5th pillar to `pillars.json` (e.g. `partner`: "Could we partner with, pilot with or invest in this person's organisation?", `outcome_label: null`, owner_role `founder`) and it appears in sliders, table, scoring, ranking and follow-ups with zero code changes. Running `grep -rnE "[\"'\`](talent|builder|customer|amplifier)[\"'\`]" app lib components` must find no pillar ids. (The words can appear in UI copy or comments; they must not appear as quoted ids.)
-- README: what it does, the four pillars and the "what the brand gets" rule behind them, how training works, how to run, and env vars (`AI_GATEWAY_API_KEY`, optional `LUMA_API_KEY`).
+- Run `npm test`, `npm run offline`, `node scripts/demo-check.mjs` and `npm run build` for product changes. Report browser and live-integration checks separately.
+- Without keys, verify event isolation, keyboard decisions, eligibility overrides, one seat per guest and offline recovery.
+- Check a custom objective with no outcome label. Scoring and owner routing should work without a trained historical model.
+- Check each scoring explanation against available evidence. Verify that changing weights preserves human decisions without new model requests.
 
 ## 12. Glossary
 
@@ -227,7 +180,7 @@ Keep the design clean and simple: Tailwind, neutral colours, pillar colours from
 - **Ineligible:** failed a hard rule; the only automatic status, and it can be overridden.
 - **Tag:** the pillar an accepted guest is mainly there for; it decides their owner and follow-up.
 - **Heuristic scorer:** the no-API fallback using derived features.
-- **Learned model:** the per-pillar logistic regression trained on past events and human decisions.
+- **Learned model:** a per-objective model trained on historical outcomes. Organiser preferences are modelled separately.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
