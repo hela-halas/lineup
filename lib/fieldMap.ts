@@ -17,6 +17,8 @@ export function applicants(rows: RawRow[]) {
             throw Error("Check that every guest_id is present and unique.");
         ids.add(a.id);
         a.name ||= [row.first_name, row.last_name].filter(Boolean).join(" ").trim();
+        a.notable = /^(yes|true|1)$/i.test(row.notable || row.vip || "");
+        a.must_invite = /^(yes|true|1)$/i.test(row.must_invite || "");
         a.outcomes = Object.fromEntries(Object.entries(row).filter(([k, v]) => k.startsWith("outcome_") && /^(true|false)$/i.test(v)).map(([k, v]) => [k.slice(8), /^true$/i.test(v)]));
         a.incomplete = !a.name && !a.why_attend && !a.built;
         a.junk = /^(asdf|qwerty|test|[.\-]+)$/i.test(a.why_attend);

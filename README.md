@@ -39,7 +39,7 @@ Edit data/pillars.json or use Add pillar. The form creates a simple one-feature 
 
 The local logistic regressions use standardised features plus the pillar score, gradient descent and L2 regularisation. Past attendees use heuristic scores. Accept and decline feedback adds positive and negative examples for the leading pillar. Waitlist feedback is logged without a binary label. Training skips missing outcome labels and fewer than 30 labelled examples. Repeated decisions remain separate feedback rows.
 
-Lineup uses **calibrated rules + learning loop**. On the 180 historical examples, five-fold mean Customer AUC was **0.814** for title seniority alone, **0.879** for the heuristic and **0.856** for logistic regression. The learned model beat title seniority but trailed the heuristic. These results measure outcome ranking, not attendance.
+Lineup uses **calibrated rules + learning loop**. On the 180 historical examples, five-fold mean Customer AUC was **0.814** for title seniority alone, **0.883** for the heuristic and **0.864** for logistic regression. The learned model beat title seniority but trailed the heuristic. These results measure outcome ranking, not attendance.
 
 All methods use the same stratified folds (seed 42). Scaling is fit on each training portion. A separate historical fit without the screening score found that mentioning a concrete pain had the highest positive Customer coefficient. The features were defined in advance. Host feedback updates the live fit only, so historical comparisons remain stable. Default trust blends the two scores equally.
 
@@ -56,3 +56,9 @@ node scripts/demo-check.mjs
 The first check uses Python 3's CSV reader as a test fixture loader. Training is entirely TypeScript. The offline build uses Node's type stripping and a standalone CSV reader. The demo check exercises the generated script with simulated DOM events and storage. These checks do not replace browser testing. The development sandbox lacked npm, registry access and localhost binding, and Chrome exited at launch. Next.js build, browser layout, live Gateway scoring and deployment remain unverified.
 
 Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.
+
+### Reading verdicts
+
+Yes, Maybe and No are recommendations. Ineligible means a hard rule failed. An incomplete or superseded registration has a manual-review explanation and no suggestion. A missing fit is displayed as zero in the data and a dash in the table. Confidence describes evidence completeness or the certainty of a hard rule, not outcome probability. Priority emails and guest IDs, or CSV flags named notable, vip or must_invite, prevent a No verdict without bypassing eligibility.
+
+The local scorer adds one raw point for each literal positive phrase and subtracts one for each negative phrase from the configured rubric, alongside the weighted features. Coloured indicators describe self-reported evidence only. Nothing is verified against external profiles.

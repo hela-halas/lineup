@@ -6,6 +6,7 @@ export function failed(a: any, event: any) {
     if (a.incomplete || a.archived || a.override)
         return "";
     for (const { field, operator, value } of event.eligibility_rules) {
+        if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
         const v = a.features[field] ?? a[field], list = Array.isArray(value) ? value : [value];
         const match = list.map(String).includes(String(v));
         const ok = { "in": match, not_in: !match, "==": String(v) === String(value), "!=": String(v) !== String(value), "<=": +v <= +value, ">=": +v >= +value, contains: String(v).toLowerCase().includes(String(value).toLowerCase()) };
@@ -21,11 +22,12 @@ export function heuristic(rows: any[], pillars: any[]) {
     }
     for (const p of pillars) {
         const contributions = rows.map(a => p.heuristic_features.map(({ field, weight }) => ({ field, n: weight * Number(a.features[field] || 0) })).filter(x => x.n).sort((x, y) => Math.abs(y.n) - Math.abs(x.n)));
-        const raw = contributions.map(c => c.reduce((sum, x) => sum + x.n, 0)), lo = Math.min(...raw), hi = Math.max(...raw);
+        const matches=rows.map(a=>signals(a,p));
+        const raw = contributions.map((c,i) => c.reduce((sum, x) => sum + x.n, 0)+matches[i].strength), lo = Math.min(...raw), hi = Math.max(...raw);
         rows.forEach((a, i) => {
             const c = contributions[i], key = c[0]?.field;
             const evidence = ({ has_shipped: a.built, offers_demo: a.demo, is_senior: a.title, is_engineer: a.title, open_to_roles: a.open_to_roles_raw, mid_size_company: a.company_size, is_community_or_media: a.company + " " + a.title, has_x_handle: a.x_url, is_student: a.is_student_raw })[key] || a.why_attend || a.built || a.title;
-            a.scores[p.id] = { score: hi === lo ? 0 : 10 * (raw[i] - lo) / (hi - lo), reason: (a.junk ? "Junk answer, zero answer quality. " : "") + (c.length ? c.slice(0, 3).map(x => (x.n < 0 ? "penalty for " : "") + (labels[x.field] || x.field)).join(", ") : "No matching signals in the application."), evidence };
+            a.scores[p.id] = { score: hi === lo ? 0 : 10 * (raw[i] - lo) / (hi - lo), reason: (matches[i].strength ? "Matched rubric wording. " : "")+(a.junk ? "Junk answer, zero answer quality. " : "") + (c.length ? c.slice(0, 3).map(x => (x.n < 0 ? "penalty for " : "") + (labels[x.field] || x.field)).join(", ") : "No matching signals in the application."), evidence };
         });
     }
 }
@@ -59,12 +61,13 @@ export function rank(d: any) {
                 best = n;
             }
         }
-        a.reason = a.summary || pillars.find(p => p.id === a.tag).name + " · " + a.scores[a.tag].reason;
+
     }
     scored.sort((x, y) => y.total - x.total).forEach((a, i) => {
         a.rank = i + 1;
         a.suggestion = i < event.capacity ? "accept" : i < event.capacity + event.waitlist_size ? "waitlist" : "decline";
     });
+    for(const a of d.rows)explain(a,d);
     return [...scored, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
 }
 export function screen(d: any) {
@@ -76,4 +79,37 @@ export function screen(d: any) {
     heuristic(d.rows.filter(a => !a.archived && !a.incomplete), d.pillars);
     d.screened = true;
     return rank(d);
+}
+
+export function signals(a,p) {
+    const text=[a.title,a.company,a.why_attend,a.built,a.demo,a.open_to_roles_raw].join(" ").toLowerCase()
+    const matches=phrases=>(phrases||[]).filter(s=>s.trim()&&text.includes(s.toLowerCase()))
+    const positive=matches(p.positive_signals),negative=matches(p.negative_signals)
+    const strength=positive.length-negative.length
+    for(const {field,weight} of p.heuristic_features){
+        if(weight && a.features[field]) (weight>0?positive:negative).push(labels[field]||field)
+    }
+    if(a.junk)negative.push("Junk answer, zero answer quality")
+    return {positive,negative,strength}
+}
+
+export function isPriority(a,event){
+    const entries=String(event.must_invite||"").toLowerCase().split(/[,;\n]/).map(x=>x.trim()).filter(Boolean)
+    return !!(a.notable||a.must_invite||[a.email,a.id].some(v=>entries.includes(v?.toLowerCase())))
+}
+
+export function explain(a,d){
+    const priority=isPriority(a,d.event)
+    const pending=a.incomplete||a.archived
+    a.verdict=a.failure?"Ineligible":pending?"Maybe":a.suggestion==="accept"?"Yes":priority||a.suggestion==="waitlist"?"Maybe":"No"
+    if(priority&&!a.failure&&!pending&&a.suggestion==="decline")a.suggestion="waitlist"
+    a.confidence=a.failure?"High":pending||a.junk?"Low":a.features.answer_quality>=.5&&a.title&&a.company?"High":"Medium"
+    a.fit=Object.fromEntries(d.pillars.map(p=>[p.id,(a.scores?.[p.id]?.final??a.scores?.[p.id]?.score??0)/10]))
+    const why=a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
+        a.verdict==="Yes"?"Within the proposed approval count.":priority?"Host priority. Keep for review.":a.verdict==="Maybe"?"Within the waitlist range.":"Outside the proposed room and waitlist."))
+    const factors=d.pillars.filter(p=>d.weights[p.id]>0&&a.scores?.[p.id]).sort((p,q)=>a.fit[q.id]*d.weights[q.id]-a.fit[p.id]*d.weights[p.id])
+    a.reasons=[why,...factors.map(p=>p.name+" · "+a.scores[p.id].reason),
+        pending?"Excluded from automatic ranking.":"Evidence quality is "+a.confidence.toLowerCase()+".",
+        a.archived?"Only one registration counts.":"No eligibility decision from missing answers."].slice(0,3)
+    a.reason=a.reasons.join(" · ")
 }

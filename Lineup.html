@@ -55,6 +55,10 @@ span{border-radius:30px;padding:5px 9px;font-size:12px}
 aside{left:auto;width:min(490px,100%);background:white;padding:30px;overflow:auto;overflow-wrap:anywhere;box-shadow:-10px 0 50px #16183722}
 aside p{margin:10px 0}
 @media(max-width:740px){header>.row{gap:2px;padding-block:10px}header small{display:none}.logo{width:100%}button{padding:7px 9px}section{padding:16px}.row label{min-width:120px}.tabs input{margin:0}.grid{grid-template-columns:1fr 1fr;gap:10px}h1{font-size:26px}}
+.good{color:#126344}.bad{color:#ab3434}
+.why{min-width:240px;max-width:310px;white-space:normal}
+.why small{margin-top:7px}
+aside ol{list-style:decimal;padding-left:22px}
 </style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">"use strict";
 function features(a     ) {
     const text = a.why_attend + " " + a.built, n = text.length - 1;
@@ -92,6 +96,8 @@ function applicants(rows          ) {
             throw Error("Check that every guest_id is present and unique.");
         ids.add(a.id);
         a.name ||= [row.first_name, row.last_name].filter(Boolean).join(" ").trim();
+        a.notable = /^(yes|true|1)$/i.test(row.notable || row.vip || "");
+        a.must_invite = /^(yes|true|1)$/i.test(row.must_invite || "");
         a.outcomes = Object.fromEntries(Object.entries(row).filter(([k, v]) => k.startsWith("outcome_") && /^(true|false)$/i.test(v)).map(([k, v]) => [k.slice(8), /^true$/i.test(v)]));
         a.incomplete = !a.name && !a.why_attend && !a.built;
         a.junk = /^(asdf|qwerty|test|[.\-]+)$/i.test(a.why_attend);
@@ -120,6 +126,7 @@ function failed(a     , event     ) {
     if (a.incomplete || a.archived || a.override)
         return "";
     for (const { field, operator, value } of event.eligibility_rules) {
+        if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
         const v = a.features[field] ?? a[field], list = Array.isArray(value) ? value : [value];
         const match = list.map(String).includes(String(v));
         const ok = { "in": match, not_in: !match, "==": String(v) === String(value), "!=": String(v) !== String(value), "<=": +v <= +value, ">=": +v >= +value, contains: String(v).toLowerCase().includes(String(value).toLowerCase()) };
@@ -135,11 +142,12 @@ function heuristic(rows       , pillars       ) {
     }
     for (const p of pillars) {
         const contributions = rows.map(a => p.heuristic_features.map(({ field, weight }) => ({ field, n: weight * Number(a.features[field] || 0) })).filter(x => x.n).sort((x, y) => Math.abs(y.n) - Math.abs(x.n)));
-        const raw = contributions.map(c => c.reduce((sum, x) => sum + x.n, 0)), lo = Math.min(...raw), hi = Math.max(...raw);
+        const matches=rows.map(a=>signals(a,p));
+        const raw = contributions.map((c,i) => c.reduce((sum, x) => sum + x.n, 0)+matches[i].strength), lo = Math.min(...raw), hi = Math.max(...raw);
         rows.forEach((a, i) => {
             const c = contributions[i], key = c[0]?.field;
             const evidence = ({ has_shipped: a.built, offers_demo: a.demo, is_senior: a.title, is_engineer: a.title, open_to_roles: a.open_to_roles_raw, mid_size_company: a.company_size, is_community_or_media: a.company + " " + a.title, has_x_handle: a.x_url, is_student: a.is_student_raw })[key] || a.why_attend || a.built || a.title;
-            a.scores[p.id] = { score: hi === lo ? 0 : 10 * (raw[i] - lo) / (hi - lo), reason: (a.junk ? "Junk answer, zero answer quality. " : "") + (c.length ? c.slice(0, 3).map(x => (x.n < 0 ? "penalty for " : "") + (labels[x.field] || x.field)).join(", ") : "No matching signals in the application."), evidence };
+            a.scores[p.id] = { score: hi === lo ? 0 : 10 * (raw[i] - lo) / (hi - lo), reason: (matches[i].strength ? "Matched rubric wording. " : "")+(a.junk ? "Junk answer, zero answer quality. " : "") + (c.length ? c.slice(0, 3).map(x => (x.n < 0 ? "penalty for " : "") + (labels[x.field] || x.field)).join(", ") : "No matching signals in the application."), evidence };
         });
     }
 }
@@ -173,12 +181,13 @@ function rank(d     ) {
                 best = n;
             }
         }
-        a.reason = a.summary || pillars.find(p => p.id === a.tag).name + " · " + a.scores[a.tag].reason;
+
     }
     scored.sort((x, y) => y.total - x.total).forEach((a, i) => {
         a.rank = i + 1;
         a.suggestion = i < event.capacity ? "accept" : i < event.capacity + event.waitlist_size ? "waitlist" : "decline";
     });
+    for(const a of d.rows)explain(a,d);
     return [...scored, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
 }
 function screen(d     ) {
@@ -190,6 +199,39 @@ function screen(d     ) {
     heuristic(d.rows.filter(a => !a.archived && !a.incomplete), d.pillars);
     d.screened = true;
     return rank(d);
+}
+
+function signals(a,p) {
+    const text=[a.title,a.company,a.why_attend,a.built,a.demo,a.open_to_roles_raw].join(" ").toLowerCase()
+    const matches=phrases=>(phrases||[]).filter(s=>s.trim()&&text.includes(s.toLowerCase()))
+    const positive=matches(p.positive_signals),negative=matches(p.negative_signals)
+    const strength=positive.length-negative.length
+    for(const {field,weight} of p.heuristic_features){
+        if(weight && a.features[field]) (weight>0?positive:negative).push(labels[field]||field)
+    }
+    if(a.junk)negative.push("Junk answer, zero answer quality")
+    return {positive,negative,strength}
+}
+
+function isPriority(a,event){
+    const entries=String(event.must_invite||"").toLowerCase().split(/[,;\n]/).map(x=>x.trim()).filter(Boolean)
+    return !!(a.notable||a.must_invite||[a.email,a.id].some(v=>entries.includes(v?.toLowerCase())))
+}
+
+function explain(a,d){
+    const priority=isPriority(a,d.event)
+    const pending=a.incomplete||a.archived
+    a.verdict=a.failure?"Ineligible":pending?"Maybe":a.suggestion==="accept"?"Yes":priority||a.suggestion==="waitlist"?"Maybe":"No"
+    if(priority&&!a.failure&&!pending&&a.suggestion==="decline")a.suggestion="waitlist"
+    a.confidence=a.failure?"High":pending||a.junk?"Low":a.features.answer_quality>=.5&&a.title&&a.company?"High":"Medium"
+    a.fit=Object.fromEntries(d.pillars.map(p=>[p.id,(a.scores?.[p.id]?.final??a.scores?.[p.id]?.score??0)/10]))
+    const why=a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
+        a.verdict==="Yes"?"Within the proposed approval count.":priority?"Host priority. Keep for review.":a.verdict==="Maybe"?"Within the waitlist range.":"Outside the proposed room and waitlist."))
+    const factors=d.pillars.filter(p=>d.weights[p.id]>0&&a.scores?.[p.id]).sort((p,q)=>a.fit[q.id]*d.weights[q.id]-a.fit[p.id]*d.weights[p.id])
+    a.reasons=[why,...factors.map(p=>p.name+" · "+a.scores[p.id].reason),
+        pending?"Excluded from automatic ranking.":"Evidence quality is "+a.confidence.toLowerCase()+".",
+        a.archived?"Only one registration counts.":"No eligibility decision from missing answers."].slice(0,3)
+    a.reason=a.reasons.join(" · ")
 }
 
 
@@ -395,11 +437,12 @@ function mount(root             , d     , api     , signal             , Papa   
         const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0].features).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
         return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
  <section><h2>Event details</h2><div class="row">${field("event_name", "Event name")}${field("capacity", "Capacity", "number")}${field("waitlist_size", "Waitlist size", "number")}</div>
+ <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
  <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
  <div class="row"><b>${d.rows.length} registrations</b><label class="button">Import CSV<input type="file" accept=".csv" hidden></label> Mock Luma exports only</div></section>
  <section><h2>What matters at this event?</h2>${presets()}${sliders()}
  <details><summary>Scoring notes</summary>${P.map(p => `<label>${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</details>${extra}</section>
- <section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${Object.keys({ ...d.rows[0], ...d.rows[0].features }).filter(k => typeof (d.rows[0].features[k] ?? d.rows[0][k]) !== "object").map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
+ <section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
     }
     function visible() {
         return (d.screened ? rank(d) : d.rows).filter(a => status(a) === tab && (!query || [a.name, a.email, a.title, a.company, a.city].join(" ").toLowerCase().includes(query.toLowerCase())));
@@ -433,17 +476,21 @@ function mount(root             , d     , api     , signal             , Papa   
         if (!a)
             return "";
         return `<div class="shade" data-close="1"></div><aside>${btn("close", "×", "close")}<h2>${esc(a.name || a.email)}</h2>${esc([a.title, a.company, a.city].filter(Boolean).join(" · "))}<small>LinkedIn (mocked) · ${esc(a.linkedin_url || "–")}</small>${flags(a)}
- <p>${esc(a.failure || a.reason)}</p>
+ <p>Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p>
+ <ol>${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p>${esc(a.summary)}</p>
  ${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span> · ${a.total.toFixed(2)} / 10 · ${a.source}` : ""}
  ${!d.screened ? "Screen applicants to start review." : a.failure ? btn("override", "Override and review") : a.archived ? "" : `<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea><div class="row">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, tabs[k] === "Accepted" ? "Accept" : k === "decline" ? "Decline" : "Waitlist", k === "accept" ? "primary" : "")).join("")}</div>`}
- ${P.map(p => { const s = a.scores?.[p.id]; return s?.final == null ? "" : `<article><b style="color:${p.color}">${esc(p.name)} · ${s.final.toFixed(1)}</b><p>${esc(s.reason)}</p><q>${esc(s.evidence)}</q><small>${a.source} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Learned probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}
+ ${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : `<article><b style="color:${p.color}">${esc(p.name)} · ${(a.fit?.[p.id]??0).toFixed(2)} fit</b>
+ ${evidence.positive.map(v=>'<div class="good">＋ '+esc(v)+'</div>').join("")}
+ ${evidence.negative.map(v=>'<div class="bad">− '+esc(v)+'</div>').join("")}
+ <small>Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q>${esc(s.evidence)}</q><small>${a.source} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Learned probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}
  <article><b>Why attend?</b><p>${esc(a.why_attend)}</p><b>Recent work</b><p>${esc(a.built)}</p>Demo · ${esc(a.demo)}<br>Open to roles · ${esc(a.open_to_roles_raw)}</article></aside>`;
     }
     function table() {
         const rows = visible();
         if (!rows.length)
             return "<section>No matching registrations.</section>";
-        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
         root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;

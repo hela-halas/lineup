@@ -76,7 +76,7 @@ location.pathname='/followup'
 mount(root,session,async()=>({}),new AbortController().signal,null)
 assert.match(root.innerHTML,/cal.com/)
 assert.match(root.innerHTML,/Pre-event brief/)
-const accepted=session.rows.filter(a=>a.decision==='accept')
+const accepted=session.rows.filter(a=>a.decision==='accept').sort((a,b)=>a.rank-b.rank)
 assert.notEqual(accepted[0].owner.id,accepted[1].owner.id)
 location.protocol='http:';globalThis.history={replaceState(){}}
 const click=action=>root.onclick({target:{dataset:{},closest:k=>k==='button'?{dataset:{action}}:null}})
@@ -128,3 +128,21 @@ try{
  assert.equal(calls,2)
  console.log('Stubbed cache hits and pillar invalidation OK')
 }finally{process.chdir(cwd);fs.rmSync(cacheDir,{recursive:true})}
+const audit=structuredClone(d)
+const checked=screen(audit)
+assert.equal(checked.filter(a=>a.failure).length,8)
+for(const a of checked){
+ assert(a.verdict&&a.confidence&&a.reason.trim()&&a.reasons.length===3&&a.reasons.every(x=>x.trim()))
+ assert(audit.pillars.every(p=>a.fit[p.id]>=0&&a.fit[p.id]<=1))
+ assert(!a.decision)
+}
+const protectedGuest=checked.find(a=>a.verdict==='No')
+audit.event.must_invite=protectedGuest.email
+rank(audit)
+assert.notEqual(protectedGuest.verdict,'No')
+const [dimension]=audit.pillars
+const original=checked.map(a=>a.scores?.[dimension.id]?.score)
+dimension.negative_signals.push(checked[0].why_attend)
+screen(audit)
+assert.notDeepEqual(checked.map(a=>a.scores?.[dimension.id]?.score),original)
+console.log('All 84 verdicts explained, priority protection and configured signals OK')
