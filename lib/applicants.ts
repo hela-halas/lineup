@@ -26,6 +26,7 @@ export function mapGuest(guest,questions=[]){
     const row:any={guest_id:g.id||g.api_id||g.guest_id||g.event_guest_id||g.event_guest_api_id,name:g.name||g.user_name||user.name,email:g.email||g.user_email||user.email,
         first_name:g.first_name||user.first_name,last_name:g.last_name||user.last_name,created_at:g.registered_at||g.created_at,
         approval_status:g.approval_status||"pending_approval",referrer:g.referrer}
+    const rawAnswers={}
     const answers=g.registration_answers||[]
     for(const a of Array.isArray(answers)?answers:Object.entries(answers).map(([question_id,answer])=>({question_id,answer}))){
         const id=a.question_id||a.question_api_id||a.question?.id||a.question?.api_id||a.id
@@ -33,8 +34,11 @@ export function mapGuest(guest,questions=[]){
         const title=a.question?.label||a.question?.title||q?.label||q?.title||q?.name||q?.question||a.label||(typeof a.question==="string"?a.question:id)||""
         const key=questionField(title,id)
         const value=a.answer??a.value??a.response
-        if(key&&value!=null&&!row[key])row[key]=Array.isArray(value)?value.join(", "):String(value)
+        const text=Array.isArray(value)?value.join(", "):String(value??"")
+        if(title)rawAnswers[title]=text
+        if(key&&value!=null&&!row[key])row[key]=text
     }
+    row._answers=JSON.stringify(rawAnswers)
     return row
 }
 export function questionColumns(headers:string[]){
@@ -54,7 +58,7 @@ export function applicants(rows: RawRow[]) {
             const key=questionField(col)
             if(key&&v)a[key]=String(v).trim()
         }
-        a.answers=Object.fromEntries(questions.map(q=>[q,String(row[q]??"")]))
+        a.answers=row._answers?JSON.parse(row._answers):Object.fromEntries(questions.map(q=>[q,String(row[q]??"")]))
         if (!a.id || ids.has(a.id))
             throw Error("Check that every guest_id is present and unique.");
         ids.add(a.id);

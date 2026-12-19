@@ -51,6 +51,13 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
     }
     const highlights=new Set()
+    let newestId=""
+    function revealGuest(){
+        if(!newestId)return
+        const row=document.getElementById(newestId)
+        row?.scrollIntoView?.({behavior:"smooth",block:"center"})
+        newestId=""
+    }
     let polling=false
     async function integrate(rows){
         if(signal.aborted)return
@@ -92,7 +99,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             if(warning)warning.hidden=false
         }finally{polling=false}
     }
-    if(d.meta&&location.protocol!=="file:"&&typeof window!=="undefined"){
+    if(d.meta&&!d.standalone&&location.protocol!=="file:"&&typeof window!=="undefined"){
         const interval=window.setInterval(poll,5000)
         signal.addEventListener("abort",()=>window.clearInterval(interval),{once:true})
     }
@@ -330,7 +337,13 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 await saving
                 const result=await api({webhook:simulation(d)})
                 tab="review";query="";selected=""
-                await integrate(result.rows??await api({poll:true}))
+                const items=result.rows??await api({poll:true})
+                const incoming=items.find(a=>!d.rows.some(x=>x.id===a.id))
+                await integrate(items)
+                if(incoming){
+                    newestId=incoming.id
+                    tab=status(d.rows.find(a=>a.id===newestId))
+                }
             }
             if (act === "send") {
                 const a = d.rows.find(a => a.id === id && a.decision === "accept");
@@ -400,7 +413,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 selected = "";
             }
             persist();
-            if (location.protocol !== "file:")
+            if (!d.standalone&&location.protocol !== "file:")
                 history.replaceState(null, "", "/"+page+(d.meta?"?event="+encodeURIComponent(d.meta.id):""));
         }
         catch (error) {
@@ -409,6 +422,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         finally {
             busy = false;
             render();
+            revealGuest();
         }
     };
     root.oninput = e => {

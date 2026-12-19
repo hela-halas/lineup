@@ -2,7 +2,7 @@ import {mount,esc} from "./workspace.ts"
 import {applyMeta,homeId,summaryFor} from "../lib/events.ts"
 export function calendar(root,events,api,signal,Papa,covers={}){
     let child
-    const offline=location.protocol==="file:"
+    const offline=location.protocol==="file:"||Object.keys(covers).length>0
     const seen={}
     function visits(id){
         try{return JSON.parse(localStorage.getItem("lineup-seen-"+id))??seen[id]}catch{return seen[id]}
@@ -48,6 +48,7 @@ export function calendar(root,events,api,signal,Papa,covers={}){
                 applyMeta(state,state.meta)
                 await api({eventId:id,state:{...state,past:undefined}})
             }
+            state.standalone=offline
             const counts=state.meta.guest_counts
             Object.assign(meta,state.meta)
             seen[id]=state.rows.length

@@ -225,15 +225,19 @@ function formSetup(d,escapeText){
 
 
 
+
 function simulation(d){
-    const sample=d.past.find(a=>a.built&&a.city==="Warsaw")||d.past[0]
+    const pool=d.past.filter(a=>a.built&&a.city==="Warsaw")
+    const sample=pool[d.rows.length%pool.length]||d.past[0]
     const id=crypto.randomUUID()
-    const answers={"Job title":sample.title,"Company":sample.company,"City":sample.city,
-        "Why attend?":sample.why_attend,"Recent projects":sample.built,"Open to new roles?":sample.open_to_roles_raw,
-        "Company size":sample.company_size,"Demo":sample.demo}
+    const registration_answers=formQuestions(d.meta).map(q=>{
+        const field=d.mapping?.[q.label]?.field??questionField(q.label,q.id)
+        const answer=field==="other"?sample.why_attend:sample[field]||""
+        return {question_id:q.id,label:q.label,answer}
+    })
     return {type:"guest.registered",data:{id:"gst-"+id,event_id:d.meta.id,approval_status:"pending_approval",
         registered_at:new Date().toISOString(),user:{name:sample.name,email:"guest-"+id+"@example.invalid"},
-        registration_answers:Object.entries(answers).map(([label,answer])=>({label,answer}))}}
+        registration_answers}}
 }
 function mapArrival(guest,meta){
     const [row]=applicants([mapGuest(guest,meta.registration_questions)])
@@ -245,6 +249,7 @@ function mergeArrivals(d,rows){
     const known=new Set(d.rows.map(a=>a.id))
     const extra=rows.filter(a=>!known.has(a.id)&&known.add(a.id))
     if(!extra.length)return []
+    for(const row of extra)adaptRow(row,d)
     const models=new Map(d.rows.concat(extra).filter(a=>a.source==="AI Gateway").map(a=>[a.id,{source:a.source,scores:a.scores,summary:a.summary}]))
     d.rows.push(...extra)
     d.weights??=redistribute(d.pillars,d.event.presets[d.event.active_preset]||{})
@@ -364,7 +369,7 @@ function restoreForm(state,base,meta){
 
 function calendar(root,events,api,signal,Papa,covers={}){
     let child
-    const offline=location.protocol==="file:"
+    const offline=location.protocol==="file:"||Object.keys(covers).length>0
     const seen={}
     function visits(id){
         try{return JSON.parse(localStorage.getItem("lineup-seen-"+id))??seen[id]}catch{return seen[id]}
@@ -410,6 +415,7 @@ function calendar(root,events,api,signal,Papa,covers={}){
                 applyMeta(state,state.meta)
                 await api({eventId:id,state:{...state,past:undefined}})
             }
+            state.standalone=offline
             const counts=state.meta.guest_counts
             Object.assign(meta,state.meta)
             seen[id]=state.rows.length
@@ -601,6 +607,7 @@ function mapGuest(guest,questions=[]){
     const row    ={guest_id:g.id||g.api_id||g.guest_id||g.event_guest_id||g.event_guest_api_id,name:g.name||g.user_name||user.name,email:g.email||g.user_email||user.email,
         first_name:g.first_name||user.first_name,last_name:g.last_name||user.last_name,created_at:g.registered_at||g.created_at,
         approval_status:g.approval_status||"pending_approval",referrer:g.referrer}
+    const rawAnswers={}
     const answers=g.registration_answers||[]
     for(const a of Array.isArray(answers)?answers:Object.entries(answers).map(([question_id,answer])=>({question_id,answer}))){
         const id=a.question_id||a.question_api_id||a.question?.id||a.question?.api_id||a.id
@@ -608,8 +615,11 @@ function mapGuest(guest,questions=[]){
         const title=a.question?.label||a.question?.title||q?.label||q?.title||q?.name||q?.question||a.label||(typeof a.question==="string"?a.question:id)||""
         const key=questionField(title,id)
         const value=a.answer??a.value??a.response
-        if(key&&value!=null&&!row[key])row[key]=Array.isArray(value)?value.join(", "):String(value)
+        const text=Array.isArray(value)?value.join(", "):String(value??"")
+        if(title)rawAnswers[title]=text
+        if(key&&value!=null&&!row[key])row[key]=text
     }
+    row._answers=JSON.stringify(rawAnswers)
     return row
 }
 function questionColumns(headers         ){
@@ -629,7 +639,7 @@ function applicants(rows          ) {
             const key=questionField(col)
             if(key&&v)a[key]=String(v).trim()
         }
-        a.answers=Object.fromEntries(questions.map(q=>[q,String(row[q]??"")]))
+        a.answers=row._answers?JSON.parse(row._answers):Object.fromEntries(questions.map(q=>[q,String(row[q]??"")]))
         if (!a.id || ids.has(a.id))
             throw Error("Check that every guest_id is present and unique.");
         ids.add(a.id);
@@ -1015,6 +1025,13 @@ function mount(root             , d     , api     , signal             , Papa   
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
     }
     const highlights=new Set()
+    let newestId=""
+    function revealGuest(){
+        if(!newestId)return
+        const row=document.getElementById(newestId)
+        row?.scrollIntoView?.({behavior:"smooth",block:"center"})
+        newestId=""
+    }
     let polling=false
     async function integrate(rows){
         if(signal.aborted)return
@@ -1056,7 +1073,7 @@ function mount(root             , d     , api     , signal             , Papa   
             if(warning)warning.hidden=false
         }finally{polling=false}
     }
-    if(d.meta&&location.protocol!=="file:"&&typeof window!=="undefined"){
+    if(d.meta&&!d.standalone&&location.protocol!=="file:"&&typeof window!=="undefined"){
         const interval=window.setInterval(poll,5000)
         signal.addEventListener("abort",()=>window.clearInterval(interval),{once:true})
     }
@@ -1294,7 +1311,13 @@ function mount(root             , d     , api     , signal             , Papa   
                 await saving
                 const result=await api({webhook:simulation(d)})
                 tab="review";query="";selected=""
-                await integrate(result.rows??await api({poll:true}))
+                const items=result.rows??await api({poll:true})
+                const incoming=items.find(a=>!d.rows.some(x=>x.id===a.id))
+                await integrate(items)
+                if(incoming){
+                    newestId=incoming.id
+                    tab=status(d.rows.find(a=>a.id===newestId))
+                }
             }
             if (act === "send") {
                 const a = d.rows.find(a => a.id === id && a.decision === "accept");
@@ -1364,7 +1387,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 selected = "";
             }
             persist();
-            if (location.protocol !== "file:")
+            if (!d.standalone&&location.protocol !== "file:")
                 history.replaceState(null, "", "/"+page+(d.meta?"?event="+encodeURIComponent(d.meta.id):""));
         }
         catch (error) {
@@ -1373,6 +1396,7 @@ function mount(root             , d     , api     , signal             , Papa   
         finally {
             busy = false;
             render();
+            revealGuest();
         }
     };
     root.oninput = e => {
