@@ -12,7 +12,10 @@ export function save(name: string, value: any) {
 export function load(parse: any, clean = false) {
     const csv = (name: string) => applicants(parse(fs.readFileSync("data/mock_luma_" + name + ".csv", "utf8")));
     const runtime = clean ? (_name: string, fallback: any = null) => fallback : read;
-    return { demo: !!process.env.VERCEL, decisions: runtime("decisions", []), feedback: runtime("feedback", []), models: runtime("models", {}), rows: runtime("applicants") ?? csv("applicants"), past: csv("past_events"), event: read("event"), pillars: read("pillars"), team: read("team"), ...runtime("session", {}) };
+    const result={ demo: !!process.env.VERCEL, decisions: runtime("decisions", []), feedback: runtime("feedback", []), models: runtime("models", {}), rows: runtime("applicants") ?? csv("applicants"), past: csv("past_events"), event: read("event"), pillars: read("pillars"), team: read("team"), ...runtime("session", {}) };
+    // Avoid embedding unrelated registrations in the event snapshot or API response.
+    Object.defineProperty(result,"fixtures",{get:()=>read("events",[]).map(e=>({...e,rows:csv(e.id)}))})
+    return result
 }
 export function persist(d: any) {
     for (const k of ["decisions", "feedback", "models"])

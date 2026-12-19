@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
-  <title id="title">Northwind AI — Hiring</title>
+  <title id="title">Northwind AI — Builder Night</title>
   <desc id="desc">An editorial terracotta and cream poster with an open circle of rounded sculptural community figures and warm dimensional shadows.</desc>
   <defs>
     <linearGradient id="cream" x1="250" y1="160" x2="535" y2="511" gradientUnits="userSpaceOnUse">
@@ -48,6 +48,6 @@
   <circle cx="799" cy="388" r="4" fill="#F3DEC2"/>
   <g fill="#FFF0D7" font-family="Arial, Helvetica, sans-serif">
     <text x="48" y="587" font-size="34" font-weight="600" letter-spacing="-1">Find your people.</text>
-    <text x="912" y="586" text-anchor="end" font-size="13" letter-spacing="2">BETTER WORK STARTS HERE</text>
+    <text x="912" y="586" text-anchor="end" font-size="13" letter-spacing="2">SHOW WHAT YOU BUILT</text>
   </g>
 </svg>

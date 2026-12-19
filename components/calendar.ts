@@ -63,7 +63,7 @@ export function calendar(root,events,api,signal,Papa,covers={}){
             const periodCount=eventPeriods.filter(p=>p===period).length
             const heading=index===0||eventPeriods[index-1]!==period?`<div class="event-section-heading"><h2>${period}</h2><span>${periodCount} ${periodCount===1?"event":"events"}</span><div aria-hidden="true"></div></div>`:""
             return `${heading}<div class="event-card-shell ${index===0?"featured":"past-event"}"><button type="button" class="eventcard" data-action="open:${esc(e.id)}" aria-label="${esc((counts.pending_approval?"Review applicants for ":"Open event ")+e.name)}">
-            <div class="event-art"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}"></div>
+            <div class="event-art"><img alt="${esc(e.name)} cover" src="${esc(covers[e.cover||e.id]||e.cover_url||"/covers/warsaw.svg")}"></div>
             <div class="event-card-body"><div class="event-card-top"><div class="event-date-tile" aria-hidden="true"><span>${esc(month)}</span><b>${esc(day)}</b></div>
             <span class="event-status ${period==="Upcoming"?"is-upcoming":"is-past"}">${today?"Today":period}</span></div>
             <div class="event-title-block"><small class="event-datetime"><time datetime="${esc(e.start_at)}">${esc(date)}</time><span class="event-timezone">${esc(e.timezone)}</span></small><h2>${esc(e.name)}</h2>

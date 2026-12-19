@@ -25,6 +25,7 @@ const js=['lib/forms','components/formSetup','lib/live','lib/events','components
 const raw={decisions:[],feedback:[],models:{}}
 for(const name of ['pillars','team','event'])raw[name]=JSON.parse(read('data/'+name+'.json'))
 for(const [key,name] of [['rows','applicants'],['past','past_events']])raw[key]=parse(read('data/mock_luma_'+name+'.csv')).data
+raw.fixtures=JSON.parse(read('data/events.json')).map(e=>({...e,rows:parse(read('data/mock_luma_'+e.id+'.csv')).data}))
 const covers=Object.fromEntries(fs.readdirSync('public/covers').filter(f=>f.endsWith('.svg')).map(f=>[f.slice(0,-4),'data:image/svg+xml;base64,'+fs.readFileSync('public/covers/'+f).toString('base64')]))
 const code=`"use strict";
 ${js}
@@ -32,6 +33,7 @@ ${parse.toString()}
 const initial=${JSON.stringify(raw).replaceAll('<','\\u003c')}
 initial.rows=applicants(initial.rows)
 initial.past=applicants(initial.past)
+for(const e of initial.fixtures)e.rows=applicants(e.rows)
 const events=mockCalendar(initial)
 const cache={}
 const storageKey='lineup-warsaw-v1'

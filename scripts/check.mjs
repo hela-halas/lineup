@@ -238,7 +238,7 @@ import {mockCalendar,mockEvent,applyMeta} from '../lib/events.ts'
 import {mapGuest,applicants} from '../lib/applicants.ts'
 const source=load(parse,true)
 const calendarEvents=mockCalendar(source)
-assert.deepEqual(calendarEvents.map(e=>e.guest_counts.approved),[0,60,60,60])
+assert.deepEqual(calendarEvents.map(e=>e.guest_counts.approved),[0,0,0,0])
 const imported=applyMeta(mockEvent(source,calendarEvents[0]),structuredClone(calendarEvents[0]))
 imported.meta.guest_counts.approved=23
 applyMeta(imported,imported.meta)
@@ -295,7 +295,7 @@ const previousEnv=envNames.map(name=>process.env[name])
 const previousFetch=globalThis.fetch
 for(const name of envNames)delete process.env[name]
 fs.mkdirSync(eventRoot+'/data')
-for(const filename of ['pillars.json','event.json','team.json','mock_luma_applicants.csv','mock_luma_past_events.csv'])fs.copyFileSync('data/'+filename,eventRoot+'/data/'+filename)
+for(const filename of ['pillars.json','event.json','team.json','events.json',...fs.readdirSync('data').filter(f=>f.startsWith('mock_luma_')&&f.endsWith('.csv'))])fs.copyFileSync('data/'+filename,eventRoot+'/data/'+filename)
 process.chdir(eventRoot)
 try{
  const get=async search=>(await appRead(new Request("https://lineup.invalid/api"+search))).json()
@@ -368,10 +368,20 @@ try{
  envNames.forEach((name,i)=>{if(previousEnv[i]===undefined)delete process.env[name];else process.env[name]=previousEnv[i]})
  process.chdir(cwd);fs.rmSync(eventRoot,{recursive:true})
 }
-assert.deepEqual(calendarEvents.map(e=>e.registration_questions.length),[11,3,11,11])
+assert.deepEqual(calendarEvents.map(e=>e.registration_questions.length),[11,3,5,5])
 const shortDemo=mockEvent(source,calendarEvents[1])
-assert(shortDemo.rows.every(a=>Object.keys(a.answers).length===3&&!a.why_attend&&!a.built))
-assert(source.past.some(a=>a.event_label===shortDemo.meta.name&&a.why_attend))
+assert(shortDemo.rows.every(a=>Object.keys(a.answers).length===3&&!a.why_attend))
+assert.equal(source.past.length,180)
+assert.deepEqual(calendarEvents.map(e=>e.guest_counts.pending_approval),[84,87,50,314])
+for(const event of calendarEvents){
+ const state=applyMeta(mockEvent(source,event),event)
+ state.weights=redistribute(state.pillars,state.event.presets[state.event.active_preset])
+ screen(state)
+ assert.equal(state.rows.length,event.guest_counts.pending_approval)
+ assert(state.rows.some(r=>r.rank===1))
+ assert(!state.rows.some(r=>r.decision||Object.keys(r.outcomes).length))
+ if(event.id!=="warsaw")assert.equal(importExport(state,parse(fs.readFileSync('data/mock_luma_'+event.id+'.csv','utf8'))).added,0)
+}
 console.log('Short mock form and untouched history OK')
 import {importExport,summaryFor} from '../lib/events.ts'
 const csvState=structuredClone(imported)
@@ -398,8 +408,8 @@ formState.weights=formState.event.presets['Pipeline dinner']
 assert.equal(Object.values(autoMap(formQuestions(calendarEvents[0]))).filter(m=>m.field!=='other').length,11)
 const analysis=formAnalysis(formState)
 assert.equal(analysis.coverage[2].missing.length,4)
-assert.equal(analysis.suggestions[0].field,'why_attend')
-assert.equal(analysis.suggestions[0].wording,"What's the most manual part of your sales process right now?")
+assert.equal(analysis.suggestions[0].field,'title')
+assert.equal(analysis.suggestions.find(q=>q.field==='why_attend').wording,"What's the most manual part of your sales process right now?")
 assert.deepEqual(await mapQuestions(formQuestions(shortDemo.meta),''),autoMap(formQuestions(shortDemo.meta)))
 screen(formState)
 const sparse=formState.rows[0],dim3=formState.pillars[2]
@@ -426,23 +436,23 @@ settings.localApproval=false
 settings.event.eligibility_rules=[{field:'city',operator:'in',value:['Warsaw']}]
 settings.event.active_preset=""
 settings.weights=redistribute(settings.pillars,settings.weights,settings.pillars[0].id,37)
-prepareForm(settings,{'What is your job title?':{field:'other',confidence:'Confirmed',source:'Host'}})
+prepareForm(settings,{'What have you built recently?':{field:'other',confidence:'Confirmed',source:'Host'}})
 await writeState(settings.meta.id,settings)
-const reloaded=await (await appRead(new Request("https://lineup.invalid/api?event=dinner"))).json()
+const reloaded=await (await appRead(new Request("https://lineup.invalid/api?event=builder-night"))).json()
 screen(reloaded)
 reloaded.models=train(reloaded)
 for(const key of ['mapping','weights','localCapacity','localApproval','acceptedQuestions'])assert.deepEqual(reloaded[key],settings[key])
 assert.deepEqual(reloaded.event.eligibility_rules,settings.event.eligibility_rules)
 assert.equal(reloaded.event.active_preset,"")
-assert.equal(reloaded.event.capacity,18)
+assert.equal(reloaded.event.capacity,78)
 console.log('Server event snapshot round trip and custom slider persistence OK')
 const sim=simulation(reloaded)
 assert.equal(sim.data.registration_answers.length,3)
 const {mapArrival}=await import('../lib/live.ts')
 const simulated=mapArrival(sim.data,reloaded.meta)
 mergeArrivals(reloaded,[simulated])
-assert.equal(simulated.title,"")
-assert(simulated.otherAnswers["What is your job title?"])
+assert.equal(simulated.built,"")
+assert(Object.hasOwn(simulated.otherAnswers,"What have you built recently?"))
 assert.equal(simulated.features.mentions_pain,null)
 assert(simulated.scores&&simulated.rank)
 assert.equal(simulated.decision,undefined)

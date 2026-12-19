@@ -1,0 +1,38 @@
+[
+  {
+    "id": "builder-night",
+    "name": "Builder Night",
+    "cover": "hiring",
+    "capacity": 30,
+    "date": "2027-01-14",
+    "description": "Show your latest project and meet builders looking for collaborators.",
+    "weights": {
+      "builder": 85,
+      "talent": 15
+    }
+  },
+  {
+    "id": "founder-social",
+    "name": "Founder Social",
+    "cover": "dinner",
+    "capacity": 20,
+    "date": "2027-01-21",
+    "description": "An intimate dinner for founders, prospective collaborators and early-stage investors.",
+    "weights": {
+      "customer": 65,
+      "talent": 35
+    }
+  },
+  {
+    "id": "parallel-computing",
+    "name": "Parallel Computing Hackathon",
+    "cover": "hackathon",
+    "capacity": 100,
+    "date": "2027-02-06",
+    "description": "Solve scientific computing challenges in teams and demonstrate working parallel applications.",
+    "weights": {
+      "builder": 60,
+      "talent": 40
+    }
+  }
+]
