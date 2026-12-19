@@ -354,16 +354,16 @@ function questionField(title       ,id=""){
 function mapGuest(guest,questions=[]){
     const g=guest.guest||guest
     const user=g.user||{}
-    const row    ={guest_id:g.id||g.api_id||g.guest_id,name:g.name||g.user_name||user.name,email:g.email||g.user_email||user.email,
+    const row    ={guest_id:g.id||g.api_id||g.guest_id||g.event_guest_id||g.event_guest_api_id,name:g.name||g.user_name||user.name,email:g.email||g.user_email||user.email,
         first_name:g.first_name||user.first_name,last_name:g.last_name||user.last_name,created_at:g.registered_at||g.created_at,
         approval_status:g.approval_status||"pending_approval",referrer:g.referrer}
     const answers=g.registration_answers||[]
     for(const a of Array.isArray(answers)?answers:Object.entries(answers).map(([question_id,answer])=>({question_id,answer}))){
         const id=a.question_id||a.question_api_id||a.question?.id||a.id
         const q=questions.find(q=>id&&[q.id,q.api_id,q.question_id].includes(id))
-        const title=a.question?.label||a.question?.title||q?.label||q?.title||q?.name||a.label||(typeof a.question==="string"?a.question:id)||""
+        const title=a.question?.label||a.question?.title||q?.label||q?.question||q?.title||q?.name||a.label||(typeof a.question==="string"?a.question:id)||""
         const key=questionField(title,id)
-        const value=a.answer??a.value
+        const value=a.answer??a.value??a.response
         if(key&&value!=null&&!row[key])row[key]=Array.isArray(value)?value.join(", "):String(value)
     }
     return row

@@ -255,3 +255,26 @@ try{
  assert.deepEqual((await readState('two')).weights,{})
 }finally{process.chdir(cwd);fs.rmSync(sandbox,{recursive:true})}
 console.log('Question mapping, remaining seats and event isolation OK')
+import {LumaReader} from '../lib/platforms/luma.ts'
+const calls=[]
+const sampleEvent={api_id:"evt-example",name:source.event.event_name,cover_url:"/covers/warsaw.svg",start_at:calendarEvents[0].start_at,timezone:"Europe/Warsaw",geo_address_json:{city:"Warsaw"},require_approval:true,max_capacity:30,waitlist_status:"enabled",registration_questions:[{id:"q1",label:"Job title"}]}
+const reader=new LumaReader("fictional",async(url,options)=>{
+ assert.equal(url.origin,"https://public-api.luma.com")
+ assert.equal(options.headers['x-luma-api-key'],'fictional')
+ assert.equal(options.method??'GET','GET')
+ calls.push(url.pathname)
+ const next=url.searchParams.get('pagination_cursor')
+ if(url.pathname==='/v1/calendars/events/list')return Response.json({entries:next?[]:[{event:sampleEvent}],next_cursor:next?null:'second'})
+ assert.equal(url.searchParams.get('event_id'),sampleEvent.api_id)
+ if(url.pathname==='/v1/events/get')return Response.json({event:sampleEvent,guest_counts:{approved:5,pending_approval:2,waitlist:1}})
+ assert.equal(url.pathname,'/v1/events/guests/list')
+ return Response.json({entries:[{guest:{api_id:next?'g2':'g1',user:{name:source.rows[0].name},registration_answers:[{question_id:"q1",answer:source.rows[0].title}]}}],next_cursor:next?null:'two'})
+})
+const [meta]=await reader.events()
+assert.equal(meta.location,'Warsaw')
+assert.equal(meta.guest_counts.approved,5)
+const remote=await reader.guests(meta)
+assert.equal(remote.length,2)
+assert.equal(remote[0].title,source.rows[0].title)
+assert.equal(calls.length,5)
+console.log("Read-only Luma endpoints, nested answers, metadata and pagination OK")
