@@ -260,10 +260,11 @@ try{
  assert.deepEqual((await readState('two')).weights,{})
 }finally{process.chdir(cwd);fs.rmSync(sandbox,{recursive:true})}
 console.log('Question mapping, remaining seats and event isolation OK')
-import {LumaReader} from '../lib/platforms/luma.ts'
+import {LumaPlatform,lumaReader} from '../lib/platforms/luma.ts'
 const calls=[]
 const sampleEvent={api_id:"evt-example",name:source.event.event_name,cover_url:"/covers/warsaw.svg",start_at:calendarEvents[0].start_at,timezone:"Europe/Warsaw",geo_address_json:{city:"Warsaw"},require_approval:true,max_capacity:30,waitlist_status:"enabled",registration_questions:[{id:"q1",label:"Job title"}]}
-const reader=new LumaReader("fictional",async(url,options)=>{
+assert.equal(lumaReader(),null)
+const reader=new LumaPlatform("fictional",async(url,options)=>{
  assert.equal(url.origin,"https://public-api.luma.com")
  assert.equal(options.headers['x-luma-api-key'],'fictional')
  assert.equal(options.method??'GET','GET')
@@ -277,7 +278,8 @@ const reader=new LumaReader("fictional",async(url,options)=>{
 })
 const [meta]=await reader.events()
 assert.equal(meta.location,'Warsaw')
-assert.equal(meta.guest_counts.approved,5)
+assert.deepEqual(meta.guest_counts,{approved:5,pending_approval:2,waitlist:1})
+for(const field of ['max_capacity','require_approval','waitlist_status','registration_questions','cover_url'])assert.deepEqual(meta[field],sampleEvent[field])
 const remote=await reader.guests(meta)
 assert.equal(remote.length,2)
 assert.equal(remote[0].title,source.rows[0].title)

@@ -169,6 +169,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         <label class="button">Import Luma guest export (CSV)<input type="file" accept=".csv,text/csv" hidden></label>
         <b>${d.rows.length} registrations</b></div>
         <p>Only new guest IDs are added. Existing answers and decisions stay unchanged. Use fictional exports only.</p>
+        <small class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</small>
         <p class="good" role="status">${esc(importNote)}</p>
         <div class="row"><label>Capacity<input type="number" id="localCapacity" min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
         <label>Require approval<select id="localApproval"><option value="yes" ${E.require_approval?"selected":""}>Yes</option><option value="no" ${!E.require_approval?"selected":""}>No</option></select></label>

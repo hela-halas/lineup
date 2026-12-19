@@ -12,7 +12,7 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         root.oninput=root.onchange=null
         if(!offline)history.replaceState(null,"","/")
         root.innerHTML=`<header><div class="row"><b class="logo">◩ Lineup</b><button class="active">Events</button><small>Signed in as Northwind AI (demo)</small></div></header>
-        <main class="calendar"><h1>Events</h1><div class="cards">${events.map(e=>{
+        <main class="calendar"><h1>Events</h1><p>Open an event, then choose Setup to import its CSV or review the form.</p><div class="cards">${events.map(e=>{
             const counts=e.guest_counts
             const total=e.registrations??(counts.approved+counts.pending_approval+counts.waitlist)
             if(visits(e.id)==null){
@@ -26,7 +26,7 @@ export function calendar(root,events,api,signal,Papa,covers={}){
             ${esc(e.location)} · Capacity ${e.localCapacity??e.max_capacity??"unset"} · ${e.registration_questions.length} questions
             <div class="stats">${[["Pending",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
             <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
-        }).join("")||"No managed events found."}</div></main>`
+        }).join("")||"No managed events found."}</div><p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
         root.onclick=e=>{
             const action=e.target.closest("button")?.dataset.action
             if(action?.startsWith("open:"))return openEvent(action.slice(5),"screen")

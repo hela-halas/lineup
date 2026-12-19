@@ -3,10 +3,10 @@ import {applicants,mapGuest} from "../applicants.ts"
 export function eventMeta(payload){
     const e=payload.event??payload
     const counts=payload.guest_counts??e.guest_counts??{}
-    const address=e.geo_address_json??e.geo_address_info??e.location
-    const location=typeof address==="string"?address:address?.full_address||address?.city||address?.address||e.geo_address_visibility||"Location unavailable"
+    const address=e.geo_address_json??e.geo_address_info??e.location??e.geo_address
+    const location=typeof address==="string"?address:address?.full_address||address?.city||address?.address||"Location unavailable"
     return {
-        id:e.id??e.api_id??e.event_id,name:e.name,cover_url:e.cover_url,start_at:e.start_at,
+        id:e.id??e.api_id??e.event_id,name:e.name,cover_url:e.cover_url??payload.cover_url,start_at:e.start_at,
         timezone:e.timezone||"UTC",location,max_capacity:e.max_capacity??payload.max_capacity??null,
         require_approval:e.require_approval??payload.require_approval??false,
         waitlist_status:e.waitlist_status??payload.waitlist_status??"unknown",
@@ -15,7 +15,7 @@ export function eventMeta(payload){
     }
 }
 
-export class LumaReader {
+export class LumaPlatform {
     key:string
     request:typeof fetch
     constructor(key:string,request=fetch){this.key=key;this.request=request}
@@ -64,5 +64,6 @@ export class LumaReader {
     }
 }
 export function lumaReader(){
-    return process.env.LUMA_API_KEY?new LumaReader(process.env.LUMA_API_KEY):null
+    const key=process.env.LUMA_API_KEY?.trim()
+    return key?new LumaPlatform(key):null
 }

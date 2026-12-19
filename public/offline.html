@@ -106,6 +106,7 @@ aside ol{list-style:decimal;padding-left:22px}
 .formSetup a{color:#4234bd;text-decoration:none}
 .formSetup details{margin-top:18px}
 @media(max-width:620px){.mapping{grid-template-columns:1fr;gap:2px}.coverage{grid-template-columns:1fr 1fr}}
+.plusNote{font-size:13px;color:#555e72;margin:14px 0}
 </style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">"use strict";
 
 
@@ -379,7 +380,7 @@ function calendar(root,events,api,signal,Papa,covers={}){
         root.oninput=root.onchange=null
         if(!offline)history.replaceState(null,"","/")
         root.innerHTML=`<header><div class="row"><b class="logo">◩ Lineup</b><button class="active">Events</button><small>Signed in as Northwind AI (demo)</small></div></header>
-        <main class="calendar"><h1>Events</h1><div class="cards">${events.map(e=>{
+        <main class="calendar"><h1>Events</h1><p>Open an event, then choose Setup to import its CSV or review the form.</p><div class="cards">${events.map(e=>{
             const counts=e.guest_counts
             const total=e.registrations??(counts.approved+counts.pending_approval+counts.waitlist)
             if(visits(e.id)==null){
@@ -393,7 +394,7 @@ function calendar(root,events,api,signal,Papa,covers={}){
             ${esc(e.location)} · Capacity ${e.localCapacity??e.max_capacity??"unset"} · ${e.registration_questions.length} questions
             <div class="stats">${[["Pending",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
             <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
-        }).join("")||"No managed events found."}</div></main>`
+        }).join("")||"No managed events found."}</div><p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
         root.onclick=e=>{
             const action=e.target.closest("button")?.dataset.action
             if(action?.startsWith("open:"))return openEvent(action.slice(5),"screen")
@@ -1143,6 +1144,7 @@ function mount(root             , d     , api     , signal             , Papa   
         <label class="button">Import Luma guest export (CSV)<input type="file" accept=".csv,text/csv" hidden></label>
         <b>${d.rows.length} registrations</b></div>
         <p>Only new guest IDs are added. Existing answers and decisions stay unchanged. Use fictional exports only.</p>
+        <small class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</small>
         <p class="good" role="status">${esc(importNote)}</p>
         <div class="row"><label>Capacity<input type="number" id="localCapacity" min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
         <label>Require approval<select id="localApproval"><option value="yes" ${E.require_approval?"selected":""}>Yes</option><option value="no" ${!E.require_approval?"selected":""}>No</option></select></label>

@@ -107,3 +107,4 @@ aside ol{list-style:decimal;padding-left:22px}
 .formSetup a{color:#4234bd;text-decoration:none}
 .formSetup details{margin-top:18px}
 @media(max-width:620px){.mapping{grid-template-columns:1fr;gap:2px}.coverage{grid-template-columns:1fr 1fr}}
+.plusNote{font-size:13px;color:#555e72;margin:14px 0}

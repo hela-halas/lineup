@@ -11,6 +11,7 @@ const action=async action=>{await root.onclick({target:{dataset:{},closest:k=>k=
 const key=key=>keyboard({key,target:{matches:()=>false}})
 start()
 assert.equal(root.innerHTML.match(/class="eventcard"/g).length,4)
+assert(root.innerHTML.includes("Luma Plus live sync — built to Luma's documented API, not tested live."))
 await action('open:dinner')
 await action('go:setup')
 assert.match(root.innerHTML,/3 on this form/)
