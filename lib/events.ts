@@ -86,3 +86,20 @@ export function importExport(d,raw){
     applyMeta(d,d.meta)
     return {added:added.length,skipped:raw.length-added.length}
 }
+
+// Migrate a pre-form session without overwriting manual choices or custom pillars.
+export function restoreForm(state,base,meta){
+    const defaultPillars=new Map<string,any>(base.pillars.map(p=>[p.id,p]))
+    state.pillars=state.pillars.map(p=>defaultPillars.get(p.id)??p)
+    for(const p of base.pillars)if(!state.pillars.some(x=>x.id===p.id))state.pillars.push(p)
+    const legacy=state.rows.some(a=>!a.answers)
+    if(legacy){
+        const fixture=mockEvent(base,meta)
+        const byId=new Map<string,any>(fixture.rows.map(a=>[a.id,a.answers]))
+        for(const a of state.rows)if(!a.answers&&byId.has(a.id))a.answers=byId.get(a.id)
+    }
+    state.acceptedQuestions??=[]
+    state.localCapacity??=meta.max_capacity
+    state.localApproval??=meta.require_approval
+    return applyMeta(state,meta)
+}

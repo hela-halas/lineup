@@ -1,5 +1,5 @@
-import fs from "node:fs"
-import {read,save} from "./store.ts"
+import {read} from "./store.ts"
+import {readLocal,saveLocal} from "./local.ts"
 const memory:Map<string,any>=(globalThis as any).__lineup??=new Map()
 export function validId(id){
     return typeof id==="string"&&/^[a-zA-Z0-9_-]{1,120}$/.test(id)
@@ -21,12 +21,11 @@ async function redis(...command:string[]){
     return result
 }
 function local(name){
-    return structuredClone(memory.get(name)??(process.env.VERCEL?null:read(name)))
+    return structuredClone(memory.get(name)??(process.env.VERCEL?null:readLocal(name)??read(name)))
 }
 function writeLocal(name,value){
     if(!process.env.VERCEL)try{
-        fs.mkdirSync("data/events",{recursive:true})
-        save(name,value)
+        saveLocal(name,value)
         memory.delete(name)
         return
     }catch(error){if(!["EROFS","EACCES","EPERM"].includes(error.code))throw error}

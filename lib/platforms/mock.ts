@@ -1,4 +1,4 @@
-import { read, save } from "../store.ts";
+import { readLocal, saveLocal } from "../local.ts";
 import { readFileSync } from "node:fs";
 import type { RawRow } from "../applicants.ts";
 type Guest = {
@@ -25,8 +25,8 @@ export class MockLumaPlatform implements EventPlatform {
         return Papa.parse<RawRow>(readFileSync("data/mock_luma_applicants.csv", "utf8"), { header: true, skipEmptyLines: true }).data;
     }
     async setStatus(eventId: string, guest: Guest, status: Status) {
-        const log = read("sync-log", []);
+        const log = readLocal("sync-log", []);
         log.push({ eventId, guest, status, sendEmail: false, time: new Date().toISOString() });
-        save("sync-log", log);
+        saveLocal("sync-log", log);
     }
 }

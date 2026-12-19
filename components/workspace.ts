@@ -47,7 +47,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     let page = initialPage||(location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup"), tab = "review", selected = "", query = "", busy = false;
     let saving = Promise.resolve();
     function persist() {
-        const state = structuredClone({ ...d, past: undefined });
+        const state = structuredClone({ ...d, past: undefined, copyMessage:undefined });
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
     }
     const highlights=new Set()

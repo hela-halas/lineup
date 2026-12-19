@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
-import { read, save } from "./store.ts";
+import {readLocal,saveLocal} from "./local.ts";
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 async function generate(pillars, event, answers) {
     const [{ generateObject }, { z }] = await Promise.all([import("ai"), import("zod")]);
@@ -26,7 +25,7 @@ export async function score(rows, event, pillars, key = process.env.AI_GATEWAY_A
                     otherAnswers:a.otherAnswers||{},unknownSignals:a.unknown||[] }
                 const quotes=[title,company,company_size,why_attend,built,demo,open_to_roles_raw,is_student_raw,...Object.values(a.otherAnswers||{})]
                 const path = "cache/" + hash([process.env.LINEUP_MODEL, a.id, hash(config), hash(pillars), answers]);
-                let data = read(path);
+                let data = readLocal(path);
                 if (!data) {
                     data = await call(pillars, event, answers);
                     for (const p of pillars) {
@@ -40,8 +39,7 @@ export async function score(rows, event, pillars, key = process.env.AI_GATEWAY_A
                             s.reason = "Junk answer, zero answer quality. " + s.reason;
                     }
                     try {
-                        mkdirSync("data/cache", { recursive: true });
-                        save(path, data);
+                        saveLocal(path, data);
                     }
                     catch { /* read-only demo */ }
                 }

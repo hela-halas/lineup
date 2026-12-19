@@ -1,3 +1,8 @@
+import {readLocal} from "../lib/local.ts"
+const testStorage=fs.mkdtempSync(os.tmpdir()+"/lineup-checks-")
+process.env.LINEUP_DATA_DIR=testStorage
+for(const key of ["VERCEL","KV_REST_API_URL","KV_REST_API_TOKEN","LUMA_API_KEY","AI_GATEWAY_API_KEY"])delete process.env[key]
+process.on("exit",()=>fs.rmSync(testStorage,{recursive:true,force:true}))
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {load} from '../lib/store.ts'
@@ -117,11 +122,11 @@ try{
  mount(root,session,async b=>{if(b.sync)await mock.setStatus(b.eventId,b.sync.guest,b.sync.status)},new AbortController().signal,null)
  globalThis.confirm=()=>false
  await click('sync')
- assert.equal(read('sync-log'),null)
+ assert.equal(readLocal('sync-log'),null)
  globalThis.confirm=msg=>msg.includes(accepted[0].name)
  await click('sync')
- assert.equal(read('sync-log').length,5)
- assert(read('sync-log').every(x=>x.sendEmail===false))
+ assert.equal(readLocal('sync-log').length,5)
+ assert(readLocal('sync-log').every(x=>x.sendEmail===false))
  console.log('Cancelled and confirmed mock sync OK')
 }finally{process.chdir(cwd);fs.rmSync(dir,{recursive:true})}
 import {addPillar} from '../lib/pillar.ts'
@@ -412,3 +417,20 @@ assert.equal(applicant.title,'Test answer')
 assert(!Object.keys(applicant.otherAnswers).length)
 assert.equal(mystery.rows[0].title,source.rows[0].title)
 console.log('Full and sparse forms, priority, unknowns, unmapped answers and host corrections OK')
+const settings=structuredClone(formState)
+settings.acceptedQuestions=["why_attend"]
+settings.localCapacity=78
+settings.localApproval=false
+settings.event.eligibility_rules=[{field:'city',operator:'in',value:['Warsaw']}]
+settings.event.active_preset=""
+settings.weights=redistribute(settings.pillars,settings.weights,settings.pillars[0].id,37)
+prepareForm(settings,{'What is your job title?':{field:'other',confidence:'Confirmed',source:'Host'}})
+await writeState(settings.meta.id,settings)
+const reloaded=await (await appRead(new Request("https://lineup.invalid/api?event=dinner"))).json()
+screen(reloaded)
+reloaded.models=train(reloaded)
+for(const key of ['mapping','weights','localCapacity','localApproval','acceptedQuestions'])assert.deepEqual(reloaded[key],settings[key])
+assert.deepEqual(reloaded.event.eligibility_rules,settings.event.eligibility_rules)
+assert.equal(reloaded.event.active_preset,"")
+assert.equal(reloaded.event.capacity,18)
+console.log('Server event snapshot round trip and custom slider persistence OK')

@@ -343,6 +343,23 @@ function importExport(d,raw){
     return {added:added.length,skipped:raw.length-added.length}
 }
 
+// Migrate a pre-form session without overwriting manual choices or custom pillars.
+function restoreForm(state,base,meta){
+    const defaultPillars=new Map            (base.pillars.map(p=>[p.id,p]))
+    state.pillars=state.pillars.map(p=>defaultPillars.get(p.id)??p)
+    for(const p of base.pillars)if(!state.pillars.some(x=>x.id===p.id))state.pillars.push(p)
+    const legacy=state.rows.some(a=>!a.answers)
+    if(legacy){
+        const fixture=mockEvent(base,meta)
+        const byId=new Map            (fixture.rows.map(a=>[a.id,a.answers]))
+        for(const a of state.rows)if(!a.answers&&byId.has(a.id))a.answers=byId.get(a.id)
+    }
+    state.acceptedQuestions??=[]
+    state.localCapacity??=meta.max_capacity
+    state.localApproval??=meta.require_approval
+    return applyMeta(state,meta)
+}
+
 
 
 function calendar(root,events,api,signal,Papa,covers={}){
@@ -994,7 +1011,7 @@ function mount(root             , d     , api     , signal             , Papa   
     let page = initialPage||(location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup"), tab = "review", selected = "", query = "", busy = false;
     let saving = Promise.resolve();
     function persist() {
-        const state = structuredClone({ ...d, past: undefined });
+        const state = structuredClone({ ...d, past: undefined, copyMessage:undefined });
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
     }
     const highlights=new Set()
@@ -1507,7 +1524,7 @@ const offline=async b=>{
  const state={...mockEvent(initial,meta),...saved}
  const original=structuredClone(meta)
  original.guest_counts.approved=state.rows.filter(a=>a.platform_status==="approved").length
- return applyMeta(state,original)
+ return restoreForm(state,initial,original)
  }
  if(b.state){
  cache[id]=b.state

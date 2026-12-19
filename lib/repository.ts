@@ -2,7 +2,7 @@ import {mapQuestions} from "./mapQuestions.ts"
 import {formQuestions} from "./forms.ts"
 import Papa from "papaparse"
 import {load} from "./store.ts"
-import {summaryFor,applyMeta,homeId,mockCalendar,mockEvent} from "./events.ts"
+import {summaryFor,restoreForm,homeId,mockCalendar,mockEvent} from "./events.ts"
 import {lumaReader} from "./platforms/luma.ts"
 import {screen} from "./heuristic.ts"
 import {mergeArrivals} from "./live.ts"
@@ -52,7 +52,7 @@ export async function openState(id,forWebhook=false){
     const questions=formQuestions({registration_questions:state.csvQuestions??meta.registration_questions})
     const unseen=questions.filter(q=>!state.mapping?.[q.label])
     state.mapping={...state.mapping,...await mapQuestions(unseen)}
-    applyMeta(state,meta)
+    restoreForm(state,base,meta)
     if(state.screened&&state.rows.some(a=>!a.imported&&!a.scores&&!a.incomplete&&!a.archived))screen(state)
     mergeArrivals(state,incoming)
     return state

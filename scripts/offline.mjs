@@ -61,7 +61,7 @@ const offline=async b=>{
  const state={...mockEvent(initial,meta),...saved}
  const original=structuredClone(meta)
  original.guest_counts.approved=state.rows.filter(a=>a.platform_status==="approved").length
- return applyMeta(state,original)
+ return restoreForm(state,initial,original)
  }
  if(b.state){
  cache[id]=b.state
