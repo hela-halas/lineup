@@ -4,7 +4,16 @@ import { score } from "../../lib/score.ts";
 import Papa from "papaparse";
 import { load, save, read, persist } from "../../lib/store.ts";
 export const dynamic = "force-dynamic";
-export function GET() { return Response.json(load(text => Papa.parse(text, { header: true, skipEmptyLines: true }).data)); }
+import {homeId,mockCalendar,mockEvent} from "../../lib/events.ts"
+export function GET(req:Request) {
+    const parse=text=>Papa.parse(text,{header:true,skipEmptyLines:true}).data
+    const base=load(parse,true),events=mockCalendar(base)
+    const id=new URL(req.url).searchParams.get("event")
+    if(!id)return Response.json(events)
+    const meta=events.find(e=>e.id===id)
+    if(!meta)return new Response(null,{status:404})
+    return Response.json(id===homeId?{...load(parse),meta}:mockEvent(base,meta))
+}
 export async function POST(req: Request) {
     if (!req.headers.get("content-type")?.startsWith("application/json"))
         return new Response(null, { status: 400 });
@@ -23,7 +32,7 @@ export async function POST(req: Request) {
     }
     if (b.screen)
         return Response.json(await score(b.screen, b.event, read("pillars")));
-    if (b.state)
+    if (b.state && b.eventId===homeId)
         persist(b.state);
     return Response.json({});
 }

@@ -1,0 +1,52 @@
+import {mount,esc} from "./workspace.ts"
+import {homeId} from "../lib/events.ts"
+export function calendar(root,events,api,signal,Papa,covers={}){
+    let child
+    const offline=location.protocol==="file:"
+    const seen={}
+    function visits(id){
+        try{return JSON.parse(localStorage.getItem("lineup-seen-"+id))??seen[id]}catch{return seen[id]}
+    }
+    function home(){
+        child?.abort()
+        root.oninput=root.onchange=null
+        if(!offline)history.replaceState(null,"","/")
+        root.innerHTML=`<header><div class="row"><b class="logo">◩ Lineup</b><button class="active">Events</button><small>Signed in as Northwind AI (demo)</small></div></header>
+        <main class="calendar"><h1>Events</h1><div class="cards">${events.map(e=>{
+            const counts=e.guest_counts
+            const total=counts.approved+counts.pending_approval+counts.waitlist
+            const fresh=Math.max(0,total-(visits(e.id)??total))
+            const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(new Date(e.start_at))
+            return `<button class="eventcard" data-action="open:${esc(e.id)}"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}">
+            <div><small>${esc(date)} · ${esc(e.timezone)}</small><h2>${esc(e.name)}</h2>
+            ${esc(e.location)} · Capacity ${e.max_capacity??"unset"}
+            <div class="stats">${[["Approved",counts.approved],["Pending",counts.pending_approval],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
+            <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
+        }).join("")||"No managed events found."}</div></main>`
+        root.onclick=e=>{
+            const action=e.target.closest("button")?.dataset.action
+            if(action?.startsWith("open:"))return openEvent(action.slice(5),"screen")
+        }
+    }
+    async function openEvent(id,page){
+        const meta=events.find(e=>e.id===id)
+        if(!meta)return home()
+        child?.abort()
+        child=new AbortController()
+        const active=child.signal
+        try{
+            const state=await api({open:id})
+            if(active.aborted||signal.aborted)return
+            const counts=state.meta.guest_counts
+            Object.assign(meta,state.meta)
+            seen[id]=counts.approved+counts.pending_approval+counts.waitlist
+            try{localStorage.setItem("lineup-seen-"+id,JSON.stringify(seen[id]))}catch{}
+            if(!offline)history.replaceState(null,"","/"+page+"?event="+encodeURIComponent(id))
+            mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,home)
+        }catch(err){home();root.insertAdjacentHTML("afterbegin","<p>"+esc(err.message)+"</p>")}
+    }
+    signal.addEventListener("abort",()=>child?.abort())
+    const page=offline?"":location.pathname.slice(1)
+    if(page)void openEvent(new URLSearchParams(location.search).get("event")||events[0]?.id||homeId,page)
+    else home()
+}

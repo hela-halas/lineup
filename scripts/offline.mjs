@@ -21,36 +21,47 @@ function parse(text){
  if(quoted||records.some(r=>r.length!==headers.length))errors.push('Invalid CSV')
  return {errors,data:records.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]])))}
 }
-const js=['lib/room','lib/attendance','lib/features','lib/fieldMap','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
+const js=['lib/events','components/calendar','lib/room','lib/attendance','lib/features','lib/fieldMap','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
 const raw={decisions:[],feedback:[],models:{}}
 for(const name of ['pillars','team','event'])raw[name]=JSON.parse(read('data/'+name+'.json'))
 for(const [key,name] of [['rows','applicants'],['past','past_events']])raw[key]=parse(read('data/mock_luma_'+name+'.csv')).data
+const covers=Object.fromEntries(fs.readdirSync('public/covers').filter(f=>f.endsWith('.svg')).map(f=>[f.slice(0,-4),'data:image/svg+xml;base64,'+fs.readFileSync('public/covers/'+f).toString('base64')]))
 const code=`"use strict";
 ${js}
 ${parse.toString()}
 const initial=${JSON.stringify(raw).replaceAll('<','\\u003c')}
 initial.rows=applicants(initial.rows)
 initial.past=applicants(initial.past)
+const events=mockCalendar(initial)
+const cache={}
 const storageKey='lineup-warsaw-v1'
 try{
- const saved=JSON.parse(localStorage.getItem(storageKey))
- if(saved?.rows?.length && saved.event && saved.pillars?.length)Object.assign(initial,saved)
+
  localStorage.setItem(storageKey+'-probe','1')
  localStorage.removeItem(storageKey+'-probe')
 }catch{initial.demo=true}
 const offline=async b=>{
+ const id=b.open||b.eventId
+ const key=id===homeId?storageKey:storageKey+'-'+id
+ if(b.open){
+ const meta=events.find(e=>e.id===id)
+ let saved=cache[id]
+ if(!initial.demo)try{saved=JSON.parse(localStorage.getItem(key))||saved}catch{}
+ return {...mockEvent(initial,meta),...saved,meta}
+ }
+ if(b.state)cache[id]=b.state
  if(!initial.demo)try{
- if(b.state)localStorage.setItem(storageKey,JSON.stringify(b.state))
- if(b.sync&&b.confirmed)localStorage.setItem(storageKey+'-log',JSON.stringify([...JSON.parse(localStorage.getItem(storageKey+'-log')||'[]'),b.sync]))
+ if(b.state)localStorage.setItem(key,JSON.stringify(b.state))
+ if(b.sync&&b.confirmed)localStorage.setItem(key+'-log',JSON.stringify([...JSON.parse(localStorage.getItem(key+'-log')||'[]'),b.sync]))
  }catch{initial.demo=true;document.getElementById("notice").hidden=false}
  return {}
 }
-mount(document.getElementById('app'),initial,offline,new AbortController().signal,{parse})
+calendar(document.getElementById('app'),events,offline,new AbortController().signal,{parse},${JSON.stringify(covers)})
 `
 const root={}
 new Function('document','location','localStorage',code)({getElementById:()=>root,addEventListener(){}},{protocol:'file:'},{getItem:()=>null})
-if(!root.innerHTML.includes('84 registrations'))throw Error('Offline startup failed')
-fs.writeFileSync('Lineup.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>${read('app/global.css').split('\n').slice(1).join('\n')}</style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">${code}</script></body></html>`)
+if(!root.innerHTML.includes('Builders Night Warsaw'))throw Error('Offline startup failed')
+fs.writeFileSync('Lineup.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>${read('app/global.css').split('\n').slice(1).join('\n')}</style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">${code}</script></body></html>`)
 console.log('Offline startup OK')
 fs.mkdirSync('public',{recursive:true})
 fs.copyFileSync('Lineup.html','public/offline.html')

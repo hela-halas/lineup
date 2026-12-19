@@ -9,7 +9,7 @@ export function flags(a: any) {
     return [a.incomplete ? "Incomplete application" : "", a.junk ? "Junk answer" : "", a.duplicate ? '<button data-link="' + esc(a.duplicate) + '">Possible duplicate · ' + (a.archived ? "archived" : "current") + '</button>' : ""].filter(Boolean).join(" ");
 }
 import { screen, rank, refreshRanking, redistribute, signals, isPriority } from "../lib/heuristic.ts";
-export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, Papa: any) {
+export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, Papa: any, initialPage="",home?:()=>void) {
     const pending = () => d.rows.filter(a => a.decision && a.sync !== "Synced ✓");
     async function sync() {
         const rows = pending();
@@ -40,7 +40,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         }).join("") || "<small>No assignments yet</small>"}</section>`).join("")}</div>`;
     }
     const { pillars: P, event: E } = d;
-    let page = location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup", tab = "review", selected = "", query = "", busy = false;
+    let page = initialPage||(location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup"), tab = "review", selected = "", query = "", busy = false;
     let saving = Promise.resolve();
     function persist() {
         const state = structuredClone({ ...d, past: undefined });
@@ -177,7 +177,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
-        root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
+        root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${home?btn("events","Events"):""}${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
     }
     function choose(k) {
         const a = d.rows.find(a => a.id === selected);
@@ -230,6 +230,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             render();
             return;
         }
+        if(el.dataset.action==="events"){await saving;home?.();return}
         const [act, ...args] = (el.dataset.action || "").split(":"), id = args.join(":");
         try {
             if (act === "send") {
@@ -301,7 +302,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             }
             persist();
             if (location.protocol !== "file:")
-                history.replaceState(null, "", page === "setup" ? "/" : "/" + page);
+                history.replaceState(null, "", "/"+page+(d.meta?"?event="+encodeURIComponent(d.meta.id):""));
         }
         catch (error) {
             alert(error.message);
