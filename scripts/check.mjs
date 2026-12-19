@@ -1,0 +1,127 @@
+import {execFileSync} from 'node:child_process'
+import assert from 'node:assert/strict'
+import {load} from '../lib/store.ts'
+import {mount} from '../components/workspace.ts'
+export const parse=text=>JSON.parse(execFileSync('python3',['-c','import csv,sys,json;print(json.dumps(list(csv.DictReader(sys.stdin))))'],{input:text}))
+const d=load(parse,true),root={}
+globalThis.location={pathname:'/screen'}
+mount(root,d,async()=>({}),new AbortController().signal,null)
+assert.equal(d.rows.length,84)
+assert.equal(d.past.length,180)
+assert.equal(d.rows.filter(a=>a.archived).length,1)
+assert.equal(d.rows.find(a=>a.junk).features.answer_quality,0)
+assert.match(root.innerHTML,/Incomplete application/)
+assert.match(root.innerHTML,/Possible duplicate/)
+console.log('84 registrations, 180 historical rows, all flags OK')
+import {screen,rank,redistribute} from '../lib/heuristic.ts'
+d.weights=d.event.presets['Hiring event']
+let list=screen(d)
+console.log(list[0].title,list[0].open_to_roles_raw,list.filter(a=>a.failure).length)
+assert(list[0].features.is_engineer&&list[0].features.open_to_roles)
+const first=list[0].id
+assert(!list.find(a=>a.incomplete).suggestion)
+assert(list.some(a=>a.failure&&/vp.*sales/i.test(a.title)))
+d.weights=d.event.presets['Pipeline dinner']
+const start=performance.now()
+list=rank(d)
+console.log(list.slice(0,5).map(a=>a.title),performance.now()-start)
+assert.notEqual(first,list[0].id)
+assert.equal(list.filter(a=>a.suggestion==='accept').length,30)
+for(let i=0;i<=100;i++)assert.equal(Object.values(redistribute(d.pillars,d.weights,d.pillars[0].id,i)).reduce((a,b)=>a+b),100)
+import {score} from '../lib/score.ts'
+assert.deepEqual(await score(list,d.event,d.pillars,''),{})
+assert.deepEqual(await score(list,d.event,d.pillars,'test',async()=>{throw Error()}),{})
+assert(list.filter(a=>a.rank).every(a=>a.reason&&Object.values(a.scores).every(s=>s.reason&&s.evidence)))
+console.log('Fallback, reasons and evidence OK')
+import {decide,status} from '../lib/decisions.ts'
+import {persist,read} from '../lib/store.ts'
+import fs from 'node:fs'
+import os from 'node:os'
+const snapshot=structuredClone(d),cwd=process.cwd(),temp=fs.mkdtempSync(os.tmpdir()+'/lineup-')
+process.chdir(temp);fs.mkdirSync('data')
+try{
+ for(const [i,k] of ['accept','waitlist','decline'].entries())decide(snapshot,snapshot.rows.find(a=>a.rank===i+1),k,'review')
+ persist(snapshot)
+ assert.equal(read('feedback').length,3)
+ assert.equal(read('decisions')[2].agreed,false)
+ assert.equal(read('applicants').filter(a=>status(a)==='accept').length,1)
+}finally{process.chdir(cwd);fs.rmSync(temp,{recursive:true})}
+console.log('Decisions, disagreement and feedback persisted')
+let keydown
+globalThis.document={addEventListener:(k,f)=>keydown=f,getElementById:()=>({value:'test note'})}
+const session=structuredClone(d)
+mount(root,session,async()=>({}),new AbortController().signal,null)
+for(const key of 'jkk aaadw'.replace(' ',''))keydown({key,target:{matches:()=>false}})
+assert.deepEqual(session.decisions.map(x=>x.decision),['accept','accept','accept','decline','waitlist'])
+assert.match(root.innerHTML,/LinkedIn \(mocked\)/)
+console.log('Keyboard review OK')
+import {train} from '../lib/train.ts'
+d.models=train(d)
+for(const m of Object.values(d.models))console.log(m.baseline,m.auc,m.top[0])
+console.log(Object.values(d.models)[2].evaluation)
+const m=Object.values(d.models)[2]
+assert(m.evaluation[1][1]>m.evaluation[1][0])
+assert.equal(m.top[0].name,'mentions a concrete pain')
+location.pathname='/train'
+mount(root,d,async()=>({}),new AbortController().signal,null)
+assert.match(root.innerHTML,/0.903/)
+const before=rank(d).map(a=>a.id)
+d.models=train(session)
+assert.notDeepEqual(before,rank(d).map(a=>a.id))
+console.log('Training page, scoring blend and feedback reranking OK')
+location.pathname='/followup'
+mount(root,session,async()=>({}),new AbortController().signal,null)
+assert.match(root.innerHTML,/cal.com/)
+assert.match(root.innerHTML,/Pre-event brief/)
+const accepted=session.rows.filter(a=>a.decision==='accept')
+assert.notEqual(accepted[0].owner.id,accepted[1].owner.id)
+location.protocol='http:';globalThis.history={replaceState(){}}
+const click=action=>root.onclick({target:{dataset:{},closest:k=>k==='button'?{dataset:{action}}:null}})
+await click('send:'+accepted[0].id)
+assert.equal(accepted[0].outcome,'Meetings held')
+console.log('Owner rotation, brief, booking draft, simulated outcome OK')
+import {MockLumaPlatform} from '../lib/platforms/mock.ts'
+const dir=fs.mkdtempSync(os.tmpdir()+'/lineup-')
+process.chdir(dir);fs.mkdirSync('data')
+try{
+ location.pathname='/screen'
+ const mock=new MockLumaPlatform()
+ mount(root,session,async b=>{if(b.sync)await mock.setStatus(b.eventId,b.sync.guest,b.sync.status)},new AbortController().signal,null)
+ globalThis.confirm=()=>false
+ await click('sync')
+ assert.equal(read('sync-log'),null)
+ globalThis.confirm=msg=>msg.includes(accepted[0].name)
+ await click('sync')
+ assert.equal(read('sync-log').length,5)
+ assert(read('sync-log').every(x=>x.sendEmail===false))
+ console.log('Cancelled and confirmed mock sync OK')
+}finally{process.chdir(cwd);fs.rmSync(dir,{recursive:true})}
+import {addPillar} from '../lib/pillar.ts'
+const fifth=structuredClone(d)
+const item=addPillar(fifth,{name:"Partner",scorer_question:"Could we collaborate?",feature:"offers_demo",owner_role:fifth.team[0].role,color:"#772288"})
+assert.equal(fifth.weights[item.id],0)
+fifth.weights=redistribute(fifth.pillars,fifth.weights,item.id,100)
+const winner=screen(fifth)[0]
+assert.equal(winner.tag,item.id)
+decide(fifth,winner,'accept')
+assert.equal(winner.owner.role,item.owner_role)
+assert(!train(fifth)[item.id])
+mount(root,fifth,async()=>({}),new AbortController().signal,null)
+assert.match(root.innerHTML,/Partner/)
+console.log('Fifth pillar OK')
+const cacheDir=fs.mkdtempSync(os.tmpdir()+'/lineup-')
+process.chdir(cacheDir)
+try{
+ const example=d.rows.find(a=>a.rank===1)
+ let calls=0
+ const generate=async ps=>{
+ calls++
+ return {summary:example.why_attend,scores:Object.fromEntries(ps.map(p=>[p.id,{score:7,reason:example.title,evidence:example.title}]))}
+ }
+ for(const ps of [d.pillars,d.pillars,fifth.pillars]){
+ const result=await score([example],d.event,ps,'mock',generate)
+ assert.equal(result[example.id].source,'AI Gateway')
+ }
+ assert.equal(calls,2)
+ console.log('Stubbed cache hits and pillar invalidation OK')
+}finally{process.chdir(cwd);fs.rmSync(cacheDir,{recursive:true})}

@@ -1,0 +1,79 @@
+import { probability } from "./train.ts";
+export const labels = {
+    is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers", score: "screening score"
+};
+export function failed(a: any, event: any) {
+    if (a.incomplete || a.archived || a.override)
+        return "";
+    for (const { field, operator, value } of event.eligibility_rules) {
+        const v = a.features[field] ?? a[field], list = Array.isArray(value) ? value : [value];
+        const match = list.map(String).includes(String(v));
+        const ok = { "in": match, not_in: !match, "==": String(v) === String(value), "!=": String(v) !== String(value), "<=": +v <= +value, ">=": +v >= +value, contains: String(v).toLowerCase().includes(String(value).toLowerCase()) };
+        if (!ok[operator])
+            return `${field} “${v || "missing"}” failed rule · ${field} ${operator} ${list.join(", ")}`;
+    }
+    return "";
+}
+export function heuristic(rows: any[], pillars: any[]) {
+    for (const a of rows) {
+        a.scores = {};
+        a.source = "Heuristic";
+    }
+    for (const p of pillars) {
+        const contributions = rows.map(a => p.heuristic_features.map(({ field, weight }) => ({ field, n: weight * Number(a.features[field] || 0) })).filter(x => x.n).sort((x, y) => Math.abs(y.n) - Math.abs(x.n)));
+        const raw = contributions.map(c => c.reduce((sum, x) => sum + x.n, 0)), lo = Math.min(...raw), hi = Math.max(...raw);
+        rows.forEach((a, i) => {
+            const c = contributions[i], key = c[0]?.field;
+            const evidence = ({ has_shipped: a.built, offers_demo: a.demo, is_senior: a.title, is_engineer: a.title, open_to_roles: a.open_to_roles_raw, mid_size_company: a.company_size, is_community_or_media: a.company + " " + a.title, has_x_handle: a.x_url, is_student: a.is_student_raw })[key] || a.why_attend || a.built || a.title;
+            a.scores[p.id] = { score: hi === lo ? 0 : 10 * (raw[i] - lo) / (hi - lo), reason: (a.junk ? "Junk answer, zero answer quality. " : "") + (c.length ? c.slice(0, 3).map(x => (x.n < 0 ? "penalty for " : "") + (labels[x.field] || x.field)).join(", ") : "No matching signals in the application."), evidence };
+        });
+    }
+}
+export function redistribute(pillars: any[], weights: any, id = "", value = 0) {
+    const rest = pillars.filter(p => p.id !== id), sum = rest.reduce((s, p) => s + (weights[p.id] || 0), 0);
+    let left = 100 - value, cumulative = 0;
+    const result: any = id ? { [id]: rest.length ? value : 100 } : {};
+    rest.forEach(p => {
+        cumulative += sum ? (weights[p.id] || 0) / sum : 1 / rest.length;
+        const next = Math.round((100 - value) * (1 - cumulative));
+        result[p.id] = left - next;
+        left = next;
+    });
+    return result;
+}
+export function rank(d: any) {
+    const { event, pillars, weights } = d;
+    const scored = d.rows.filter(a => !a.archived && !a.incomplete && !a.failure);
+    for (const a of scored) {
+        a.total = 0;
+        let best = -1;
+        for (const { id } of pillars) {
+            const s = a.scores[id];
+            const m = d.models?.[id], t = d.trust ?? .5;
+            s.prob = m ? probability(m, a.features, s.score) : null;
+            s.final = m ? (1 - t) * s.score + t * 10 * s.prob : s.score;
+            const n = s.final * weights[id] / 100;
+            a.total += n;
+            if (n > best) {
+                a.tag = id;
+                best = n;
+            }
+        }
+        a.reason = a.summary || pillars.find(p => p.id === a.tag).name + " · " + a.scores[a.tag].reason;
+    }
+    scored.sort((x, y) => y.total - x.total).forEach((a, i) => {
+        a.rank = i + 1;
+        a.suggestion = i < event.capacity ? "accept" : i < event.capacity + event.waitlist_size ? "waitlist" : "decline";
+    });
+    return [...scored, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
+}
+export function screen(d: any) {
+    for (const a of d.rows) {
+        for (const k of ["scores", "summary", "rank", "suggestion", "total", "tag", "reason"])
+            delete a[k];
+        a.failure = failed(a, d.event);
+    }
+    heuristic(d.rows.filter(a => !a.archived && !a.incomplete), d.pillars);
+    d.screened = true;
+    return rank(d);
+}

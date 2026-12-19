@@ -2,3 +2,10 @@ node_modules/
 .next/
 .env*
 data/cache/
+data/applicants.json
+data/session.json
+data/decisions.json
+data/feedback.json
+data/models.json
+data/sync-log.json
+*.tsbuildinfo

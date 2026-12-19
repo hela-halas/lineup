@@ -1,0 +1,305 @@
+import { addPillar } from "../lib/pillar.ts";
+import { outreach } from "../lib/followup.ts";
+import { train } from "../lib/train.ts";
+import { status, decide } from "../lib/decisions.ts";
+import { applicants } from "../lib/fieldMap.ts";
+export const esc = (v: any) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+export function flags(a: any) {
+    return [a.incomplete ? "Incomplete application" : "", a.junk ? "Junk answer" : "", a.duplicate ? '<button data-link="' + esc(a.duplicate) + '">Possible duplicate · ' + (a.archived ? "archived" : "current") + '</button>' : ""].filter(Boolean).join(" ");
+}
+import { screen, rank, redistribute } from "../lib/heuristic.ts";
+export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, Papa: any) {
+    const pending = () => d.rows.filter(a => a.decision && a.sync !== "Synced ✓");
+    async function sync() {
+        const rows = pending();
+        const excluded = d.rows.filter(a => a.failure && !a.decision && a.sync !== "Synced ✓");
+        if (excluded.length && confirm("Include these ineligible registrations as declined in the mock sync? Cancel to skip them.\n" + excluded.map(a => a.name).join("\n")))
+            rows.push(...excluded);
+        const next = a => ({ accept: "approved", waitlist: "waitlist", decline: "declined" }[a.decision] || "declined");
+        if (!rows.length || !confirm("Sync to mock Luma? No emails will be sent.\n" + rows.map(a => a.name + " → " + next(a)).join("\n")))
+            return;
+        busy = true;
+        for (const a of rows) {
+            try {
+                await api({ confirmed: true, eventId: E.event_name, sync: { guest: { id: a.id, email: a.email }, status: next(a) } });
+                a.sync = "Synced ✓";
+            }
+            catch {
+                a.sync = "Failed";
+            }
+        }
+    }
+    function board() {
+        const guests = d.rows.filter(a => a.decision === "accept");
+        const counts = ["Expected hires", "Meetings held", "Projects started", "Content agreed"];
+        return `<h1>Follow-ups</h1><section><h2>Simulated outcomes</h2><div class="grid">${counts.map(k => `<label>${k}<strong>${guests.filter(a => a.outcome === k).length}</strong></label>`).join("")}</div><div class="row">${P.map(p => `<b style="color:${p.color}">${esc(p.name)} · ${guests.filter(a => a.acceptedTag === p.id).length}</b>`).join("")}</div></section>
+ <div class="board">${d.team.map(t => `<section><h2>${esc(t.name)}</h2>${guests.filter(a => a.owner.id === t.id).map(a => {
+            const p = P.find(p => p.id === a.acceptedTag) || P[0], draft = outreach(a, p);
+            return `<details><summary>${esc(a.name || a.email)}<small style="color:${p.color}">${esc(p.name)} · ${esc(a.outcome || "Draft")}</small></summary><b>Pre-event brief</b><p>${esc(draft.brief)}</p><b>Follow-up draft</b><p style="white-space:pre-line">${esc(draft.draft)}</p>${a.outcome ? "Simulated ✓" : btn("send:" + a.id, "Simulate send", "primary")}</details>`;
+        }).join("") || "<small>No assignments yet</small>"}</section>`).join("")}</div>`;
+    }
+    const { pillars: P, event: E } = d;
+    let page = location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup", tab = "review", selected = "", query = "", busy = false;
+    let saving = Promise.resolve();
+    function persist() {
+        const state = structuredClone({ ...d, past: undefined });
+        saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
+    }
+    const preset = name => { E.active_preset = name; d.weights = redistribute(P, E.presets[name]); };
+    if (!d.weights)
+        preset(E.active_preset || Object.keys(E.presets)[0]);
+    if (P.some(p => !(p.id in d.weights) || d.screened && d.rows.some(a => a.scores && !a.scores[p.id]))) {
+        d.weights = redistribute(P, d.weights);
+        d.screened = false;
+    }
+    const btn = (action, label, cls = "", attr = "") => `<button class="${cls}" data-action="${esc(action)}" ${attr}>${label}</button>`;
+    const presets = () => `<div class="row">${Object.keys(E.presets).map(k => btn("preset:" + k, esc(k), E.active_preset === k ? "active" : "")).join("")}</div>`;
+    const sliders = () => `<div class="grid">${P.map(p => `<label title="${esc(p.description)}"><b style="color:${p.color}">●</b> ${esc(p.name)} <strong id="v-${p.id}">${d.weights[p.id]}%</strong><input type="range" data-weight="${p.id}" value="${d.weights[p.id]}" style="accent-color:${p.color}"></label>`).join("")}</div>`;
+    const field = (key, label, type = "text") => `<label>${label}<input type="${type}" min="0" data-field="${key}" value="${esc(E[key])}"></label>`;
+    function setup() {
+        const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0].features).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
+        return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
+ <section><h2>Event details</h2><div class="row">${field("event_name", "Event name")}${field("capacity", "Capacity", "number")}${field("waitlist_size", "Waitlist size", "number")}</div>
+ <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
+ <div class="row"><b>${d.rows.length} registrations</b><label class="button">Import CSV<input type="file" accept=".csv" hidden></label> Mock Luma exports only</div></section>
+ <section><h2>What matters at this event?</h2>${presets()}${sliders()}
+ <details><summary>Scoring notes</summary>${P.map(p => `<label>${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</details>${extra}</section>
+ <section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${Object.keys({ ...d.rows[0], ...d.rows[0].features }).filter(k => typeof (d.rows[0].features[k] ?? d.rows[0][k]) !== "object").map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
+    }
+    function visible() {
+        return (d.screened ? rank(d) : d.rows).filter(a => status(a) === tab && (!query || [a.name, a.email, a.title, a.company, a.city].join(" ").toLowerCase().includes(query.toLowerCase())));
+    }
+    const tabs = { review: "To review", accept: "Accepted", waitlist: "Waitlist", decline: "Declined", ineligible: "Ineligible" };
+    function model() {
+        const fmt = x => x == null ? "–" : x.toFixed(3);
+        return `<div class="row spread"><h1>Model performance</h1>${btn("train", Object.keys(d.models).length ? "Retrain" : "Train", "primary")}</div>
+ <p>${d.past.length} past attendees · ${d.feedback.length} feedback rows</p>
+ <p>AUC compares how well each method ranks positive outcomes. Each split holds out about 20%. Split 2 illustrates the demo. The mean covers all five splits.</p>
+ <div class="models">${P.map(p => {
+            const m = d.models[p.id];
+            return `<section><h2 style="color:${p.color}">${esc(p.name)}</h2>${m ? `<small>${m.n} labelled examples · ${esc(p.outcome_label.replaceAll("_", " "))}</small>
+ <table><thead><tr><th>AUC</th><th>Heuristic</th><th>Trained</th></tr></thead><tbody>
+ <tr><td>Demo split 2</td><td>${fmt(m.evaluation[1][0])}</td><td>${fmt(m.evaluation[1][1])}</td></tr>
+ <tr><td>Mean</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
+ <details><summary>All splits</summary>${m.evaluation.map((pair, i) => `<p>${i + 1} · ${pair.map(fmt).join(" → ")}</p>`).join("")}</details>
+ ${m.top.map(x => `<article>${esc(x.name)} → ${x.w > 0 ? "more" : "less"} likely (${x.w.toFixed(2)})</article>`).join("")}` : !p.outcome_label || d.past.filter(a => p.outcome_label in a.outcomes).length < 30 ? "No training data yet" : "Ready to train"}</section>`;
+        }).join("")}</div>`;
+    }
+    function review() {
+        const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
+        return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
+ <section>${presets()}${sliders()}<label>Trust learned model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
+ <div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
+ <div id="results">${table()}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
+    }
+    function panel() {
+        const a = d.rows.find(a => a.id === selected);
+        if (!a)
+            return "";
+        return `<div class="shade" data-close="1"></div><aside>${btn("close", "×", "close")}<h2>${esc(a.name || a.email)}</h2>${esc([a.title, a.company, a.city].filter(Boolean).join(" · "))}<small>LinkedIn (mocked) · ${esc(a.linkedin_url || "–")}</small>${flags(a)}
+ <p>${esc(a.failure || a.reason)}</p>
+ ${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span> · ${a.total.toFixed(2)} / 10 · ${a.source}` : ""}
+ ${!d.screened ? "Screen applicants to start review." : a.failure ? btn("override", "Override and review") : a.archived ? "" : `<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea><div class="row">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, tabs[k] === "Accepted" ? "Accept" : k === "decline" ? "Decline" : "Waitlist", k === "accept" ? "primary" : "")).join("")}</div>`}
+ ${P.map(p => { const s = a.scores?.[p.id]; return s?.final == null ? "" : `<article><b style="color:${p.color}">${esc(p.name)} · ${s.final.toFixed(1)}</b><p>${esc(s.reason)}</p><q>${esc(s.evidence)}</q><small>${a.source} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Learned probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}
+ <article><b>Why attend?</b><p>${esc(a.why_attend)}</p><b>Recent work</b><p>${esc(a.built)}</p>Demo · ${esc(a.demo)}<br>Open to roles · ${esc(a.open_to_roles_raw)}</article></aside>`;
+    }
+    function table() {
+        const rows = visible();
+        if (!rows.length)
+            return "<section>No matching registrations.</section>";
+        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    function render() {
+        root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
+    }
+    function choose(k) {
+        const a = d.rows.find(a => a.id === selected);
+        if (!a || !d.screened)
+            return;
+        const rows = visible(), i = rows.indexOf(a);
+        decide(d, a, k, (document.getElementById("note") as HTMLTextAreaElement)?.value || "");
+        selected = visible()[i]?.id || "";
+        persist();
+        render();
+    }
+    if (typeof document !== "undefined")
+        document.addEventListener("keydown", e => {
+            if (page !== "screen" || busy || e.ctrlKey || e.metaKey || e.altKey || e.repeat)
+                return;
+            if (e.key === "Escape") {
+                selected = "";
+                render();
+                return;
+            }
+            if ((e.target as HTMLElement).matches("input,textarea,select"))
+                return;
+            const key = e.key.toLowerCase(), rows = visible(), i = rows.findIndex(a => a.id === selected);
+            if (["j", "k"].includes(key)) {
+                selected = rows[Math.max(0, Math.min(rows.length - 1, i + (key === "j" ? 1 : -1)))]?.id;
+                render();
+            }
+            const action = { a: "accept", w: "waitlist", d: "decline" }[key];
+            if (action && selected)
+                choose(action);
+        }, { signal });
+    root.onclick = async (e) => {
+        const target = e.target as HTMLElement;
+        if (target.dataset.close) {
+            selected = "";
+            render();
+            return;
+        }
+        const row = target.closest<HTMLElement>("tr[data-id]");
+        if (row && !target.closest("button")) {
+            selected = row.dataset.id;
+            render();
+            return;
+        }
+        const el = (e.target as HTMLElement).closest("button");
+        if (!el || busy)
+            return;
+        if (el.dataset.link) {
+            selected = el.dataset.link;
+            render();
+            return;
+        }
+        const [act, ...args] = (el.dataset.action || "").split(":"), id = args.join(":");
+        try {
+            if (act === "send") {
+                const a = d.rows.find(a => a.id === id && a.decision === "accept");
+                if (a)
+                    a.outcome = outreach(a, P.find(p => p.id === a.acceptedTag) || P[0]).outcome;
+            }
+            if (act === "sync")
+                await sync();
+            if (act === "pillar") {
+                const input = Object.fromEntries(new FormData(document.getElementById("pillar") as HTMLFormElement));
+                addPillar(structuredClone(d), input);
+                await api({ pillar: input });
+                addPillar(d, input);
+            }
+            if (act === "train") {
+                d.models = train(d);
+                if (d.screened)
+                    rank(d);
+            }
+            if (act === "go") {
+                page = id;
+                selected = "";
+                query = "";
+            }
+            if (act === "close")
+                selected = "";
+            if (act === "tab") {
+                tab = id;
+                query = "";
+                selected = "";
+            }
+            if (act === "decide") {
+                choose(id);
+                return;
+            }
+            if (act === "override" && d.screened) {
+                const a = d.rows.find(a => a.id === selected);
+                a.failure = "";
+                a.override = true;
+                a.sync = "not synced";
+                tab = "review";
+                rank(d);
+            }
+            if (act === "bulk") {
+                const all = rank(d).filter(a => !a.decision && a.suggestion === "accept");
+                if (all.length && confirm("Accept these guests?\n" + all.map(a => a.name).join("\n")))
+                    all.forEach(a => decide(d, a, "accept"));
+            }
+            if (act === "preset")
+                preset(id);
+            if (act === "add" || act === "remove")
+                d.screened = false;
+            if (act === "add")
+                E.eligibility_rules.push({ field: "city", operator: "in", value: [] });
+            if (act === "remove")
+                E.eligibility_rules.splice(+id, 1);
+            if (act === "screen") {
+                busy = true;
+                render();
+                screen(d);
+                const results = await api({ screen: d.rows, event: E }).catch(() => ({}));
+                for (const a of d.rows)
+                    if (results[a.id])
+                        Object.assign(a, results[a.id]);
+                page = "screen";
+                query = "";
+                tab = "review";
+                selected = "";
+            }
+            persist();
+            if (location.protocol !== "file:")
+                history.replaceState(null, "", page === "setup" ? "/" : "/" + page);
+        }
+        catch (error) {
+            alert(error.message);
+        }
+        finally {
+            busy = false;
+            render();
+        }
+    };
+    root.oninput = e => {
+        const input = e.target as HTMLInputElement, { weight, field, note, rule, key } = input.dataset;
+        if (input.id === "trust") {
+            d.trust = +input.value / 100;
+            document.getElementById("pct").textContent = input.value + "%";
+            document.getElementById("results").innerHTML = table();
+        }
+        if (input.id === "search") {
+            query = input.value;
+            document.getElementById("results").innerHTML = table();
+        }
+        if (weight) {
+            E.active_preset = "";
+            d.weights = redistribute(P, d.weights, weight, +input.value);
+            root.querySelectorAll<HTMLInputElement>("[data-weight]").forEach(x => { x.value = d.weights[x.dataset.weight]; document.getElementById("v-" + x.dataset.weight).textContent = x.value + "%"; });
+            root.querySelectorAll('[data-action^="preset"]').forEach(x => x.classList.remove("active"));
+            if (page === "screen")
+                document.getElementById("results").innerHTML = table();
+        }
+        if (field)
+            E[field] = input.type === "number" ? Math.max(0, Math.floor(+input.value)) : input.value;
+        if (note)
+            E.pillar_notes[note] = input.value;
+        if (field || rule || note)
+            d.screened = false;
+        if (rule) {
+            const r = E.eligibility_rules[+rule];
+            r[key] = input.value;
+            r.value = ["in", "not_in"].includes(r.operator) ? String(r.value).split(",").map(s => s.trim()) : String(r.value);
+        }
+    };
+    root.onchange = async (e) => {
+        const input = e.target as HTMLInputElement;
+        if (!input.files) {
+            if (input.id !== "note")
+                persist();
+            return;
+        }
+        if (input.files?.length)
+            try {
+                const result = Papa.parse(await input.files[0].text(), { header: true, skipEmptyLines: true });
+                if (result.errors.length || !result.data.length)
+                    throw Error("Check the CSV headers and quoting.");
+                const rows = applicants(result.data);
+                if (confirm("Replace the current queue and clear its decisions?")) {
+                    d.rows = rows;
+                    d.decisions = [];
+                    d.screened = false;
+                    persist();
+                    render();
+                }
+            }
+            catch (error) {
+                alert(error.message);
+            }
+    };
+    render();
+}

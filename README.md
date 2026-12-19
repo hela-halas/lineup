@@ -1,0 +1,56 @@
+# Lineup
+
+Lineup turns events into measurable pipeline, hires and builders.
+
+Event teams spend hours reading applications, struggle to match guests to an event’s purpose and lose track of follow-ups. Lineup ranks the same registrations against different goals, explains each suggestion and gives each accepted guest one team contact. Organisers make all admission decisions. The only automatic status is an overridable eligibility failure.
+
+## Run locally
+
+Open **Lineup.html** for the standalone demo. It includes the supplied fictional data and the shared review, training and follow-up code. It uses heuristics and browser local storage. File storage depends on browser settings. Keep the tab open if the demo-mode warning appears.
+
+For the Next.js App Router version with local JSON persistence, use Node 24 and npm from the repository root.
+
+```sh
+npm install
+npm run dev
+```
+
+Open [localhost](http://localhost:3000). Run `npm run build` then `npm start` for production. This single-organiser prototype assumes trusted local use and fictional CSV files. It has no authentication or concurrent editing support.
+
+- Leave `AI_GATEWAY_API_KEY` unset for local heuristics. With a key, the server sends selected fictional application answers, brand context and rubrics through Vercel AI Gateway. Set `LINEUP_MODEL` to override `openai/gpt-4.1-mini`. Keep keys in .env.local.
+- Successful validated model results go in data/cache, keyed by applicant, answers, model, scoring configuration and pillars. With a key, cached results are checked before network calls. Missing keys, failures and unverified quotes use local scoring. No live cache is bundled.
+- `LUMA_API_KEY` is reserved and unused. All syncs are simulated, require confirmation and disable email. No real Luma or Eventbrite integration is enabled. LinkedIn values are mocked CSV text.
+- The Next.js app detects Vercel and retains changes in the open page only. Reload discards those edits. The local server saves under data/ including applicants, session, decisions, feedback, models and the mock sync log. The standalone version stores its own state separately.
+
+## Walkthrough
+
+1. Choose Hiring event on Setup and click Screen applicants. Open a row to see its reasons and evidence.
+2. Switch to Pipeline dinner. Inspect a blocked VP Sales in Ineligible. Override returns a registration to review.
+3. Open Model and train. Compare the demonstration split with the mean across all five splits.
+4. Return to Review. Press J to select the first row, then A three times. Add a note and click Decline on another suggested accept. J and K navigate, W waitlists, D declines and Escape closes. Retrain to incorporate feedback.
+5. Sync decisions to mock Luma. Cancel the optional ineligible prompt to exclude those people. Review the names and statuses before confirming.
+6. Open Follow-ups, expand an assigned guest and inspect the brief and draft. Simulate send updates an illustrative outcome. These counts are fictional scenarios, not measured conversions.
+
+## How scoring works
+
+The four pillars describe what the brand gets from a guest. Talent covers labour, Builder / IP covers output and ideas, Customer covers money or usage, and Amplifier covers audience. A guest can score well on several dimensions. Each trained pillar needs its own outcome label.
+
+Edit data/pillars.json or use Add pillar. The form creates a simple one-feature rubric. New dimensions start at zero weight in existing presets. Screen again after configuration changes. The fallback adds weighted features and rescales within the cohort. Sliders redistribute whole percentages to total 100. Weight changes reuse scores. Capacity and waitlist size determine suggestions, never decisions. Acceptance locks the largest weighted contribution and rotates among matching owners. New pillars fall back to the configured role, then the first team member. Drafts use template cues, with a generic invitation for unfamiliar templates.
+
+The local logistic regressions use standardised features plus the pillar score, gradient descent and L2 regularisation. Past attendees use heuristic scores. Accept and decline feedback adds positive and negative examples for the leading pillar. Waitlist feedback is logged without a binary label. Training skips missing outcome labels and fewer than 30 labelled examples. Repeated decisions remain separate feedback rows.
+
+Evaluation uses seed 42 and five stratified 80/20 folds. Each fold uses only the training partition for standardisation. The deployed coefficients are fit on all available rows. Default trust blends the two scores equally. On the supplied 180 rows, mentioning a concrete pain has the largest Customer coefficient. Split 2 was selected after comparing results to illustrate the requested demo. Its AUC improves from 0.829 to 0.903. Across all five folds the heuristic averages 0.879 and the learned model 0.856. The demo split does not establish an overall improvement.
+
+## Data and checks
+
+The supplied JSON resolves differences between the two versions of the brief. The duplicate pair has identical timestamps, so the later CSV row wins. Both remain visible among 84 registrations, with one archived and 83 active. The incomplete row skips eligibility and suggestions. Junk answers get zero quality. Otherwise quality increases linearly from 10 characters to a cap at 200. Edit lib/fieldMap.ts to change registration headers.
+
+```sh
+npm test
+npm run offline
+node scripts/demo-check.mjs
+```
+
+The first check uses Python 3's CSV reader as a test fixture loader. Training is entirely TypeScript. The offline build uses Node's type stripping and a standalone CSV reader. The demo check exercises the generated script with simulated DOM events and storage. These checks do not replace browser testing. The development sandbox lacked npm, registry access and localhost binding, and Chrome exited at launch. Next.js build, browser layout, live Gateway scoring and deployment remain unverified.
+
+Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.

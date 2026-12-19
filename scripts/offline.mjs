@@ -1,0 +1,49 @@
+import {stripTypeScriptTypes} from 'node:module'
+import fs from 'node:fs'
+const read=file=>fs.readFileSync(file,'utf8')
+function parse(text){
+ const records=[],errors=[]
+ let field='',row=[],quoted=false
+ for(let i=0;i<=text.length;i++){
+ const ch=text[i]??'\n'
+ if(ch==='"'){
+ if(quoted&&text[i+1]==='"'){field+='"';i++}
+ else quoted=!quoted
+ }else if(!quoted&&(ch===','||ch==='\n'||ch==='\r')){
+ row.push(field);field=''
+ if(ch!==','){
+ if(row.length>1||row[0])records.push(row)
+ row=[]
+ }
+ }else field+=ch
+ }
+ const headers=records.shift()||[]
+ if(quoted||records.some(r=>r.length!==headers.length))errors.push('Invalid CSV')
+ return {errors,data:records.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]])))}
+}
+const js=['lib/features','lib/fieldMap','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
+const raw={decisions:[],feedback:[],models:{}}
+for(const name of ['pillars','team','event'])raw[name]=JSON.parse(read('data/'+name+'.json'))
+for(const [key,name] of [['rows','applicants'],['past','past_events']])raw[key]=parse(read('data/mock_luma_'+name+'.csv')).data
+const code=`"use strict";
+${js}
+${parse.toString()}
+const initial=${JSON.stringify(raw).replaceAll('<','\\u003c')}
+initial.rows=applicants(initial.rows)
+initial.past=applicants(initial.past)
+const storageKey='lineup-warsaw-v1'
+try{Object.assign(initial,JSON.parse(localStorage.getItem(storageKey)))}catch{initial.demo=true}
+const offline=async b=>{
+ if(!initial.demo){
+ if(b.state)localStorage.setItem(storageKey,JSON.stringify(b.state))
+ if(b.sync&&b.confirmed)localStorage.setItem(storageKey+'-log',JSON.stringify([...JSON.parse(localStorage.getItem(storageKey+'-log')||'[]'),b.sync]))
+ }
+ return {}
+}
+mount(document.getElementById('app'),initial,offline,new AbortController().signal,{parse})
+`
+const root={}
+new Function('document','location','localStorage',code)({getElementById:()=>root,addEventListener(){}},{protocol:'file:'},{getItem:()=>null})
+if(!root.innerHTML.includes('84 registrations'))throw Error('Offline startup failed')
+fs.writeFileSync('Lineup.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>${read('app/global.css').split('\n').slice(1).join('\n')}</style><body><div id="app"></div><script type="module">${code}</script></body></html>`)
+console.log('Offline startup OK')
