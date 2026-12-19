@@ -1,6 +1,6 @@
 import {prepareForm} from "./forms.ts"
 import {questionField,applicants,questionColumns} from "./applicants.ts"
-import {features} from "./features.ts"
+import {initialiseLibrary} from "./pillar.ts"
 export const homeId="warsaw"
 export function mockCalendar(d){
     const events=[{id:homeId,name:d.event.event_name,date:"2026-12-19",cover:homeId,capacity:d.event.capacity,rows:d.rows},...d.fixtures]
@@ -73,9 +73,7 @@ export function importExport(d,raw){
 
 // Migrate a pre-form session without overwriting manual choices or custom pillars.
 export function restoreForm(state,base,meta){
-    const defaultPillars=new Map<string,any>(base.pillars.map(p=>[p.id,p]))
-    state.pillars=state.pillars.map(p=>defaultPillars.get(p.id)??p)
-    for(const p of base.pillars)if(!state.pillars.some(x=>x.id===p.id))state.pillars.push(p)
+    initialiseLibrary(state,base.pillars)
     const legacy=state.rows.some(a=>!a.answers)
     if(legacy){
         const fixture=mockEvent(base,meta)

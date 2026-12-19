@@ -34,7 +34,11 @@ export function propose(d,scored){
     const priority=new Set<any>(choices.filter(a=>isPriority(a,d.event)))
     // Recalculate the sector limit if the candidate supply cannot fill the plan.
     function fill(){
-        for(const a of locked)place(a,byId.get(a.acceptedTag)||byId.get(a.tag)||groups[0],true)
+        for(const a of locked){
+            const group=byId.get(a.acceptedTag)
+            if(group)place(a,group,true)
+            else {picks.push(a);mean+=1;warnings.push("A prior assignment is outside the active objectives.")}
+        }
         while(mean+1e-8<forecast.target&&(!d.meta||picks.length<forecast.target)){
             let best,high=-Infinity
             for(const g of groups){
@@ -73,7 +77,7 @@ export function propose(d,scored){
     if([...priority].some(a=>!a.roomTag))warnings.push("A priority guest could not fit within the limits. Review manually.")
     const high=mean+forecast.z*Math.sqrt(variance)
     if(high>forecast.cap)warnings.push("Existing approvals exceed the risk limit.")
-    const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||(b.total+(b.preference||0))-(a.total+(a.preference||0)))
+    const waiting=scored.filter(a=>!a.roomTag&&a.decision!=="accept").sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||(b.total+(b.preference||0))-(a.total+(a.preference||0)))
     let left=Math.max(0,d.event.waitlist_size-waiting.filter(a=>a.decision==="waitlist").length)
     for(const a of waiting){
         if(a.unassessed&&!a.decision){delete a.suggestion;continue}

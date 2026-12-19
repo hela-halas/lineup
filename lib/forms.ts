@@ -51,7 +51,7 @@ export function adaptRow(a,d){
     a.junk=/^(asdf|qwerty|test|[.\-]+)$/i.test(a.why_attend)
     a.features=features(a)
     const missing=new Set<string>()
-    for(const p of d.pillars)for(const s of missingFor(p,a.asked))missing.add(s.field)
+    for(const p of d.library||d.pillars)for(const s of missingFor(p,a.asked))missing.add(s.field)
     for(const key of missing)a.features[key]=null
     a.unknown=[...missing]
 }

@@ -26,6 +26,12 @@ export function calendar(root,events,api,signal,Papa,covers={}){
     }
     const offline=location.protocol==="file:"||Object.keys(covers).length>0
     const seen={}
+    let custom=[]
+    try{custom=JSON.parse(localStorage.getItem("lineup-objectives")||"[]")}catch{}
+    function remember(items){
+        custom=items
+        try{localStorage.setItem("lineup-objectives",JSON.stringify(items))}catch{}
+    }
     function visits(id){
         try{return JSON.parse(localStorage.getItem("lineup-seen-"+id))??seen[id]}catch{return seen[id]}
     }
@@ -106,7 +112,11 @@ export function calendar(root,events,api,signal,Papa,covers={}){
             active.addEventListener("abort",()=>{
                 if(offline)Object.assign(meta,summaryFor(state.meta,state))
             })
-            flush=mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,()=>{
+            for(const p of custom)if(!state.library.some(x=>x.id===p.id))state.library.push(p)
+            flush=mount(root,state,b=>{
+                if(b.custom){remember(b.custom);return Promise.resolve({})}
+                return api({...b,eventId:id})
+            },active,Papa,page,()=>{
                 push()
                 return route()
             },next=>push(id,next))

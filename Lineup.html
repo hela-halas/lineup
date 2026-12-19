@@ -799,7 +799,7 @@ function adaptRow(a,d){
     a.junk=/^(asdf|qwerty|test|[.\-]+)$/i.test(a.why_attend)
     a.features=features(a)
     const missing=new Set        ()
-    for(const p of d.pillars)for(const s of missingFor(p,a.asked))missing.add(s.field)
+    for(const p of d.library||d.pillars)for(const s of missingFor(p,a.asked))missing.add(s.field)
     for(const key of missing)a.features[key]=null
     a.unknown=[...missing]
 }
@@ -982,9 +982,7 @@ function importExport(d,raw){
 
 // Migrate a pre-form session without overwriting manual choices or custom pillars.
 function restoreForm(state,base,meta){
-    const defaultPillars=new Map            (base.pillars.map(p=>[p.id,p]))
-    state.pillars=state.pillars.map(p=>defaultPillars.get(p.id)??p)
-    for(const p of base.pillars)if(!state.pillars.some(x=>x.id===p.id))state.pillars.push(p)
+    initialiseLibrary(state,base.pillars)
     const legacy=state.rows.some(a=>!a.answers)
     if(legacy){
         const fixture=mockEvent(base,meta)
@@ -1025,6 +1023,12 @@ function calendar(root,events,api,signal,Papa,covers={}){
     }
     const offline=location.protocol==="file:"||Object.keys(covers).length>0
     const seen={}
+    let custom=[]
+    try{custom=JSON.parse(localStorage.getItem("lineup-objectives")||"[]")}catch{}
+    function remember(items){
+        custom=items
+        try{localStorage.setItem("lineup-objectives",JSON.stringify(items))}catch{}
+    }
     function visits(id){
         try{return JSON.parse(localStorage.getItem("lineup-seen-"+id))??seen[id]}catch{return seen[id]}
     }
@@ -1105,7 +1109,11 @@ function calendar(root,events,api,signal,Papa,covers={}){
             active.addEventListener("abort",()=>{
                 if(offline)Object.assign(meta,summaryFor(state.meta,state))
             })
-            flush=mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,()=>{
+            for(const p of custom)if(!state.library.some(x=>x.id===p.id))state.library.push(p)
+            flush=mount(root,state,b=>{
+                if(b.custom){remember(b.custom);return Promise.resolve({})}
+                return api({...b,eventId:id})
+            },active,Papa,page,()=>{
                 push()
                 return route()
             },next=>push(id,next))
@@ -1156,7 +1164,11 @@ function propose(d,scored){
     const priority=new Set     (choices.filter(a=>isPriority(a,d.event)))
     // Recalculate the sector limit if the candidate supply cannot fill the plan.
     function fill(){
-        for(const a of locked)place(a,byId.get(a.acceptedTag)||byId.get(a.tag)||groups[0],true)
+        for(const a of locked){
+            const group=byId.get(a.acceptedTag)
+            if(group)place(a,group,true)
+            else {picks.push(a);mean+=1;warnings.push("A prior assignment is outside the active objectives.")}
+        }
         while(mean+1e-8<forecast.target&&(!d.meta||picks.length<forecast.target)){
             let best,high=-Infinity
             for(const g of groups){
@@ -1195,7 +1207,7 @@ function propose(d,scored){
     if([...priority].some(a=>!a.roomTag))warnings.push("A priority guest could not fit within the limits. Review manually.")
     const high=mean+forecast.z*Math.sqrt(variance)
     if(high>forecast.cap)warnings.push("Existing approvals exceed the risk limit.")
-    const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||(b.total+(b.preference||0))-(a.total+(a.preference||0)))
+    const waiting=scored.filter(a=>!a.roomTag&&a.decision!=="accept").sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||(b.total+(b.preference||0))-(a.total+(a.preference||0)))
     let left=Math.max(0,d.event.waitlist_size-waiting.filter(a=>a.decision==="waitlist").length)
     for(const a of waiting){
         if(a.unassessed&&!a.decision){delete a.suggestion;continue}
@@ -1649,11 +1661,23 @@ function addPillar(d, input) {
         throw Error("Choose a unique name and unused outcome label.");
     if (!input.scorer_question.trim())
         throw Error("Enter a scoring question.");
-    const pillar = { ...input, id, outcome_label: input.outcome_label || null, description: input.scorer_question, rubric: { "0-3": "Weak evidence", "4-6": "Partial evidence", "7-10": "Strong evidence" }, positive_signals: [input.feature], negative_signals: [], heuristic_features: [{ field: input.feature, weight: 1 }], followup_template: "Invite them to discuss " + input.name };
+    const needs=d.pillars.flatMap(p=>p.heuristic_features||[]).find(s=>s.field===input.feature)?.needs||[]
+    const pillar = { ...input, custom:true,id, outcome_label: input.outcome_label || null, description: input.scorer_question, rubric: { "0-3": "Weak evidence", "4-6": "Partial evidence", "7-10": "Strong evidence" }, positive_signals: [input.feature], negative_signals: [], heuristic_features: [{ field: input.feature, weight: 1, needs }], followup_template: "Invite them to discuss " + input.name };
     d.pillars.push(pillar);
+    d.activeIds?.push(id)
     d.weights[id] = 0;
     d.screened = false;
     return pillar;
+}
+
+function initialiseLibrary(d,definitions=d.pillars){
+    const byId=new Map            ()
+    for(const p of [...(d.library||[]),...d.pillars,...definitions])byId.set(p.id,p)
+    d.library=[...byId.values()]
+    const enabled=d.activeIds??(d.meta?.weights&&!d.weights?Object.keys(d.meta.weights):d.pillars.map(p=>p.id))
+    d.pillars=d.library.filter(p=>enabled.includes(p.id))
+    if(!d.pillars.length)d.pillars=[d.library[0]]
+    d.activeIds=d.pillars.map(p=>p.id)
 }
 
 
@@ -1730,11 +1754,34 @@ function mount(root             , d     , api     , signal             , Papa   
         return `<div class="page-heading"><div><span class="eyebrow">After the event</span><h1>Follow-ups</h1><p>Every accepted guest has one team contact. Briefs and drafts are ready for review.</p></div><span class="simulation-label">${uiIcon("info")} Simulation only</span></div>
         <section class="outcome-summary"><div class="section-heading"><h2>Simulated outcomes</h2><small>Fictional scenarios, not measured conversions</small></div><div class="grid outcome-grid">${counts.map(k => `<label class="outcome-stat">${k}<strong>${guests.filter(a => a.outcome === k).length}</strong><small>Simulated</small></label>`).join("")}</div><div class="pillar-breakdown">${P.map(p => `<span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}<b>${guests.filter(a => a.acceptedTag === p.id).length}</b></span>`).join("")}</div></section>
         <div class="board">${d.team.map(t => `<section class="owner-column"><div class="owner-header">${personAvatar(t.name, "owner-avatar")}<div><h2>${esc(t.name)}</h2><small>${esc(t.role)}</small></div><span class="count-badge">${guests.filter(a => a.owner.id === t.id).length}</span></div><div class="owner-guests">${guests.filter(a => a.owner.id === t.id).map(a => {
-            const p = P.find(p => p.id === a.acceptedTag) || P[0], draft = outreach(a, p);
+            const p = d.library.find(p => p.id === a.acceptedTag) || P[0], draft = outreach(a, p);
             return `<details class="guest-card"><summary><div class="guest-identity">${personAvatar(a.name || a.email)}<div><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small></div>${uiIcon("chevron-down")}</div><div class="guest-meta"><span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}</span><span class="draft-status">${esc(a.outcome || "Draft")}</span></div></summary><div class="guest-brief"><h3>Pre-event brief</h3><p>${esc(draft.brief)}</p><h3>Follow-up draft</h3><p class="draft-copy" style="white-space:pre-line">${esc(draft.draft)}</p><div class="draft-footer"><small>Simulation only · no email sent</small>${a.outcome ? '<span class="simulation-complete">'+uiIcon("check")+'Simulated ✓</span>' : btn("send:" + a.id, uiIcon("followup") + "Simulate send", "primary")}</div></div></details>`;
         }).join("") || `<div class="empty-state owner-empty">${uiIcon("users")}<small>No assignments yet</small></div>`}</div></section>`).join("")}</div>`;
     }
-    const { pillars: P, event: E } = d;
+    initialiseLibrary(d)
+    let P=d.pillars
+    const E=d.event
+    function activate(ids,weights,presetName=""){
+        const active=d.library.filter(p=>ids.includes(p.id))
+        if(!active.length){alert("Keep at least one objective active.");return}
+        const locked=d.rows.filter(a=>a.acceptedTag&&d.activeIds.includes(a.acceptedTag)&&!ids.includes(a.acceptedTag))
+        if(locked.length&&!confirm(locked.length+" assigned guests will retain their original objective and owner. Continue?"))return
+        d.previousWeights={...d.previousWeights,...d.weights}
+        d.activeIds=active.map(p=>p.id)
+        P=d.pillars=active
+        d.weights=redistribute(P,weights)
+        E.active_preset=presetName
+        if(d.screened){
+            if(d.rows.some(a=>a.scores&&P.some(p=>!a.scores[p.id])))screen(d)
+            else rank(d)
+        }
+    }
+    function toggle(id){
+        const ids=new Set        (d.activeIds)
+        if(ids.has(id))ids.delete(id)
+        else ids.add(id)
+        activate([...ids],{...d.weights,[id]:d.previousWeights?.[id]||Math.round(100/ids.size)})
+    }
     let page = initialPage||(location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup"), tab = "review", selected = "", query = "", busy = false;
     let saving = Promise.resolve();
     function persist() {
@@ -1888,13 +1935,13 @@ function mount(root             , d     , api     , signal             , Papa   
         ${field("waitlist_size","Waitlist size","number")}</div><div id="remaining">${capacity()}</div></section>`
     }
     function setup() {
-        const extra = `<details class="settings-disclosure add-pillar"><summary>${uiIcon("plus")}Add pillar${uiIcon("chevron-down")}</summary><form id="pillar"><div class="row pillar-fields"><input name="name" placeholder="Name" aria-label="Pillar name"><input name="scorer_question" placeholder="Scoring question" aria-label="Scoring question"><input name="outcome_label" placeholder="Optional outcome label" aria-label="Optional outcome label"><select name="feature" aria-label="Pillar feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + esc(k) + "</option>").join("")}</select><select name="owner_role" aria-label="Owner role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd" aria-label="Pillar colour"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
+        const extra = `<details class="settings-disclosure add-pillar"><summary>${uiIcon("plus")}Create custom objective${uiIcon("chevron-down")}</summary><form id="pillar"><div class="row pillar-fields"><input name="name" placeholder="Name" aria-label="Pillar name"><input name="scorer_question" placeholder="Scoring question" aria-label="Scoring question"><input name="outcome_label" placeholder="Optional outcome label" aria-label="Optional outcome label"><select name="feature" aria-label="Pillar feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + esc(k) + "</option>").join("")}</select><select name="owner_role" aria-label="Owner role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd" aria-label="Pillar colour"><button type="button" data-action="pillar">Create custom objective</button></div></form></details>`;
         return `<div class="page-heading"><div><span class="eyebrow">Make the room matter</span><h1>Event setup</h1><p>Set your event goals, review the evidence, and shape the guest list.</p></div>${btn("screen", busy ? "Screening…" : 'Screen applicants '+uiIcon("arrow-right"), "primary", busy ? "disabled" : "")}</div>
         <div class="setup-layout">${importForm()}<div id="formPanel" class="form-panel">${formPanel()}</div><section class="setup-section event-details"><div class="section-heading"><h2>Event details</h2>${uiIcon("calendar")}</div><div class="event-detail-fields">
         <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
         <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
         </div></section>
-        <section class="setup-section objective-controls"><div class="section-heading"><div><h2>What matters at this event?</h2><p>Choose a preset, then adjust the balance across your pillars.</p></div>${uiIcon("target")}</div>${presets()}${sliders()}
+        <section class="setup-section objective-controls"><div class="section-heading"><div><h2>What matters at this event?</h2><p>A preset selects objectives and weights. Uncheck an objective to remove it from this event.</p></div>${uiIcon("target")}</div>${presets()}<div class="row objective-list">${d.library.map(p=>`<label class="pillar-chip"><input type="checkbox" data-objective="${esc(p.id)}" ${d.activeIds.includes(p.id)?"checked":""} ${P.length===1&&P[0].id===p.id?"disabled":""} style="accent-color:${p.color}">${esc(p.name)}</label>`).join("")}</div>${sliders()}
         <details class="settings-disclosure"><summary>Scoring notes${uiIcon("chevron-down")}</summary><div class="scoring-note-grid">${P.map(p => `<label style="--pillar-color:${p.color}">${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</div></details>${extra}</section>
         ${assumptions()}<section class="setup-section eligibility-section"><div class="section-heading"><div><h2>Eligibility rules</h2><p>Hard-rule failures are flagged for your review. They never change a Luma status.</p></div>${uiIcon("shield")}</div><div class="eligibility-rules">${E.eligibility_rules.map((r, i) => `<div class="row eligibility-rule"><select data-rule="${i}" data-key="field" aria-label="Rule ${i+1} field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator" aria-label="Rule ${i+1} operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}" aria-label="Rule ${i+1} value">${btn("remove:" + i, uiIcon("close")+'<span>Remove</span>', "remove-rule")}</div>`).join("")}</div>${btn("add", uiIcon("plus")+'Add rule', "add-rule")}</section></div>`;
     }
@@ -2074,15 +2121,15 @@ function mount(root             , d     , api     , signal             , Papa   
             if (act === "send") {
                 const a = d.rows.find(a => a.id === id && a.decision === "accept");
                 if (a)
-                    a.outcome = outreach(a, P.find(p => p.id === a.acceptedTag) || P[0]).outcome;
+                    a.outcome = outreach(a, d.library.find(p => p.id === a.acceptedTag) || P[0]).outcome;
             }
             if (act === "sync")
                 await sync();
             if (act === "pillar") {
                 const input = Object.fromEntries(new FormData(document.getElementById("pillar")                   ));
-                addPillar(structuredClone(d), input);
-                await api({ pillar: input });
-                addPillar(d, input);
+                const p=addPillar({pillars:d.library,weights:{}},input)
+                await api({custom:d.library.filter(x=>x.custom)})
+                toggle(p.id)
             }
             if (act === "train") {
                 retrain();
@@ -2117,7 +2164,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 if (all.length && confirm("Accept these guests?\n" + all.map(a => a.name).join("\n")))
                     all.forEach(a => decide(d, a, "accept"));
             }
-            if (act === "preset"){preset(id);if(d.screened)rank(d)}
+            if (act === "preset")activate(Object.keys(E.presets[id]).filter(k=>E.presets[id][k]>0),E.presets[id],id)
             if (act === "add" || act === "remove")
                 d.screened = false;
             if (act === "add")
@@ -2128,7 +2175,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 busy = true;
                 render();
                 screen(d);
-                const results = await api({ screen: d.rows, event: E }).catch(() => ({}));
+                const results = await api({ screen: d.rows, event: E, objectives:P }).catch(() => ({}));
                 for (const a of d.rows)
                     if (results[a.id])
                         Object.assign(a, results[a.id]);
@@ -2197,6 +2244,12 @@ function mount(root             , d     , api     , signal             , Papa   
     };
     root.onchange = async (e) => {
         const input = e.target                    ;
+        if(input.dataset.objective){
+            toggle(input.dataset.objective)
+            persist()
+            render()
+            return
+        }
         if(input.dataset.map!=null){
             const q=formQuestions(d.meta)[+input.dataset.map]
             prepareForm(d,{[q.label]:{field:input.value,confidence:"Confirmed",source:"Host"}})

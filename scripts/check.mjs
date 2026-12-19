@@ -430,6 +430,7 @@ assert(!Object.keys(applicant.otherAnswers).length)
 assert.equal(mystery.rows[0].title,source.rows[0].title)
 console.log('Full and sparse forms, priority, unknowns, unmapped answers and host corrections OK')
 const settings=structuredClone(formState)
+settings.activeIds=settings.pillars.map(p=>p.id)
 settings.acceptedQuestions=["why_attend"]
 settings.localCapacity=78
 settings.localApproval=false
