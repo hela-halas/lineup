@@ -265,7 +265,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     function capacity(){
         const m=d.meta
         if(!m)return ""
-        const approved=m.guest_counts.approved+d.rows.filter(a=>a.decision==="accept"&&!a.imported).length
+        const approved=anonymousApprovals(d)+d.rows.filter(approvedGuest).length
         const total=d.localCapacity??m.max_capacity
         return `<div class="row capacity-summary"><span>${uiIcon("users")}<b>Capacity ${total}</b></span><span>${approved} accepted</span><span>${Math.max(0,total-approved)} remaining</span><span class="approval-policy">Approval ${E.require_approval?"required":"optional"}</span></div>`
     }
@@ -542,6 +542,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 retrain();
             }
             if (act === "go") {
+                if(page!==id&&typeof window!=="undefined")window.scrollTo?.(0,0)
                 page = id;
                 if(page==="train")refreshRanking(d);
                 selected = "";
@@ -611,6 +612,10 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             d.trust = +input.value / 100;
             document.getElementById("pct").textContent = input.value + "%";
             document.getElementById("results").innerHTML = table();
+        }
+        if(input.id==="trust"&&page==="screen"){
+            const forecastBox=root.querySelector("#forecast")
+            if(forecastBox)forecastBox.innerHTML=forecast()
         }
         if (input.id === "search") {
             query = input.value;

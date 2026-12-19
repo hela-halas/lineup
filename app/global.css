@@ -769,3 +769,9 @@ button.seat-dot:hover{transform:scale(1.25)}
 .result-form input:not([type=checkbox]),.result-form select,.result-form textarea{width:100%;min-width:0;display:block}
 .result-form input[type=checkbox]{min-height:0;width:auto}
 .outcome-summary p,.result-form small{font-size:13px;color:var(--muted);line-height:1.6;margin-block:10px}
+
+.app-header .context-event small{white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+@media(max-width:1180px){.app-header .header-inner{flex-wrap:wrap}.app-header .header-context .context-event{display:flex}}
+@media(min-width:961px){.room-column{max-height:calc(100dvh - 114px);overflow-y:auto;overscroll-behavior:contain}}
+@media(max-width:740px){.setup-layout .objective-controls .weight-grid,.setup-forecast .room-composition{grid-template-columns:minmax(0,1fr)}.app-header .main-nav{overflow-x:auto}}
+.model-card,.result-form,.result-form label,.guest-card{min-width:0;overflow-wrap:anywhere}

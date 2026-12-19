@@ -14,7 +14,7 @@ export function resultForm(d,a,p,escape){
         <label>Attendance<select name="attendance">${["Unknown","Attended","Absent"].map(s=>`<option ${r.attendance===s?"selected":""}>${s}</option>`).join("")}</select></label>
         <label>Notes<textarea name="notes">${escape(r.notes)}</textarea></label>
         <label><input type="checkbox" name="checked" ${r.checked?"checked":""}> Reviewed final result for synthetic training</label>
-        <small>Only dated, reviewed successes${p.success?" ("+escape(p.success)+")":""} or explicit closures without success qualify. A simulated send never qualifies.</small>
+        <small>Only dated and reviewed final results qualify. For training, success means ${escape(p.trainingSuccess||p.success||"the defined outcome")}. A simulated send never qualifies.</small>
         <button type="button" data-action="record:${escape(a.id)}">Save outcome</button>
     </form>`
 }
@@ -23,7 +23,7 @@ export function outcomesPanel(d,escape){
     const results=guests.map(a=>d.records?.[a.id]).filter(Boolean)
     const wins=results.filter(r=>r.label===1)
     const ready=completedExamples(d)
-    const surveys=Object.values(d.satisfaction||{}) as any[]
+    const surveys:any[]=Object.values(d.satisfaction||{})
     const scores=surveys.filter(s=>s.rating&&Number.isFinite(+s.rating))
     return `<section class="outcome-summary">
         <div class="section-heading"><h2>Recorded outcomes</h2><small>Fictional team records · separate from sends</small></div>

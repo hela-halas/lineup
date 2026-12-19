@@ -26,8 +26,9 @@
   },
   {
     "id": "builder",
-    "milestones": ["Project demonstrated", "Pilot started", "Project adopted"],
+    "milestones": ["Project demonstrated", "Pilot started", "Project adopted", "Shipped winning project"],
     "success": "Project adopted",
+    "trainingSuccess": "Shipped winning project",
     "name": "Builder / IP",
     "description": "The brand gets their output and ideas: people (or startups) who can solve the brand's problem or make something the brand can use.",
     "scorer_question": "Could this person produce something valuable for this brand (a solution to its problem, a prototype, a pilot-ready product) during or after the event?",
@@ -79,6 +80,7 @@
     "id": "amplifier",
     "milestones": ["Content published", "Qualified referral generated"],
     "success": "Qualified referral generated",
+    "trainingSuccess": "Content published",
     "name": "Amplifier",
     "description": "The brand gets their audience: people who will spread the word through a community, newsletter, podcast or following.",
     "scorer_question": "Will this person meaningfully amplify the brand to an audience (community, content, following)?",

@@ -4,9 +4,9 @@ export function recordOutcome(d,a,input){
     if(!approvedGuest(a)||!a.acceptedTag)throw Error("Assign an accepted guest first.")
     const p=d.library.find(x=>x.id===a.acceptedTag)
     if(![...stages,...p.milestones||[]].includes(input.stage))throw Error("Select a valid outcome.")
-    const label=input.stage==="Successful outcome"||input.stage===p.success?1:input.stage==="Closed without success"?0:null
+    const label=input.stage==="Successful outcome"||input.stage===p.success||input.stage===p.trainingSuccess?1:input.stage==="Closed without success"?0:null
     const record={...input,eventId:d.meta.id,guestId:a.id,objective:p.id,label,
-        checked:!!input.checked&&!!input.date&&label!==null,
+        checked:!!input.checked&&!!input.date&&label!==null&&(!p.trainingSuccess||input.stage!==p.success),
         features:structuredClone(a.applicationFeatures||a.features)}
     d.records??={}
     if(d.records[a.id]){d.recordHistory??=[];d.recordHistory.push(d.records[a.id])}

@@ -84,7 +84,12 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         <p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
         root.onclick=e=>{
             const action=e.target.closest("button")?.dataset.action
-            if(action?.startsWith("open:")){push(action.slice(5),"screen");return openEvent(action.slice(5),"screen")}
+            if(action?.startsWith("open:")){
+                const id=action.slice(5)
+                push(id,"screen")
+                root.onclick=null
+                return openEvent(id,"screen")
+            }
         }
     }
     async function openEvent(id,page){
@@ -104,7 +109,6 @@ export function calendar(root,events,api,signal,Papa,covers={}){
                 await api({eventId:id,state:{...state,past:undefined}})
             }
             state.standalone=offline
-            const counts=state.meta.guest_counts
             Object.assign(meta,state.meta)
             seen[id]=state.rows.length
             try{localStorage.setItem("lineup-seen-"+id,JSON.stringify(seen[id]))}catch{}

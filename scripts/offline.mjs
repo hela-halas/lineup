@@ -68,7 +68,7 @@ const offline=async b=>{
  if(b.state){
  cache[id]=b.state
  const meta=events.find(e=>e.id===id)
- Object.assign(meta,b.state.meta)
+ Object.assign(meta,summaryFor(b.state.meta,b.state))
  }
  if(!initial.demo)try{
  if(b.state)localStorage.setItem(key,JSON.stringify(b.state))
