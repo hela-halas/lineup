@@ -1,5 +1,6 @@
-import {mount,esc} from "./workspace.ts"
+import {mount,esc,lineupStar} from "./workspace.ts"
 import {applyMeta,homeId,summaryFor} from "../lib/events.ts"
+const calendarOutlineIcon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==="arrow"?'<path d="M5 12h14m-6-6 6 6-6 6"/>':name==="pin"?'<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>':'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-11 5h2"/>'}</svg>`
 export function calendar(root,events,api,signal,Papa,covers={}){
     let child
     const offline=location.protocol==="file:"||Object.keys(covers).length>0
@@ -11,8 +12,17 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         child?.abort()
         root.oninput=root.onchange=null
         if(!offline)history.replaceState(null,"","/")
-        root.innerHTML=`<header><div class="row"><b class="logo">◩ Lineup</b><button class="active">Events</button><small>Signed in as Northwind AI (demo)</small></div></header>
-        <main class="calendar"><h1>Events</h1><p>Open an event, then choose Setup to import its CSV or review the form.</p><div class="cards">${events.map(e=>{
+        const now=Date.now()
+        const eventPeriods=events.map(e=>new Date(e.start_at).getTime()>=now?"Upcoming":"Past")
+        root.innerHTML=`<header class="app-header calendar-header"><div class="header-inner">
+        <b class="logo">${lineupStar(32)}<span>Lineup</span></b>
+        <nav class="main-nav" aria-label="Main navigation"><span class="active" aria-current="page">Events</span></nav>
+        <div class="header-context"><span class="calendar-avatar" aria-hidden="true">N</span><div><small>Signed in as</small><b>Northwind AI <span class="calendar-demo">(demo)</span></b></div></div>
+        </div></header>
+        <main class="calendar"><div class="calendar-intro"><div><p class="section-kicker">YOUR WORKSPACE</p><h1>Events</h1>
+        <p class="calendar-guidance">Good rooms start here. Open an event, then choose Setup to import its CSV or review the form.</p></div>
+        <div class="calendar-total">${calendarOutlineIcon("calendar")}<span>${events.length} managed ${events.length===1?"event":"events"}</span></div></div>
+        <div class="cards">${events.map((e,index)=>{
             const counts=e.guest_counts
             const total=e.registrations??(counts.approved+counts.pending_approval+counts.waitlist)
             if(visits(e.id)==null){
@@ -20,13 +30,31 @@ export function calendar(root,events,api,signal,Papa,covers={}){
                 try{localStorage.setItem("lineup-seen-"+e.id,JSON.stringify(total))}catch{}
             }
             const fresh=Math.max(0,total-(visits(e.id)??total))
-            const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(new Date(e.start_at))
-            return `<button class="eventcard" data-action="open:${esc(e.id)}"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}">
-            <div><small>${esc(date)} · ${esc(e.timezone)}</small><h2>${esc(e.name)}</h2>
-            ${esc(e.location)} · Capacity ${e.localCapacity??e.max_capacity??"unset"} · ${e.registration_questions.length} questions
-            <div class="stats">${[["Pending",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
-            <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
-        }).join("")||"No managed events found."}</div><p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
+            const start=new Date(e.start_at)
+            const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(start)
+            const month=new Intl.DateTimeFormat("en-GB",{month:"short",timeZone:e.timezone}).format(start)
+            const day=new Intl.DateTimeFormat("en-GB",{day:"2-digit",timeZone:e.timezone}).format(start)
+            const localDay=new Intl.DateTimeFormat("en-GB",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:e.timezone})
+            const today=localDay.format(start)===localDay.format(new Date(now))
+            const period=eventPeriods[index]
+            const processed=counts.approved+counts.waitlist
+            const reviewPercent=total?Math.min(100,Math.max(0,processed/total*100)):0
+            const periodCount=eventPeriods.filter(p=>p===period).length
+            const heading=index===0||eventPeriods[index-1]!==period?`<div class="event-section-heading"><h2>${period}</h2><span>${periodCount} ${periodCount===1?"event":"events"}</span><div aria-hidden="true"></div></div>`:""
+            return `${heading}<div class="event-card-shell ${index===0?"featured":"past-event"}"><button type="button" class="eventcard" data-action="open:${esc(e.id)}" aria-label="${esc((counts.pending_approval?"Review applicants for ":"Open event ")+e.name)}">
+            <div class="event-art"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}"></div>
+            <div class="event-card-body"><div class="event-card-top"><div class="event-date-tile" aria-hidden="true"><span>${esc(month)}</span><b>${esc(day)}</b></div>
+            <span class="event-status ${period==="Upcoming"?"is-upcoming":"is-past"}">${today?"Today":period}</span></div>
+            <div class="event-title-block"><small class="event-datetime"><time datetime="${esc(e.start_at)}">${esc(date)}</time><span class="event-timezone">${esc(e.timezone)}</span></small><h2>${esc(e.name)}</h2>
+            <p class="event-location">${calendarOutlineIcon("pin")}<span>${esc(e.location)}</span></p></div>
+            <div class="event-details"><span><b>${total}</b> registrations</span><span>Capacity <b>${esc(e.localCapacity??e.max_capacity??"unset")}</b></span><span><b>${e.registration_questions.length}</b> questions</span></div>
+            <div class="stats">${[["Pending review",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div class="event-stat ${label==="Pending review"&&Number(n)>0?"pending-stat":""}"><b>${n}</b><small>${label}</small></div>`).join("")}</div>
+            <div class="event-review"><div class="event-review-label"><span>Accepted or waitlisted</span><span>${processed} / ${total}</span></div>
+            <div class="event-review-track" role="progressbar" aria-label="Accepted or waitlisted registrations" aria-valuemin="0" aria-valuemax="${total||1}" aria-valuenow="${processed}" aria-valuetext="${processed} of ${total} registrations accepted or waitlisted"><div style="width:${reviewPercent}%"></div></div></div>
+            <div class="event-card-footer"><span class="event-fresh ${fresh?"accept":""}">${fresh?'<span class="fresh-dot" aria-hidden="true"></span>':""}${fresh} new since last visit</span><span class="event-card-cta">${counts.pending_approval?"Review applicants":"Open event"}${calendarOutlineIcon("arrow")}</span></div>
+            </div></button></div>`
+        }).join("")||'<div class="calendar-empty">No managed events found.</div>'}</div>
+        <p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
         root.onclick=e=>{
             const action=e.target.closest("button")?.dataset.action
             if(action?.startsWith("open:"))return openEvent(action.slice(5),"screen")

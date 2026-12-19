@@ -1,1 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240"><rect width="640" height="240" fill="#073a47"/><rect x="200" y="0" width="240" height="240" transform="rotate(0 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="208" y="8" width="224" height="224" transform="rotate(8 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="216" y="16" width="208" height="208" transform="rotate(16 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="224" y="24" width="192" height="192" transform="rotate(24 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="232" y="32" width="176" height="176" transform="rotate(32 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="240" y="40" width="160" height="160" transform="rotate(40 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="248" y="48" width="144" height="144" transform="rotate(48 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="256" y="56" width="128" height="128" transform="rotate(56 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="264" y="64" width="112" height="112" transform="rotate(64 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="272" y="72" width="96" height="96" transform="rotate(72 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="280" y="80" width="80" height="80" transform="rotate(80 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="288" y="88" width="64" height="64" transform="rotate(88 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><rect x="296" y="96" width="48" height="48" transform="rotate(96 320 120)" stroke="#25c7a6" stroke-width="4" fill="none"/><circle cx="320" cy="120" r="39" fill="#cefa90"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Northwind AI — Hackathon</title>
+  <desc id="desc">A forest-green editorial poster with electric-mint modular ribbons, interlocking rounded structures, and precise construction lines.</desc>
+  <defs>
+    <linearGradient id="mint" x1="244" y1="178" x2="652" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D2FFD7"/><stop offset=".5" stop-color="#91EBB0"/><stop offset="1" stop-color="#39AF79"/>
+    </linearGradient>
+    <linearGradient id="return" x1="420" y1="250" x2="752" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5EC991"/><stop offset="1" stop-color="#B8FDC4"/>
+    </linearGradient>
+    <path id="ribbon" d="M307 171H526Q602 171 602 247V296H550V251Q550 223 522 223H315Q286 223 286 252V423Q286 453 315 453H364V505H309Q234 505 234 430V248Q234 171 307 171Z"/>
+    <path id="link" d="M441 269H660Q735 269 735 346V428Q735 505 659 505H442Q367 505 367 430V386H419V426Q419 453 446 453H655Q683 453 683 425V350Q683 321 655 321H445Q419 321 419 348V354H367V344Q367 269 441 269Z"/>
+  </defs>
+  <rect width="960" height="640" fill="#153F30"/>
+  <path d="M48 91H912" stroke="#BDDBBF" stroke-opacity=".25"/>
+  <g fill="#D9F4D7" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="600" letter-spacing="3">
+    <text x="48" y="60">NORTHWIND AI</text>
+    <text x="912" y="60" text-anchor="end" font-size="14" letter-spacing="2">BUILD TOGETHER</text>
+  </g>
+  <g stroke="#759B77" stroke-width="1" opacity=".3">
+    <path d="M180 139V542M780 139V542M180 542H780M180 139H780" fill="none" stroke-dasharray="4 9"/>
+    <path d="M168 139H192M180 127V151M768 139H792M780 127V151M168 542H192M180 530V554M768 542H792M780 530V554"/>
+  </g>
+  <g transform="rotate(-13 487 337)">
+    <use href="#ribbon" transform="translate(17 20)" fill="#092A1D" opacity=".65"/>
+    <use href="#link" transform="translate(17 20)" fill="#092A1D" opacity=".65"/>
+    <use href="#ribbon" transform="translate(10 10)" fill="#3B925C"/>
+    <use href="#link" transform="translate(10 10)" fill="#2E8054"/>
+    <use href="#ribbon" fill="url(#mint)"/>
+    <use href="#link" fill="url(#return)"/>
+    <path d="M602 247V374H550V247Z" fill="url(#mint)"/>
+    <path d="M550 298H602V320H550Z" fill="#0B5635" opacity=".3"/>
+    <path d="M306 177H525Q596 177 596 247M240 426V249Q240 177 307 177" fill="none" stroke="#E7FFE1" stroke-width="2" opacity=".66"/>
+    <path d="M443 275H659Q729 275 729 346V427" fill="none" stroke="#D7FFD5" stroke-width="2" opacity=".6"/>
+    <g fill="none" stroke="#246744" stroke-width="1.3" opacity=".35">
+      <path d="M254 235V431Q254 476 307 476H364M264 233V428Q264 465 314 465H364"/>
+      <path d="M441 290H658Q715 290 715 347V427Q715 481 659 481H443"/>
+      <path d="M441 302H655Q701 302 701 350V425Q701 469 654 469H446"/>
+    </g>
+    <path d="M481 171V223M464 171V223M447 171V223M430 171V223" stroke="#277547" stroke-width="2" opacity=".38"/>
+  </g>
+  <rect x="134" y="344" width="30" height="30" rx="6" fill="#B9F6C2" transform="rotate(-13 149 359)"/>
+  <rect x="802" y="259" width="17" height="17" rx="4" fill="#80D99D" transform="rotate(-13 810 267)"/>
+  <g fill="#D9F4D7" font-family="Arial, Helvetica, sans-serif">
+    <text x="48" y="587" font-size="34" font-weight="600" letter-spacing="-1">Make something matter.</text>
+    <text x="912" y="586" text-anchor="end" font-size="13" letter-spacing="2">IDEAS INTO SOMETHING REAL</text>
+  </g>
+</svg>

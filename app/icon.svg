@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Lineup</title>
+  <desc id="desc">A dimensional yellow five-point star on an off-white rounded square.</desc>
+  <defs>
+    <linearGradient id="paper" x1="16" y1="0" x2="108" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFEF9"/><stop offset="1" stop-color="#F4F0E6"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="38" y1="19" x2="88" y2="109" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF3A1"/><stop offset=".3" stop-color="#FFDC49"/><stop offset=".69" stop-color="#FBC62F"/><stop offset="1" stop-color="#EAA31A"/>
+    </linearGradient>
+    <linearGradient id="light" x1="40" y1="28" x2="79" y2="85" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFDE1" stop-opacity=".9"/><stop offset=".65" stop-color="#FFF4B1" stop-opacity=".12"/><stop offset="1" stop-color="#FFF4B1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1="64" y1="53" x2="65" y2="105" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#DA8E0F" stop-opacity="0"/><stop offset="1" stop-color="#CE8111" stop-opacity=".3"/>
+    </linearGradient>
+    <path id="star" d="M62.66 16 Q64 13 65.34 16 L77.26 42.69 Q78.11 44.58 80.17 44.8 L109.24 47.89 Q112.5 48.24 110.06 50.44 L88.37 70.03 Q86.83 71.42 87.25 73.45 L93.3 102.04 Q93.98 105.26 91.13 103.62 L65.8 89.04 Q64 88 62.2 89.04 L36.87 103.62 Q34.02 105.26 34.7 102.04 L40.75 73.45 Q41.17 71.42 39.63 70.03 L17.94 50.44 Q15.5 48.24 18.76 47.89 L47.83 44.8 Q49.89 44.58 50.74 42.69 Z"/>
+    <clipPath id="inside"><use href="#star"/></clipPath>
+  </defs>
+  <rect x="1" y="1" width="126" height="126" rx="29" fill="url(#paper)" stroke="#E8E2D5" stroke-width="2"/>
+  <use href="#star" transform="translate(0 2)" fill="#B97912" opacity=".16"/>
+  <use href="#star" fill="url(#gold)" stroke="#DF9C18" stroke-width="1.6"/>
+  <g clip-path="url(#inside)">
+    <path d="M64 14 64 62 16 48 49 43Z" fill="url(#light)"/>
+    <path d="M64 62 94 105 64 88 34 105Z" fill="url(#bevel)"/>
+    <path d="M64 19 76 45 107 49" stroke="#FFF7BF" stroke-width="2.3" stroke-linecap="round" opacity=".66"/>
+    <path d="M21 49 50 46 63 20" stroke="#FFFCE0" stroke-width="2.1" stroke-linecap="round" opacity=".58"/>
+  </g>
+</svg>
