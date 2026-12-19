@@ -1,7 +1,7 @@
 import {propose} from "./room.ts"
 import { probability } from "./train.ts";
 export const labels = {
-    is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers", score: "screening score"
+    is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers"
 };
 export function failed(a: any, event: any) {
     if (a.incomplete || a.archived || a.override)
@@ -49,11 +49,13 @@ export function rank(d: any) {
     const scored = d.rows.filter(a => !a.archived && !a.incomplete && !a.failure);
     for (const a of scored) {
         a.total = 0;
+        // Shift only the selection order, leaving displayed outcome probabilities intact.
+        a.preference = d.taste && !a.decision ? probability(d.taste,a.features)-.5 : 0;
         let best = -1;
         for (const { id } of pillars) {
             const s = a.scores[id];
             const m = d.models?.[id], t = d.trust ?? .5;
-            s.prob = m ? probability(m, a.features, s.score) : null;
+            s.prob = m ? probability(m, a.features) : null;
             s.final = m ? (1 - t) * s.score + t * 10 * s.prob : s.score;
             const n = s.final * weights[id] / 100;
             a.total += n;
@@ -64,7 +66,7 @@ export function rank(d: any) {
         }
 
     }
-    scored.sort((a,b)=>b.total-a.total)
+    scored.sort((a,b)=>(b.total+b.preference)-(a.total+a.preference))
     const ordered=propose(d,scored)
     ordered.forEach((a,i)=>a.rank=i+1)
     for(const a of d.rows)explain(a,d);
@@ -112,4 +114,15 @@ export function explain(a,d){
         pending?"Excluded from automatic ranking.":"Evidence quality is "+a.confidence.toLowerCase()+".",
         a.archived?"Only one registration counts.":"No eligibility decision from missing answers."].slice(0,3)
     a.reason=a.reasons.join(" · ")
+}
+
+// Compare two proposals for the same undecided pool, weights, constraints and history.
+export function refreshRanking(d){
+    d.reranked=0;
+    if(!d.screened)return;
+    if(!d.taste){rank(d);return}
+    const pending=a=>a.rank&&!a.decision&&!a.failure&&!a.archived&&!a.incomplete;
+    const baseline=rank({...d,taste:null}).filter(pending).map(a=>a.id);
+    const current=rank(d).filter(pending);
+    d.reranked=current.filter((a,i)=>a.id!==baseline[i]).length;
 }

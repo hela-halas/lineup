@@ -68,6 +68,18 @@ aside ol{list-style:decimal;padding-left:22px}
 .mix div:nth-child(2){opacity:.42}
 .mix div:nth-child(3){background:repeating-linear-gradient(135deg,transparent 0 3px,var(--tone) 3px 5px)}
 .mix i{position:absolute;top:-3px;width:2px;height:16px;background:#222a42}
+.history{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.history section{margin:0}
+.history th,.history td{white-space:normal;vertical-align:bottom;padding:10px 5px;text-align:center}
+.history table{table-layout:fixed}
+.history td{font-size:19px;font-weight:600}
+.history h3,.taste h3{font-weight:650;margin:18px 0 2px}
+.coefficient{display:flex;gap:14px;justify-content:space-between;border-bottom:1px solid #ebedf4;padding:8px 0;font-variant-numeric:tabular-nums}
+.comparison,.taste p{font-size:13px;margin:12px 0 0;color:#515b73}
+.taste{background:#f1f0ff;border-color:#dcd9ff}
+.taste h2{margin-bottom:5px}
+.taste .coefficient{max-width:520px;border-color:#deddf6}
+@media(max-width:950px){.history{grid-template-columns:1fr}}
 </style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">"use strict";
 
 
@@ -116,7 +128,7 @@ function propose(d,scored){
                 for(const a of choices){
                     if(a.roomTag||(companies.get(key(a.company))||0)>=2)continue
                     if(a.sector&&(sectors.get(key(a.sector))||0)>=sectorLimit)continue
-                    const fit=a.scores[g.id].final/10
+                    const fit=a.scores[g.id].final/10+(a.preference||0)/10
                     const complement=picks.length?1-g.count/picks.length:0
                     const redundancy=(companies.get(key(a.company))||0)+Math.min(1,(roles.get(key(a.title))||0)/3)
                     const gain=fit*d.weights[g.id]/100*Math.max(0,gap)+.08*complement-.04*redundancy
@@ -144,7 +156,7 @@ function propose(d,scored){
     if([...priority].some(a=>!a.roomTag))warnings.push("A priority guest could not fit within the limits. Review manually.")
     const high=mean+forecast.z*Math.sqrt(variance)
     if(high>forecast.cap)warnings.push("Existing approvals exceed the risk limit.")
-    const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||b.total-a.total)
+    const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||(b.total+(b.preference||0))-(a.total+(a.preference||0)))
     let left=Math.max(0,d.event.waitlist_size-waiting.filter(a=>a.decision==="waitlist").length)
     for(const a of waiting){
         if(!a.decision){
@@ -252,7 +264,7 @@ function applicants(rows          ) {
 
 
 const labels = {
-    is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers", score: "screening score"
+    is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers"
 };
 function failed(a     , event     ) {
     if (a.incomplete || a.archived || a.override)
@@ -300,11 +312,13 @@ function rank(d     ) {
     const scored = d.rows.filter(a => !a.archived && !a.incomplete && !a.failure);
     for (const a of scored) {
         a.total = 0;
+        // Shift only the selection order, leaving displayed outcome probabilities intact.
+        a.preference = d.taste && !a.decision ? probability(d.taste,a.features)-.5 : 0;
         let best = -1;
         for (const { id } of pillars) {
             const s = a.scores[id];
             const m = d.models?.[id], t = d.trust ?? .5;
-            s.prob = m ? probability(m, a.features, s.score) : null;
+            s.prob = m ? probability(m, a.features) : null;
             s.final = m ? (1 - t) * s.score + t * 10 * s.prob : s.score;
             const n = s.final * weights[id] / 100;
             a.total += n;
@@ -315,7 +329,7 @@ function rank(d     ) {
         }
 
     }
-    scored.sort((a,b)=>b.total-a.total)
+    scored.sort((a,b)=>(b.total+b.preference)-(a.total+a.preference))
     const ordered=propose(d,scored)
     ordered.forEach((a,i)=>a.rank=i+1)
     for(const a of d.rows)explain(a,d);
@@ -365,6 +379,17 @@ function explain(a,d){
     a.reason=a.reasons.join(" · ")
 }
 
+// Compare two proposals for the same undecided pool, weights, constraints and history.
+function refreshRanking(d){
+    d.reranked=0;
+    if(!d.screened)return;
+    if(!d.taste){rank(d);return}
+    const pending=a=>a.rank&&!a.decision&&!a.failure&&!a.archived&&!a.incomplete;
+    const baseline=rank({...d,taste:null}).filter(pending).map(a=>a.id);
+    const current=rank(d).filter(pending);
+    d.reranked=current.filter((a,i)=>a.id!==baseline[i]).length;
+}
+
 
 const sigmoid = x => 1 / (1 + Math.exp(-x));
 const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
@@ -380,10 +405,49 @@ function auc(rows, predict) {
         }
     return wins / (pos.length * neg.length);
 }
-function probability(m, features, score) {
-    const values = { ...features, score };
-    return sigmoid(m.bias + dot(m.weights, m.keys.map((k, i) => (+values[k] - m.mean[i]) / m.sd[i])));
+function probability(m, features) {
+    return sigmoid(m.bias + dot(m.weights, m.keys.map((k, i) => (Number(features[k] ?? 0) - m.mean[i]) / m.sd[i])));
 }
+
+function fit(rows) {
+    const n = rows.length;
+    const keys = Object.keys(labels);
+    const X = rows.map(r => keys.map(k => Number(r.features[k] ?? 0)));
+    const mean = keys.map((_, i) => X.reduce((s, x) => s + x[i], 0) / n);
+    const sd = keys.map((_, i) => Math.sqrt(X.reduce((s, x) => s + (x[i] - mean[i]) ** 2, 0) / n) || 1);
+    const Z = X.map(x => x.map((v, i) => (v - mean[i]) / sd[i]));
+    const weights = keys.map(() => 0);
+    let bias = 0;
+    for (let step = 0; step < 500; step++) {
+        const grad = weights.map(w => .02 * w);
+        let intercept = 0;
+        Z.forEach((x, j) => {
+            const delta = (sigmoid(dot(x, weights) + bias) - rows[j].y) / n;
+            intercept += delta;
+            x.forEach((v, i) => grad[i] += v * delta);
+        });
+        bias -= .25 * intercept;
+        grad.forEach((v, i) => weights[i] -= .25 * v);
+    }
+    return { weights, bias, mean, sd, keys };
+}
+
+function coefficients(m) {
+    return m.keys.map((key,i)=>({key,name:labels[key],w:m.weights[i]}))
+        .filter(x=>Math.abs(x.w)>1e-9)
+        .sort((a,b)=>b.w-a.w);
+}
+
+// No outcomes or rule scores enter this fit. One-sided clicks cannot identify a preference.
+function trainTaste(feedback) {
+    const rows=feedback.filter(f=>f.features && ["accept","decline"].includes(f.decision))
+        .map(f=>({features:f.features,y:Number(f.decision==="accept")}));
+    if(new Set(rows.map(r=>r.y)).size<2)return null;
+    const model=fit(rows);
+    const top=coefficients(model).sort((a,b)=>Math.abs(b.w)-Math.abs(a.w)).slice(0,3);
+    return {...model,n:rows.length,top};
+}
+
 function train(d) {
     const models = {};
     const past = structuredClone(d.past);
@@ -392,11 +456,7 @@ function train(d) {
         const label = p.outcome_label;
         if (!label)
             continue;
-        const rows = past.filter(a => label in a.outcomes).map(a => ({ features: a.features, score: a.scores[p.id].score, y: +a.outcomes[label] }));
-        const feedback = [];
-        for (const f of d.feedback)
-            if (f.tag === p.id && f.decision !== "waitlist")
-                feedback.push({ features: f.features, score: f.scores[p.id].score, y: +(f.decision === "accept") });
+        const rows = past.filter(a => label in a.outcomes).map(a => ({ features: a.features, rules: a.scores[p.id].score, y: +a.outcomes[label] }));
         if (rows.length < 30)
             continue;
         let seed = 42;
@@ -408,41 +468,19 @@ function train(d) {
         const folds = Array.from({ length: 5 }, () => []);
         for (const y of [0, 1])
             rows.filter(r => r.y === y).forEach((r, i) => folds[i % 5].push(r));
-        function fit(rows, includeScore=true) {
-            const n = rows.length;
-            const keys = [...Object.keys(rows[0].features), ...(includeScore ? ["score"] : [])];
-            const X = rows.map(r => keys.map(k => +({ ...r.features, score: r.score })[k]));
-            const mean = keys.map((_, i) => X.reduce((s, x) => s + x[i], 0) / n);
-            const sd = keys.map((_, i) => Math.sqrt(X.reduce((s, x) => s + (x[i] - mean[i]) ** 2, 0) / n) || 1);
-            const Z = X.map(x => x.map((v, i) => (v - mean[i]) / sd[i]));
-            const weights = keys.map(() => 0);
-            let bias = 0;
-            for (let step = 0; step < 500; step++) {
-                const grad = weights.map(w => .02 * w);
-                let intercept = 0;
-                Z.forEach((x, j) => {
-                    const delta = (sigmoid(dot(x, weights) + bias) - rows[j].y) / n;
-                    intercept += delta;
-                    x.forEach((v, i) => grad[i] += v * delta);
-                });
-                bias -= .25 * intercept;
-                grad.forEach((v, i) => weights[i] -= .25 * v);
-            }
-            return { weights, bias, mean, sd, keys };
-        }
         const evaluation = folds.map(test => {
             const m = fit(rows.filter(r => !test.includes(r)));
-            return [auc(test, r => r.score), auc(test, r => probability(m, r.features, r.score)), auc(test, r => Number(r.features.is_senior))];
+            return [auc(test, r => r.rules), auc(test, r => probability(m, r.features)), auc(test, r => Number(r.features.is_senior))];
         });
         const average = i => {
             const valid = evaluation.map(pair => pair[i]).filter(x => x != null);
             return valid.length === 5 ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
         };
-        const history = fit(rows,false);
-        const historicalTop = history.keys[history.weights.indexOf(Math.max(...history.weights))];
-        const m = fit([...rows,...feedback]), { keys, weights } = m;
-        models[p.id] = { ...m, historicalTop, seniority:average(2), n: rows.length, feedbackCount:feedback.length, baseline: average(0), auc: average(1),
-            top: keys.map((k, i) => ({ name: labels[k] || k, w: weights[i] })).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)).slice(0, 5) };
+        const model=fit(rows);
+        const ordered=coefficients(model);
+        models[p.id] = {...model,n:rows.length,seniority:average(2),baseline:average(0),auc:average(1),
+            top:ordered.filter(x=>x.w>0).slice(0,3),
+            negative:ordered.filter(x=>x.w<0).at(-1)??null};
     }
     return models;
 }
@@ -554,7 +592,7 @@ function mount(root             , d     , api     , signal             , Papa   
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
     }
     const preset = name => { E.active_preset = name; d.weights = redistribute(P, E.presets[name]); };
-    if (Object.values(d.models).some((m    )=>m.evaluation)) d.models=train(d);
+
     if (!d.weights)
         preset(E.active_preset || Object.keys(E.presets)[0]);
     if (P.some(p => !(p.id in d.weights) || d.screened && d.rows.some(a => a.scores && !a.scores[p.id]))) {
@@ -568,6 +606,7 @@ function mount(root             , d     , api     , signal             , Papa   
     E.hard_cap??=Math.ceil(E.capacity*1.2)
     E.risk??=1.65
     E.rates??={}
+    if(Object.values(d.models).some((m    )=>!Object.hasOwn(m,"negative")||m.keys?.includes("score")))retrain()
     function composition(g){
         const ceiling=Math.max(1,g.target,g.expected+g.waiting)
         const width=n=>(100*n/ceiling).toFixed(2)+"%"
@@ -613,27 +652,50 @@ function mount(root             , d     , api     , signal             , Papa   
         return (d.screened ? rank(d) : d.rows).filter(a => status(a) === tab && (!query || [a.name, a.email, a.title, a.company, a.city].join(" ").toLowerCase().includes(query.toLowerCase())));
     }
     const tabs = { review: "To review", accept: "Accepted", waitlist: "Waitlist", decline: "Declined", ineligible: "Ineligible" };
+    function retrain(){
+        d.models=train(d)
+        d.taste=trainTaste(d.feedback)
+        refreshRanking(d)
+    }
     function model() {
         const fmt = x => x == null ? "–" : x.toFixed(3);
-        const finding=P.some(p=>p.outcome_label==="became_customer"&&d.models[p.id]?.historicalTop==="mentions_pain")
-        return `<div class="row spread"><h1>Learning loop</h1>${btn("train", Object.keys(d.models).length ? "Retrain" : "Train", "primary")}</div>
- ${finding?"<h2>Learned from past events alone, without being told: describing a concrete pain is the top signal for becoming a customer.</h2><p>We defined the features in advance. A separate fit without screening scores or reviewer feedback learned their relative importance.</p>":""}
- <p>${d.past.length} past attendees · ${d.feedback.length} feedback rows</p>
- <p>Mean AUC across five folds of past events. Higher is better. Retraining adds host feedback to live scores while keeping this comparison fixed.</p>
- <div class="models">${P.map(p => {
-            const m = d.models[p.id];
-            return `<section><h2 style="color:${p.color}">${esc(p.name)}</h2>${m ? `<small>${m.n} historical examples · ${esc(p.outcome_label.replaceAll("_", " "))}</small>
- <table><thead><tr><th>Seniority only</th><th>Heuristic</th><th>Learned</th></tr></thead><tbody>
- <tr><td>${fmt(m.seniority)}</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
- <h3>Live signals · ${m.feedbackCount} feedback labels</h3>
- ${m.top.map(x => `<article>${esc(x.name)} → ${x.w > 0 ? "more" : "less"} likely (${x.w.toFixed(2)})</article>`).join("")}` : !p.outcome_label || d.past.filter(a => p.outcome_label in a.outcomes).length < 30 ? "No training data yet" : "Ready to train"}</section>`;
-        }).join("")}</div>`;
+        const trained=Object.keys(d.models).length>0
+        const finding=P.some(p=>p.outcome_label==="became_customer"&&d.models[p.id]?.top[0]?.key==="mentions_pain")
+        const outcomes={hired:"getting hired",shipped_winning_project:"shipping a winning project",became_customer:"becoming a customer",posted_about_brand:"posting about the brand"}
+        const weights=items=>items.map(x=>`<div class="coefficient"><div>${esc(x.name)}</div><b class="${x.w>0?"good":"bad"}">${x.w>0?"+":""}${x.w.toFixed(3)}</b></div>`).join("")||"<small>No measurable signal yet.</small>"
+        const clicks=d.feedback.filter(f=>f.features&&["accept","decline"].includes(f.decision))
+        const mixed=new Set(clicks.map(f=>f.decision)).size===2
+        const card=p=>{
+            const m=d.models[p.id]
+            const title=`<h2 style="color:${p.color}">${esc(p.name)}</h2>`
+            if(!m)return `<section>${title}${!p.outcome_label||d.past.filter(a=>p.outcome_label in a.outcomes).length<30?"No training data yet":"Ready to train"}</section>`
+            const outcome=outcomes[p.outcome_label]||p.outcome_label.replaceAll("_"," ")
+            const comparison=m.auc!=null&&m.baseline!=null&&m.auc<=m.baseline
+            return `<section>${title}
+            <small>Mean AUC · ${m.n} past attendees · higher is better</small>
+            <table><thead><tr><th>Seniority only</th><th>Hand-written rules</th><th>Learned from history</th></tr></thead>
+            <tbody><tr><td>${fmt(m.seniority)}</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
+            ${comparison?`<p class="comparison">Matches hand-written rules, so it recovered our best guess from data alone. ${m.auc<m.baseline?"The learned mean is "+fmt(m.baseline-m.auc)+" AUC lower.":""}</p>`:""}
+            <h3>What predicts ${esc(outcome)}</h3><small>standardised weight</small>${weights(m.top)}
+            <h3>Counts against</h3><small>standardised weight</small>${weights(m.negative?[m.negative]:[])}
+            </section>`
+        }
+        return `<div class="row spread"><h1>Learning loop</h1>${btn("train",trained?"Retrain":"Train","primary")}</div>
+        ${finding?"<h2>Learned from past events alone, without being told: describing a concrete pain is the top signal for becoming a customer.</h2>":""}
+        <p>${trained?`Logistic regression trained on ${d.past.length} past attendees, 5-fold cross-validated. Features are defined by us; the model learns their weights.`:"Train on "+d.past.length+" past attendees to compare historical outcomes."}</p>
+        <section class="taste"><h2>Your taste</h2>
+        <b>${d.taste?.n||0} decisions learned · re-ranked ${d.reranked||0} applicants</b>
+        <small>Only accept and decline clicks shape this ranking adjustment. Historical outcomes and their probabilities stay separate.</small>
+        ${d.taste?`<h3>Top signals · standardised weight</h3>${weights(d.taste.top)}<small>Positive weights favour approval. Negative weights favour decline. ${d.taste.top.length<3?"Fewer than three features have measurable weights so far.":""}</small>`:""}
+        ${!mixed?`<p>${clicks.length} eligible clicks recorded. Add at least one accept and one decline, then retrain.</p>`:clicks.length!==(d.taste?.n||0)?"<p>Train again to include the latest decisions.</p>":""}
+        </section>
+        <div class="models history">${P.map(card).join("")}</div>`
     }
     function review() {
         const body=table()
         const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
         return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
- <section>${presets()}${sliders()}<label>Trust learned model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
+ <section>${presets()}${sliders()}<label>Trust historical model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
  <div id="forecast">${forecast()}</div><div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
  <div id="results">${body}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
     }
@@ -642,6 +704,7 @@ function mount(root             , d     , api     , signal             , Papa   
         if (!a)
             return "";
         return `<div class="shade" data-close="1"></div><aside>${btn("close", "×", "close")}<h2>${esc(a.name || a.email)}</h2>${esc([a.title, a.company, a.city].filter(Boolean).join(" · "))}<small>LinkedIn (mocked) · ${esc(a.linkedin_url || "–")}</small>${flags(a)}
+ ${d.taste&&a.rank&&!a.decision?`<small>Your taste · ${a.preference>0?"+":""}${a.preference.toFixed(2)} ranking adjustment</small>`:""}
  <p>Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p>
  <ol>${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p>${esc(a.summary)}</p>
  ${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span> · ${a.total.toFixed(2)} / 10 · ${a.source}` : ""}
@@ -649,7 +712,7 @@ function mount(root             , d     , api     , signal             , Papa   
  ${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : `<article><b style="color:${p.color}">${esc(p.name)} · ${(a.fit?.[p.id]??0).toFixed(2)} fit</b>
  ${evidence.positive.map(v=>'<div class="good">＋ '+esc(v)+'</div>').join("")}
  ${evidence.negative.map(v=>'<div class="bad">− '+esc(v)+'</div>').join("")}
- <small>Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q>${esc(s.evidence)}</q><small>${a.source} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Learned probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}
+ <small>Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q>${esc(s.evidence)}</q><small>${a.source} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Historical probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}
  <article><b>Why attend?</b><p>${esc(a.why_attend)}</p><b>Recent work</b><p>${esc(a.built)}</p>Demo · ${esc(a.demo)}<br>Open to roles · ${esc(a.open_to_roles_raw)}</article></aside>`;
     }
     function table() {
@@ -728,12 +791,11 @@ function mount(root             , d     , api     , signal             , Papa   
                 addPillar(d, input);
             }
             if (act === "train") {
-                d.models = train(d);
-                if (d.screened)
-                    rank(d);
+                retrain();
             }
             if (act === "go") {
                 page = id;
+                if(page==="train")refreshRanking(d);
                 selected = "";
                 query = "";
             }

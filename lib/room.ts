@@ -45,7 +45,7 @@ export function propose(d,scored){
                 for(const a of choices){
                     if(a.roomTag||(companies.get(key(a.company))||0)>=2)continue
                     if(a.sector&&(sectors.get(key(a.sector))||0)>=sectorLimit)continue
-                    const fit=a.scores[g.id].final/10
+                    const fit=a.scores[g.id].final/10+(a.preference||0)/10
                     const complement=picks.length?1-g.count/picks.length:0
                     const redundancy=(companies.get(key(a.company))||0)+Math.min(1,(roles.get(key(a.title))||0)/3)
                     const gain=fit*d.weights[g.id]/100*Math.max(0,gap)+.08*complement-.04*redundancy
@@ -73,7 +73,7 @@ export function propose(d,scored){
     if([...priority].some(a=>!a.roomTag))warnings.push("A priority guest could not fit within the limits. Review manually.")
     const high=mean+forecast.z*Math.sqrt(variance)
     if(high>forecast.cap)warnings.push("Existing approvals exceed the risk limit.")
-    const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||b.total-a.total)
+    const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||(b.total+(b.preference||0))-(a.total+(a.preference||0)))
     let left=Math.max(0,d.event.waitlist_size-waiting.filter(a=>a.decision==="waitlist").length)
     for(const a of waiting){
         if(!a.decision){

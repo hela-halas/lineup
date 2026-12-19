@@ -69,3 +69,15 @@ aside ol{list-style:decimal;padding-left:22px}
 .mix div:nth-child(2){opacity:.42}
 .mix div:nth-child(3){background:repeating-linear-gradient(135deg,transparent 0 3px,var(--tone) 3px 5px)}
 .mix i{position:absolute;top:-3px;width:2px;height:16px;background:#222a42}
+.history{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.history section{margin:0}
+.history th,.history td{white-space:normal;vertical-align:bottom;padding:10px 5px;text-align:center}
+.history table{table-layout:fixed}
+.history td{font-size:19px;font-weight:600}
+.history h3,.taste h3{font-weight:650;margin:18px 0 2px}
+.coefficient{display:flex;gap:14px;justify-content:space-between;border-bottom:1px solid #ebedf4;padding:8px 0;font-variant-numeric:tabular-nums}
+.comparison,.taste p{font-size:13px;margin:12px 0 0;color:#515b73}
+.taste{background:#f1f0ff;border-color:#dcd9ff}
+.taste h2{margin-bottom:5px}
+.taste .coefficient{max-width:520px;border-color:#deddf6}
+@media(max-width:950px){.history{grid-template-columns:1fr}}
