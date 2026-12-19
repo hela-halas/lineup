@@ -9,7 +9,7 @@ const patterns:[string,RegExp][]=[
     ["company_size",/company size|how many people|employees|team size/i],
     ["title",/job title|role|position|^title$/i],["company",/company|employer|organisation|organization/i],
     ["city",/city|based in|location/i],["is_student_raw",/student/i],
-    ["why_attend",/why.*attend|motivation|why.*join|interest in/i],
+    ["why_attend",/most manual part|pain point|why.*attend|motivation|why.*join|interest in/i],
     ["built",/built|shipped|project|portfolio/i],["demo",/demo/i],
     ["sector",/sector|industry/i],["email",/e-?mail/i],["name",/^(full )?name$/i]
 ]

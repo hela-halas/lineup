@@ -1,3 +1,5 @@
+import {mapQuestions} from "./mapQuestions.ts"
+import {formQuestions} from "./forms.ts"
 import Papa from "papaparse"
 import {load} from "./store.ts"
 import {summaryFor,applyMeta,homeId,mockCalendar,mockEvent} from "./events.ts"
@@ -47,6 +49,9 @@ export async function openState(id,forWebhook=false){
         state.rows.push(...existing.values())
     }
     state.demo=!!process.env.VERCEL&&!process.env.KV_REST_API_URL
+    const questions=formQuestions({registration_questions:state.csvQuestions??meta.registration_questions})
+    const unseen=questions.filter(q=>!state.mapping?.[q.label])
+    state.mapping={...state.mapping,...await mapQuestions(unseen)}
     applyMeta(state,meta)
     if(state.screened&&state.rows.some(a=>!a.imported&&!a.scores&&!a.incomplete&&!a.archived))screen(state)
     mergeArrivals(state,incoming)

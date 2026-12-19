@@ -1,3 +1,5 @@
+import {formQuestions,formAnalysis,prepareForm} from "../lib/forms.ts"
+import {formSetup} from "./formSetup.ts"
 import {simulation,mergeArrivals} from "../lib/live.ts"
 import {applyMeta,importExport} from "../lib/events.ts"
 import {attendance,showRate} from "../lib/attendance.ts";
@@ -96,6 +98,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     }
     const preset = name => { E.active_preset = name; d.weights = redistribute(P, E.presets[name]); };
 
+    if(d.meta&&!d.mapping)prepareForm(d)
     if (!d.weights)
         preset(E.active_preset || Object.keys(E.presets)[0]);
     if (P.some(p => !(p.id in d.weights) || d.screened && d.rows.some(a => a.scores && !a.scores[p.id]))) {
@@ -141,6 +144,11 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         <div id="forecast">${forecast()}</div></section>`
     }
     let importNote=""
+    const formPanel=()=>d.meta?formSetup(d,esc):""
+    function updateFormPanel(){
+        const panel=root.querySelector("#formPanel")
+        if(panel)panel.innerHTML=formPanel()
+    }
     function capacity(){
         const m=d.meta
         if(!m)return ""
@@ -162,7 +170,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     function setup() {
         const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
         return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
- ${importForm()}<section><h2>Event details</h2>
+ ${importForm()}<div id="formPanel">${formPanel()}</div><section><h2>Event details</h2>
  <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
  <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
  </section>
@@ -232,10 +240,11 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
  <ol>${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p>${esc(a.summary)}</p>
  ${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span> · ${a.total.toFixed(2)} / 10 · ${a.source}` : ""}
  ${a.imported ? "Luma · "+esc(a.platform_status) : !d.screened ? "Screen applicants to start review." : a.failure ? btn("override", "Override and review") : a.archived ? "" : `<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea><div class="row">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, tabs[k] === "Accepted" ? "Accept" : k === "decline" ? "Decline" : "Waitlist", k === "accept" ? "primary" : "")).join("")}</div>`}
- ${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : `<article><b style="color:${p.color}">${esc(p.name)} · ${(a.fit?.[p.id]??0).toFixed(2)} fit</b>
+ ${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article><b>${esc(p.name)} · Unknown</b><small>${esc(s.reason)}</small></article>`:`<article><b style="color:${p.color}">${esc(p.name)} · ${(a.fit?.[p.id]??0).toFixed(2)} fit</b>
  ${evidence.positive.map(v=>'<div class="good">＋ '+esc(v)+'</div>').join("")}
  ${evidence.negative.map(v=>'<div class="bad">− '+esc(v)+'</div>').join("")}
  <small>Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q>${esc(s.evidence)}</q><small>${a.source} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Historical probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}
+ ${Object.keys(a.otherAnswers||{}).length?`<article><b>Other answers</b>${Object.entries(a.otherAnswers).map(([q,value])=>`<p>${esc(q)}<br>${esc(value)}</p>`).join("")}</article>`:""}
  <article><b>Why attend?</b><p>${esc(a.why_attend)}</p><b>Recent work</b><p>${esc(a.built)}</p>Demo · ${esc(a.demo)}<br>Open to roles · ${esc(a.open_to_roles_raw)}</article></aside>`;
     }
     function table() {
@@ -301,6 +310,21 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         if(el.dataset.action==="events"){await saving;home?.();return}
         const [act, ...args] = (el.dataset.action || "").split(":"), id = args.join(":");
         try {
+            if(act==="copy"||act==="keep"){
+                const item=formAnalysis(d).suggestions.find(x=>x.field===id)
+                if(!item)return
+                if(act==="copy"){
+                    const text=[item.wording,...(item.options||[])].join("\n")
+                    try{await navigator.clipboard.writeText(text);d.copyMessage="Question copied."}
+                    catch{prompt("Copy this question",text)}
+                }else{
+                    const accepted=new Set(d.acceptedQuestions||[])
+                    if(accepted.has(id))accepted.delete(id)
+                    else accepted.add(id)
+                    d.acceptedQuestions=[...accepted]
+                    d.copyMessage=""
+                }
+            }
             if(act==="simulate"){
                 busy=true
                 await saving
@@ -402,6 +426,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             E.active_preset = "";
             d.weights = redistribute(P, d.weights, weight, +input.value);
             root.querySelectorAll<HTMLInputElement>("[data-weight]").forEach(x => { x.value = d.weights[x.dataset.weight]; document.getElementById("v-" + x.dataset.weight).textContent = x.value + "%"; });
+            if(page==="setup")updateFormPanel()
             root.querySelectorAll('[data-action^="preset"]').forEach(x => x.classList.remove("active"));
             if (page === "screen")
                 document.getElementById("results").innerHTML = table();
@@ -433,6 +458,16 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     };
     root.onchange = async (e) => {
         const input = e.target as HTMLInputElement;
+        if(input.dataset.map!=null){
+            const q=formQuestions(d.meta)[+input.dataset.map]
+            prepareForm(d,{[q.label]:{field:input.value,confidence:"Confirmed",source:"Host"}})
+            if(d.screened)screen(d)
+            updateFormPanel()
+            const details=root.querySelector<HTMLDetailsElement>("#formPanel details")
+            if(details)details.open=true
+            persist()
+            return
+        }
         if(input.id==="localCapacity"||input.id==="localApproval"){
             if(input.id==="localCapacity"){
                 if(!Number.isSafeInteger(+input.value)||+input.value<1){input.value=String(d.localCapacity??d.meta.max_capacity);return}
@@ -453,7 +488,13 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 const result = Papa.parse(await input.files[0].text(), { header: true, skipEmptyLines: true });
                 if (result.errors.length || !result.data.length)
                     throw Error("Check the CSV headers and quoting.");
+                const knownMappings=new Set(Object.keys(d.mapping||{}))
                 const report=importExport(d,result.data)
+                const unknown=formQuestions(d.meta).filter(q=>!knownMappings.has(q.label))
+                if(unknown.length){
+                    const matches=await api({mapQuestions:unknown}).catch(()=>({}))
+                    prepareForm(d,matches)
+                }
                 importNote=report.added+" added · "+report.skipped+" duplicate guest IDs skipped"
                 persist()
                 render()

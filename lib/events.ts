@@ -1,3 +1,4 @@
+import {prepareForm} from "./forms.ts"
 import {questionField,applicants,questionColumns} from "./applicants.ts"
 import {features} from "./features.ts"
 export const homeId="warsaw"
@@ -51,6 +52,7 @@ export function applyMeta(d,meta){
     d.event.require_approval=d.localApproval??meta.require_approval
     d.event.waitlist_status=meta.waitlist_status
     d.event.registration_questions=meta.registration_questions
+    prepareForm(d)
     for(const a of d.rows)a.imported=!!a.platform_status&&a.platform_status!=="pending_approval"
     return d
 }

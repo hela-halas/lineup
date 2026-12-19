@@ -1,3 +1,4 @@
+import {mapQuestions} from "../../lib/mapQuestions.ts"
 import { addPillar } from "../../lib/pillar.ts";
 import { MockLumaPlatform } from "../../lib/platforms/mock.ts";
 import { score } from "../../lib/score.ts";
@@ -17,6 +18,7 @@ export async function POST(req: Request) {
     if (!req.headers.get("content-type")?.startsWith("application/json"))
         return new Response(null, { status: 400 });
     const b = await req.json();
+    if(Array.isArray(b.mapQuestions))return Response.json(await mapQuestions(b.mapQuestions))
     if (process.env.VERCEL && (b.pillar||b.sync))
         return Response.json({ demo: true });
     if (b.pillar) {

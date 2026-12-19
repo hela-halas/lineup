@@ -43,7 +43,7 @@ export function propose(d,scored){
                 if(nextHigh>forecast.cap+1e-8)continue
                 const gap=g.target-g.expected
                 for(const a of choices){
-                    if(a.roomTag||(companies.get(key(a.company))||0)>=2)continue
+                    if(a.scores[g.id]?.unknown||a.roomTag||(companies.get(key(a.company))||0)>=2)continue
                     if(a.sector&&(sectors.get(key(a.sector))||0)>=sectorLimit)continue
                     const fit=a.scores[g.id].final/10+(a.preference||0)/10
                     const complement=picks.length?1-g.count/picks.length:0
@@ -76,6 +76,7 @@ export function propose(d,scored){
     const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||(b.total+(b.preference||0))-(a.total+(a.preference||0)))
     let left=Math.max(0,d.event.waitlist_size-waiting.filter(a=>a.decision==="waitlist").length)
     for(const a of waiting){
+        if(a.unassessed&&!a.decision){delete a.suggestion;continue}
         if(!a.decision){
             a.suggestion=left>0||priority.has(a)?"waitlist":"decline"
             if(left>0)left--

@@ -1,3 +1,4 @@
+import {missingFor} from "./forms.ts"
 import {propose} from "./room.ts"
 import { probability } from "./train.ts";
 export const labels = {
@@ -8,6 +9,8 @@ export function failed(a: any, event: any) {
         return "";
     for (const { field, operator, value } of event.eligibility_rules) {
         if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
+        const inputField=({has_shipped:"built",offers_demo:"demo"})[field]||field
+        if(a.asked&&!a.asked.includes(inputField))continue
         const v = a.features[field] ?? a[field], list = Array.isArray(value) ? value : [value];
         const match = list.map(String).includes(String(v));
         const ok = { "in": match, not_in: !match, "==": String(v) === String(value), "!=": String(v) !== String(value), "<=": +v <= +value, ">=": +v >= +value, contains: String(v).toLowerCase().includes(String(value).toLowerCase()) };
@@ -24,11 +27,26 @@ export function heuristic(rows: any[], pillars: any[]) {
     for (const p of pillars) {
         const contributions = rows.map(a => p.heuristic_features.map(({ field, weight }) => ({ field, n: weight * Number(a.features[field] || 0) })).filter(x => x.n).sort((x, y) => Math.abs(y.n) - Math.abs(x.n)));
         const matches=rows.map(a=>signals(a,p));
-        const raw = contributions.map((c,i) => c.reduce((sum, x) => sum + x.n, 0)+matches[i].strength), lo = Math.min(...raw), hi = Math.max(...raw);
+        // Compare like forms. Normalise only over signals actually requested for this guest.
+        const available=rows.map(a=>p.heuristic_features.filter(s=>a.features[s.field]!==null))
+        const raw=contributions.map((c,i)=>{
+            const scale=available[i].reduce((sum,s)=>sum+Math.abs(s.weight),0)||1
+            return (c.reduce((sum,x)=>sum+x.n,0)+matches[i].strength)/scale
+        })
+        const known=raw.filter((_,i)=>available[i].length)
+        const lo=Math.min(...known),hi=Math.max(...known)
         rows.forEach((a, i) => {
             const c = contributions[i], key = c[0]?.field;
             const evidence = ({ has_shipped: a.built, offers_demo: a.demo, is_senior: a.title, is_engineer: a.title, open_to_roles: a.open_to_roles_raw, mid_size_company: a.company_size, is_community_or_media: a.company + " " + a.title, has_x_handle: a.x_url, is_student: a.is_student_raw })[key] || a.why_attend || a.built || a.title;
-            a.scores[p.id] = { score: hi === lo ? 0 : 10 * (raw[i] - lo) / (hi - lo), reason: (matches[i].strength ? "Matched rubric wording. " : "")+(a.junk ? "Junk answer, zero answer quality. " : "") + (c.length ? c.slice(0, 3).map(x => (x.n < 0 ? "penalty for " : "") + (labels[x.field] || x.field)).join(", ") : "No matching signals in the application."), evidence };
+            const unknown=!available[i].length
+            a.scores[p.id] = {unknown, score: unknown?null:hi === lo ? 0 : 10 * (raw[i] - lo) / (hi - lo), reason: (matches[i].strength ? "Matched rubric wording. " : "")+(a.junk ? "Junk answer, zero answer quality. " : "") + (c.length ? c.slice(0, 3).map(x => (x.n < 0 ? "penalty for " : "") + (labels[x.field] || x.field)).join(", ") : "No matching signals in the application."), evidence };
+            const missing=missingFor(p,a.asked??p.heuristic_features.flatMap(s=>s.needs||[]))
+            if(missing.length){
+                const detail=missing.map(s=>labels[s.field]||s.field).join(", ")+" — not asked on this form."
+                const result=a.scores[p.id]
+                result.reason=unknown?detail:result.reason+" · "+detail
+                if(unknown)result.evidence=""
+            }
         });
     }
 }
@@ -52,12 +70,15 @@ export function rank(d: any) {
         // Shift only the selection order, leaving displayed outcome probabilities intact.
         a.preference = d.taste && !a.decision ? probability(d.taste,a.features)-.5 : 0;
         let best = -1;
+        const active=pillars.reduce((sum,p)=>sum+(a.scores[p.id].unknown?0:weights[p.id]),0)
+        a.tag=pillars[0].id
         for (const { id } of pillars) {
             const s = a.scores[id];
+            if(s.unknown){s.final=null;s.prob=null;continue}
             const m = d.models?.[id], t = d.trust ?? .5;
             s.prob = m ? probability(m, a.features) : null;
             s.final = m ? (1 - t) * s.score + t * 10 * s.prob : s.score;
-            const n = s.final * weights[id] / 100;
+            const n = s.final * weights[id] / (active||100);
             a.total += n;
             if (n > best) {
                 a.tag = id;
@@ -66,6 +87,7 @@ export function rank(d: any) {
         }
 
     }
+    for(const a of scored)a.unassessed=!pillars.some(p=>weights[p.id]>0&&!a.scores[p.id].unknown)
     scored.sort((a,b)=>(b.total+b.preference)-(a.total+a.preference))
     const ordered=propose(d,scored)
     ordered.forEach((a,i)=>a.rank=i+1)
@@ -74,7 +96,7 @@ export function rank(d: any) {
 }
 export function screen(d: any) {
     for (const a of d.rows) {
-        for (const k of ["scores", "summary", "rank", "suggestion", "total", "tag", "reason"])
+        for (const k of ["scores", "summary", "rank", "suggestion", "total", "tag", "reason","unassessed"])
             delete a[k];
         a.failure = failed(a, d.event);
     }
@@ -102,12 +124,12 @@ export function isPriority(a,event){
 
 export function explain(a,d){
     const priority=isPriority(a,d.event)
-    const pending=a.imported||a.incomplete||a.archived
+    const pending=a.imported||a.incomplete||a.archived||a.unassessed
     a.verdict=a.failure?"Ineligible":pending?"Maybe":a.suggestion==="accept"?"Yes":priority||a.suggestion==="waitlist"?"Maybe":"No"
     if(priority&&!a.failure&&!pending&&a.suggestion==="decline")a.suggestion="waitlist"
     a.confidence=a.failure?"High":pending||a.junk?"Low":a.features.answer_quality>=.5&&a.title&&a.company?"High":"Medium"
-    a.fit=Object.fromEntries(d.pillars.map(p=>[p.id,(a.scores?.[p.id]?.final??a.scores?.[p.id]?.score??0)/10]))
-    const why=a.imported?"Already "+a.platform_status+" on Luma.":a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
+    a.fit=Object.fromEntries(d.pillars.map(p=>[p.id,a.scores?.[p.id]?.unknown?null:(a.scores?.[p.id]?.final??a.scores?.[p.id]?.score??0)/10]))
+    const why=a.unassessed?"Required signals were not asked on this form. Review manually.":a.imported?"Already "+a.platform_status+" on Luma.":a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
         a.verdict==="Yes"?"Within the proposed approval count.":priority?"Host priority. Keep for review.":a.verdict==="Maybe"?"Within the waitlist range.":"Outside the proposed room and waitlist."))
     const factors=d.pillars.filter(p=>d.weights[p.id]>0&&a.scores?.[p.id]).sort((p,q)=>a.fit[q.id]*d.weights[q.id]-a.fit[p.id]*d.weights[p.id])
     a.reasons=[why,...factors.map(p=>p.name+" · "+a.scores[p.id].reason),

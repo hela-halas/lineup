@@ -14,13 +14,15 @@ function auc(rows, predict) {
     return wins / (pos.length * neg.length);
 }
 export function probability(m, features) {
-    return sigmoid(m.bias + dot(m.weights, m.keys.map((k, i) => (Number(features[k] ?? 0) - m.mean[i]) / m.sd[i])));
+    return sigmoid(m.bias + dot(m.weights, m.keys.map((k, i) => (Number(features[k] ?? m.mean[i]) - m.mean[i]) / m.sd[i])));
 }
 
 function fit(rows) {
     const n = rows.length;
     const keys = Object.keys(labels);
-    const X = rows.map(r => keys.map(k => Number(r.features[k] ?? 0)));
+    const observed=keys.map(k=>rows.filter(r=>r.features[k]!=null).map(r=>Number(r.features[k])))
+    const fill=observed.map(values=>values.reduce((a,b)=>a+b,0)/(values.length||1))
+    const X = rows.map(r => keys.map((k,i) => Number(r.features[k] ?? fill[i])));
     const mean = keys.map((_, i) => X.reduce((s, x) => s + x[i], 0) / n);
     const sd = keys.map((_, i) => Math.sqrt(X.reduce((s, x) => s + (x[i] - mean[i]) ** 2, 0) / n) || 1);
     const Z = X.map(x => x.map((v, i) => (v - mean[i]) / sd[i]));

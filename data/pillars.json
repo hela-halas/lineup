@@ -12,10 +12,10 @@
     "positive_signals": ["shipped a concrete project", "engineering title", "open to new roles", "specific technical detail"],
     "negative_signals": ["vague answers", "not open to roles", "no evidence of work"],
     "heuristic_features": [
-      { "field": "has_shipped", "weight": 3 },
-      { "field": "is_engineer", "weight": 3 },
-      { "field": "open_to_roles", "weight": 3 },
-      { "field": "answer_quality", "weight": 1 }
+      { "field": "has_shipped", "weight": 3, "needs": ["built"] },
+      { "field": "is_engineer", "weight": 3, "needs": ["title"] },
+      { "field": "open_to_roles", "weight": 3, "needs": ["open_to_roles_raw"] },
+      { "field": "answer_quality", "weight": 1, "needs": ["why_attend", "built"] }
     ],
     "outcome_label": "hired",
     "owner_role": "recruiter",
@@ -35,10 +35,10 @@
     "positive_signals": ["hackathon wins", "users or stars on a project", "offers a demo", "built something that matches the brand's problem", "founder of a product the brand could pilot"],
     "negative_signals": ["no projects", "only theory"],
     "heuristic_features": [
-      { "field": "has_shipped", "weight": 3 },
-      { "field": "offers_demo", "weight": 3 },
-      { "field": "is_engineer", "weight": 2 },
-      { "field": "answer_quality", "weight": 2 }
+      { "field": "has_shipped", "weight": 3, "needs": ["built"] },
+      { "field": "offers_demo", "weight": 3, "needs": ["demo"] },
+      { "field": "is_engineer", "weight": 2, "needs": ["title"] },
+      { "field": "answer_quality", "weight": 2, "needs": ["why_attend", "built"] }
     ],
     "outcome_label": "shipped_winning_project",
     "owner_role": "engineer",
@@ -58,11 +58,11 @@
     "positive_signals": ["describes a concrete pain", "actively evaluating tools", "decision-making title", "company of 11-1000 people", "recently raised or scaling team", "already uses or has tried the brand's product or API", "tried and churned from alternatives"],
     "negative_signals": ["student with no buying role", "works for a competitor", "just networking"],
     "heuristic_features": [
-      { "field": "is_senior", "weight": 3 },
-      { "field": "mid_size_company", "weight": 2 },
-      { "field": "mentions_pain", "weight": 4 },
-      { "field": "uses_product", "weight": 1 },
-      { "field": "is_student", "weight": -2 }
+      { "field": "is_senior", "weight": 3, "needs": ["title"] },
+      { "field": "mid_size_company", "weight": 2, "needs": ["company_size"] },
+      { "field": "mentions_pain", "weight": 4, "needs": ["why_attend"] },
+      { "field": "uses_product", "weight": 1, "needs": ["why_attend", "built"] },
+      { "field": "is_student", "weight": -2, "needs": ["is_student_raw"] }
     ],
     "outcome_label": "became_customer",
     "owner_role": "AE",
@@ -82,9 +82,9 @@
     "positive_signals": ["runs a community", "newsletter or podcast", "follower numbers stated", "has an X handle"],
     "negative_signals": ["no public presence"],
     "heuristic_features": [
-      { "field": "is_community_or_media", "weight": 5 },
-      { "field": "has_x_handle", "weight": 2 },
-      { "field": "mentions_audience_size", "weight": 3 }
+      { "field": "is_community_or_media", "weight": 5, "needs": ["title", "company"] },
+      { "field": "has_x_handle", "weight": 2, "needs": ["x_url"] },
+      { "field": "mentions_audience_size", "weight": 3, "needs": ["why_attend", "built"] }
     ],
     "outcome_label": "posted_about_brand",
     "owner_role": "marketing",
