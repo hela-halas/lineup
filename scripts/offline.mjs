@@ -32,12 +32,17 @@ const initial=${JSON.stringify(raw).replaceAll('<','\\u003c')}
 initial.rows=applicants(initial.rows)
 initial.past=applicants(initial.past)
 const storageKey='lineup-warsaw-v1'
-try{Object.assign(initial,JSON.parse(localStorage.getItem(storageKey)))}catch{initial.demo=true}
+try{
+ const saved=JSON.parse(localStorage.getItem(storageKey))
+ if(saved?.rows?.length && saved.event && saved.pillars?.length)Object.assign(initial,saved)
+ localStorage.setItem(storageKey+'-probe','1')
+ localStorage.removeItem(storageKey+'-probe')
+}catch{initial.demo=true}
 const offline=async b=>{
- if(!initial.demo){
+ if(!initial.demo)try{
  if(b.state)localStorage.setItem(storageKey,JSON.stringify(b.state))
  if(b.sync&&b.confirmed)localStorage.setItem(storageKey+'-log',JSON.stringify([...JSON.parse(localStorage.getItem(storageKey+'-log')||'[]'),b.sync]))
- }
+ }catch{initial.demo=true;document.getElementById("notice").hidden=false}
  return {}
 }
 mount(document.getElementById('app'),initial,offline,new AbortController().signal,{parse})
@@ -45,5 +50,5 @@ mount(document.getElementById('app'),initial,offline,new AbortController().signa
 const root={}
 new Function('document','location','localStorage',code)({getElementById:()=>root,addEventListener(){}},{protocol:'file:'},{getItem:()=>null})
 if(!root.innerHTML.includes('84 registrations'))throw Error('Offline startup failed')
-fs.writeFileSync('Lineup.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>${read('app/global.css').split('\n').slice(1).join('\n')}</style><body><div id="app"></div><script type="module">${code}</script></body></html>`)
+fs.writeFileSync('Lineup.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>${read('app/global.css').split('\n').slice(1).join('\n')}</style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">${code}</script></body></html>`)
 console.log('Offline startup OK')

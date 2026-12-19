@@ -4,7 +4,9 @@ const code=fs.readFileSync('Lineup.html','utf8').split('<script type="module">')
 const root={},store=new Map()
 let keyboard
 const doc={getElementById:id=>id==='app'?root:{value:'Demo note'},addEventListener:(_,f)=>keyboard=f}
-const start=()=>new Function('document','location','localStorage','confirm','alert',code)(doc,{protocol:'file:'},{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},msg=>!msg.startsWith('Include'),msg=>{throw Error(msg)})
+let calls=0
+globalThis.fetch=()=>{calls++;throw Error("No network")}
+const start=(blocked=false)=>new Function('document','location','localStorage','confirm','alert',code)(doc,{protocol:'file:'},blocked?{getItem:()=>{throw Error('denied')}}:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},msg=>!msg.startsWith('Include'),msg=>{throw Error(msg)})
 const action=async action=>{await root.onclick({target:{dataset:{},closest:k=>k==='button'?{dataset:{action}}:null}});await new Promise(r=>setImmediate(r))}
 const key=key=>keyboard({key,target:{matches:()=>false}})
 start()
@@ -31,3 +33,10 @@ assert.match(root.innerHTML,/cal.com/)
 await action(root.innerHTML.match(/data-action="(send:[^"]+)/)[1])
 assert.match(root.innerHTML,/Meetings held<strong>1/)
 console.log('Offline demo sequence and reload OK')
+
+start(true)
+await action('screen')
+assert.match(root.innerHTML,/Demo mode/)
+assert.match(root.innerHTML,/Heuristic/)
+assert.equal(calls,0)
+console.log('Offline without storage or network OK')

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>*{box-sizing:border-box}
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>*{box-sizing:border-box}
 body{margin:0;background:#f5f6fa;color:#202438;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 header{background:white;border-bottom:1px solid #e0e3ec}
 header>.row,main,footer{max-width:1500px;margin:auto;padding:0 4vw}
@@ -55,7 +55,7 @@ span{border-radius:30px;padding:5px 9px;font-size:12px}
 aside{left:auto;width:min(490px,100%);background:white;padding:30px;overflow:auto;overflow-wrap:anywhere;box-shadow:-10px 0 50px #16183722}
 aside p{margin:10px 0}
 @media(max-width:740px){header>.row{gap:2px;padding-block:10px}header small{display:none}.logo{width:100%}button{padding:7px 9px}section{padding:16px}.row label{min-width:120px}.tabs input{margin:0}.grid{grid-template-columns:1fr 1fr;gap:10px}h1{font-size:26px}}
-</style><body><div id="app"></div><script type="module">"use strict";
+</style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">"use strict";
 function features(a     ) {
     const text = a.why_attend + " " + a.built, n = text.length - 1;
     return {
@@ -664,12 +664,17 @@ const initial={"decisions":[],"feedback":[],"models":{},"pillars":[{"id":"talent
 initial.rows=applicants(initial.rows)
 initial.past=applicants(initial.past)
 const storageKey='lineup-warsaw-v1'
-try{Object.assign(initial,JSON.parse(localStorage.getItem(storageKey)))}catch{initial.demo=true}
+try{
+ const saved=JSON.parse(localStorage.getItem(storageKey))
+ if(saved?.rows?.length && saved.event && saved.pillars?.length)Object.assign(initial,saved)
+ localStorage.setItem(storageKey+'-probe','1')
+ localStorage.removeItem(storageKey+'-probe')
+}catch{initial.demo=true}
 const offline=async b=>{
- if(!initial.demo){
+ if(!initial.demo)try{
  if(b.state)localStorage.setItem(storageKey,JSON.stringify(b.state))
  if(b.sync&&b.confirmed)localStorage.setItem(storageKey+'-log',JSON.stringify([...JSON.parse(localStorage.getItem(storageKey+'-log')||'[]'),b.sync]))
- }
+ }catch{initial.demo=true;document.getElementById("notice").hidden=false}
  return {}
 }
 mount(document.getElementById('app'),initial,offline,new AbortController().signal,{parse})
