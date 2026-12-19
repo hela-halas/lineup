@@ -26,9 +26,10 @@ export function train(d) {
         if (!label)
             continue;
         const rows = past.filter(a => label in a.outcomes).map(a => ({ features: a.features, score: a.scores[p.id].score, y: +a.outcomes[label] }));
+        const feedback = [];
         for (const f of d.feedback)
             if (f.tag === p.id && f.decision !== "waitlist")
-                rows.push({ features: f.features, score: f.scores[p.id].score, y: +(f.decision === "accept") });
+                feedback.push({ features: f.features, score: f.scores[p.id].score, y: +(f.decision === "accept") });
         if (rows.length < 30)
             continue;
         let seed = 42;
@@ -40,9 +41,9 @@ export function train(d) {
         const folds = Array.from({ length: 5 }, () => []);
         for (const y of [0, 1])
             rows.filter(r => r.y === y).forEach((r, i) => folds[i % 5].push(r));
-        function fit(rows) {
+        function fit(rows, includeScore=true) {
             const n = rows.length;
-            const keys = [...Object.keys(rows[0].features), "score"];
+            const keys = [...Object.keys(rows[0].features), ...(includeScore ? ["score"] : [])];
             const X = rows.map(r => keys.map(k => +({ ...r.features, score: r.score })[k]));
             const mean = keys.map((_, i) => X.reduce((s, x) => s + x[i], 0) / n);
             const sd = keys.map((_, i) => Math.sqrt(X.reduce((s, x) => s + (x[i] - mean[i]) ** 2, 0) / n) || 1);
@@ -64,14 +65,16 @@ export function train(d) {
         }
         const evaluation = folds.map(test => {
             const m = fit(rows.filter(r => !test.includes(r)));
-            return [auc(test, r => r.score), auc(test, r => probability(m, r.features, r.score))];
+            return [auc(test, r => r.score), auc(test, r => probability(m, r.features, r.score)), auc(test, r => Number(r.features.is_senior))];
         });
         const average = i => {
             const valid = evaluation.map(pair => pair[i]).filter(x => x != null);
-            return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+            return valid.length === 5 ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
         };
-        const m = fit(rows), { keys, weights } = m;
-        models[p.id] = { ...m, evaluation, n: rows.length, baseline: average(0), auc: average(1),
+        const history = fit(rows,false);
+        const historicalTop = history.keys[history.weights.indexOf(Math.max(...history.weights))];
+        const m = fit([...rows,...feedback]), { keys, weights } = m;
+        models[p.id] = { ...m, historicalTop, seniority:average(2), n: rows.length, feedbackCount:feedback.length, baseline: average(0), auc: average(1),
             top: keys.map((k, i) => ({ name: labels[k] || k, w: weights[i] })).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)).slice(0, 5) };
     }
     return models;

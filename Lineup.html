@@ -220,9 +220,10 @@ function train(d) {
         if (!label)
             continue;
         const rows = past.filter(a => label in a.outcomes).map(a => ({ features: a.features, score: a.scores[p.id].score, y: +a.outcomes[label] }));
+        const feedback = [];
         for (const f of d.feedback)
             if (f.tag === p.id && f.decision !== "waitlist")
-                rows.push({ features: f.features, score: f.scores[p.id].score, y: +(f.decision === "accept") });
+                feedback.push({ features: f.features, score: f.scores[p.id].score, y: +(f.decision === "accept") });
         if (rows.length < 30)
             continue;
         let seed = 42;
@@ -234,9 +235,9 @@ function train(d) {
         const folds = Array.from({ length: 5 }, () => []);
         for (const y of [0, 1])
             rows.filter(r => r.y === y).forEach((r, i) => folds[i % 5].push(r));
-        function fit(rows) {
+        function fit(rows, includeScore=true) {
             const n = rows.length;
-            const keys = [...Object.keys(rows[0].features), "score"];
+            const keys = [...Object.keys(rows[0].features), ...(includeScore ? ["score"] : [])];
             const X = rows.map(r => keys.map(k => +({ ...r.features, score: r.score })[k]));
             const mean = keys.map((_, i) => X.reduce((s, x) => s + x[i], 0) / n);
             const sd = keys.map((_, i) => Math.sqrt(X.reduce((s, x) => s + (x[i] - mean[i]) ** 2, 0) / n) || 1);
@@ -258,14 +259,16 @@ function train(d) {
         }
         const evaluation = folds.map(test => {
             const m = fit(rows.filter(r => !test.includes(r)));
-            return [auc(test, r => r.score), auc(test, r => probability(m, r.features, r.score))];
+            return [auc(test, r => r.score), auc(test, r => probability(m, r.features, r.score)), auc(test, r => Number(r.features.is_senior))];
         });
         const average = i => {
             const valid = evaluation.map(pair => pair[i]).filter(x => x != null);
-            return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+            return valid.length === 5 ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
         };
-        const m = fit(rows), { keys, weights } = m;
-        models[p.id] = { ...m, evaluation, n: rows.length, baseline: average(0), auc: average(1),
+        const history = fit(rows,false);
+        const historicalTop = history.keys[history.weights.indexOf(Math.max(...history.weights))];
+        const m = fit([...rows,...feedback]), { keys, weights } = m;
+        models[p.id] = { ...m, historicalTop, seniority:average(2), n: rows.length, feedbackCount:feedback.length, baseline: average(0), auc: average(1),
             top: keys.map((k, i) => ({ name: labels[k] || k, w: weights[i] })).sort((a, b) => Math.abs(b.w) - Math.abs(a.w)).slice(0, 5) };
     }
     return models;
@@ -377,6 +380,7 @@ function mount(root             , d     , api     , signal             , Papa   
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
     }
     const preset = name => { E.active_preset = name; d.weights = redistribute(P, E.presets[name]); };
+    if (Object.values(d.models).some((m    )=>m.evaluation)) d.models=train(d);
     if (!d.weights)
         preset(E.active_preset || Object.keys(E.presets)[0]);
     if (P.some(p => !(p.id in d.weights) || d.screened && d.rows.some(a => a.scores && !a.scores[p.id]))) {
@@ -403,16 +407,17 @@ function mount(root             , d     , api     , signal             , Papa   
     const tabs = { review: "To review", accept: "Accepted", waitlist: "Waitlist", decline: "Declined", ineligible: "Ineligible" };
     function model() {
         const fmt = x => x == null ? "–" : x.toFixed(3);
-        return `<div class="row spread"><h1>Model performance</h1>${btn("train", Object.keys(d.models).length ? "Retrain" : "Train", "primary")}</div>
+        const finding=P.some(p=>p.outcome_label==="became_customer"&&d.models[p.id]?.historicalTop==="mentions_pain")
+        return `<div class="row spread"><h1>Learning loop</h1>${btn("train", Object.keys(d.models).length ? "Retrain" : "Train", "primary")}</div>
+ ${finding?"<h2>Learned from past events alone, without being told: describing a concrete pain is the top signal for becoming a customer.</h2><p>We defined the features in advance. A separate fit without screening scores or reviewer feedback learned their relative importance.</p>":""}
  <p>${d.past.length} past attendees · ${d.feedback.length} feedback rows</p>
- <p>AUC compares how well each method ranks positive outcomes. Each split holds out about 20%. Split 2 illustrates the demo. The mean covers all five splits.</p>
+ <p>Mean AUC across five folds of past events. Higher is better. Retraining adds host feedback to live scores while keeping this comparison fixed.</p>
  <div class="models">${P.map(p => {
             const m = d.models[p.id];
-            return `<section><h2 style="color:${p.color}">${esc(p.name)}</h2>${m ? `<small>${m.n} labelled examples · ${esc(p.outcome_label.replaceAll("_", " "))}</small>
- <table><thead><tr><th>AUC</th><th>Heuristic</th><th>Trained</th></tr></thead><tbody>
- <tr><td>Demo split 2</td><td>${fmt(m.evaluation[1][0])}</td><td>${fmt(m.evaluation[1][1])}</td></tr>
- <tr><td>Mean</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
- <details><summary>All splits</summary>${m.evaluation.map((pair, i) => `<p>${i + 1} · ${pair.map(fmt).join(" → ")}</p>`).join("")}</details>
+            return `<section><h2 style="color:${p.color}">${esc(p.name)}</h2>${m ? `<small>${m.n} historical examples · ${esc(p.outcome_label.replaceAll("_", " "))}</small>
+ <table><thead><tr><th>Seniority only</th><th>Heuristic</th><th>Learned</th></tr></thead><tbody>
+ <tr><td>${fmt(m.seniority)}</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
+ <h3>Live signals · ${m.feedbackCount} feedback labels</h3>
  ${m.top.map(x => `<article>${esc(x.name)} → ${x.w > 0 ? "more" : "less"} likely (${x.w.toFixed(2)})</article>`).join("")}` : !p.outcome_label || d.past.filter(a => p.outcome_label in a.outcomes).length < 30 ? "No training data yet" : "Ready to train"}</section>`;
         }).join("")}</div>`;
     }

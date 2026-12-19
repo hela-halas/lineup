@@ -46,6 +46,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         saving = saving.then(() => api({ state })).catch(() => alert("Save failed. Keep this page open and retry."));
     }
     const preset = name => { E.active_preset = name; d.weights = redistribute(P, E.presets[name]); };
+    if (Object.values(d.models).some((m:any)=>m.evaluation)) d.models=train(d);
     if (!d.weights)
         preset(E.active_preset || Object.keys(E.presets)[0]);
     if (P.some(p => !(p.id in d.weights) || d.screened && d.rows.some(a => a.scores && !a.scores[p.id]))) {
@@ -72,16 +73,17 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     const tabs = { review: "To review", accept: "Accepted", waitlist: "Waitlist", decline: "Declined", ineligible: "Ineligible" };
     function model() {
         const fmt = x => x == null ? "–" : x.toFixed(3);
-        return `<div class="row spread"><h1>Model performance</h1>${btn("train", Object.keys(d.models).length ? "Retrain" : "Train", "primary")}</div>
+        const finding=P.some(p=>p.outcome_label==="became_customer"&&d.models[p.id]?.historicalTop==="mentions_pain")
+        return `<div class="row spread"><h1>Learning loop</h1>${btn("train", Object.keys(d.models).length ? "Retrain" : "Train", "primary")}</div>
+ ${finding?"<h2>Learned from past events alone, without being told: describing a concrete pain is the top signal for becoming a customer.</h2><p>We defined the features in advance. A separate fit without screening scores or reviewer feedback learned their relative importance.</p>":""}
  <p>${d.past.length} past attendees · ${d.feedback.length} feedback rows</p>
- <p>AUC compares how well each method ranks positive outcomes. Each split holds out about 20%. Split 2 illustrates the demo. The mean covers all five splits.</p>
+ <p>Mean AUC across five folds of past events. Higher is better. Retraining adds host feedback to live scores while keeping this comparison fixed.</p>
  <div class="models">${P.map(p => {
             const m = d.models[p.id];
-            return `<section><h2 style="color:${p.color}">${esc(p.name)}</h2>${m ? `<small>${m.n} labelled examples · ${esc(p.outcome_label.replaceAll("_", " "))}</small>
- <table><thead><tr><th>AUC</th><th>Heuristic</th><th>Trained</th></tr></thead><tbody>
- <tr><td>Demo split 2</td><td>${fmt(m.evaluation[1][0])}</td><td>${fmt(m.evaluation[1][1])}</td></tr>
- <tr><td>Mean</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
- <details><summary>All splits</summary>${m.evaluation.map((pair, i) => `<p>${i + 1} · ${pair.map(fmt).join(" → ")}</p>`).join("")}</details>
+            return `<section><h2 style="color:${p.color}">${esc(p.name)}</h2>${m ? `<small>${m.n} historical examples · ${esc(p.outcome_label.replaceAll("_", " "))}</small>
+ <table><thead><tr><th>Seniority only</th><th>Heuristic</th><th>Learned</th></tr></thead><tbody>
+ <tr><td>${fmt(m.seniority)}</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
+ <h3>Live signals · ${m.feedbackCount} feedback labels</h3>
  ${m.top.map(x => `<article>${esc(x.name)} → ${x.w > 0 ? "more" : "less"} likely (${x.w.toFixed(2)})</article>`).join("")}` : !p.outcome_label || d.past.filter(a => p.outcome_label in a.outcomes).length < 30 ? "No training data yet" : "Ready to train"}</section>`;
         }).join("")}</div>`;
     }

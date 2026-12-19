@@ -26,7 +26,7 @@ Open [localhost](http://localhost:3000). Run `npm run build` then `npm start` fo
 
 1. Choose Hiring event on Setup and click Screen applicants. Open a row to see its reasons and evidence.
 2. Switch to Pipeline dinner. Inspect a blocked VP Sales in Ineligible. Override returns a registration to review.
-3. Open Model and train. Compare the demonstration split with the mean across all five splits.
+3. Open Model and train. Compare five-fold mean AUC for title seniority alone, the heuristic and the learned model.
 4. Return to Review. Press J to select the first row, then A three times. Add a note and click Decline on another suggested accept. J and K navigate, W waitlists, D declines and Escape closes. Retrain to incorporate feedback.
 5. Sync decisions to mock Luma. Cancel the optional ineligible prompt to exclude those people. Review the names and statuses before confirming.
 6. Open Follow-ups, expand an assigned guest and inspect the brief and draft. Simulate send updates an illustrative outcome. These counts are fictional scenarios, not measured conversions.
@@ -39,7 +39,9 @@ Edit data/pillars.json or use Add pillar. The form creates a simple one-feature 
 
 The local logistic regressions use standardised features plus the pillar score, gradient descent and L2 regularisation. Past attendees use heuristic scores. Accept and decline feedback adds positive and negative examples for the leading pillar. Waitlist feedback is logged without a binary label. Training skips missing outcome labels and fewer than 30 labelled examples. Repeated decisions remain separate feedback rows.
 
-Evaluation uses seed 42 and five stratified 80/20 folds. Each fold uses only the training partition for standardisation. The deployed coefficients are fit on all available rows. Default trust blends the two scores equally. On the supplied 180 rows, mentioning a concrete pain has the largest Customer coefficient. Split 2 was selected after comparing results to illustrate the requested demo. Its AUC improves from 0.829 to 0.903. Across all five folds the heuristic averages 0.879 and the learned model 0.856. The demo split does not establish an overall improvement.
+Lineup uses **calibrated rules + learning loop**. On the 180 historical examples, five-fold mean Customer AUC was **0.814** for title seniority alone, **0.879** for the heuristic and **0.856** for logistic regression. The learned model beat title seniority but trailed the heuristic. These results measure outcome ranking, not attendance.
+
+All methods use the same stratified folds (seed 42). Scaling is fit on each training portion. A separate historical fit without the screening score found that mentioning a concrete pain had the highest positive Customer coefficient. The features were defined in advance. Host feedback updates the live fit only, so historical comparisons remain stable. Default trust blends the two scores equally.
 
 ## Data and checks
 

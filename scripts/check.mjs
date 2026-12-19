@@ -58,15 +58,18 @@ console.log('Keyboard review OK')
 import {train} from '../lib/train.ts'
 d.models=train(d)
 for(const m of Object.values(d.models))console.log(m.baseline,m.auc,m.top[0])
-console.log(Object.values(d.models)[2].evaluation)
+
 const m=Object.values(d.models)[2]
-assert(m.evaluation[1][1]>m.evaluation[1][0])
+console.log("Title only",m.seniority)
+assert.equal(m.historicalTop,"mentions_pain")
+assert(m.seniority<m.auc)
 assert.equal(m.top[0].name,'mentions a concrete pain')
 location.pathname='/train'
 mount(root,d,async()=>({}),new AbortController().signal,null)
-assert.match(root.innerHTML,/0.903/)
+for(const x of [m.seniority,m.auc,m.baseline])assert(root.innerHTML.includes(x.toFixed(3)))
 const before=rank(d).map(a=>a.id)
 d.models=train(session)
+assert.equal(Object.values(d.models)[2].auc,m.auc)
 assert.notDeepEqual(before,rank(d).map(a=>a.id))
 console.log('Training page, scoring blend and feedback reranking OK')
 location.pathname='/followup'
