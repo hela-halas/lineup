@@ -2,6 +2,8 @@
 
 Read this whole file before writing any code. Then build in the order of **Section 9**, stopping at each checkpoint.
 
+Then read `HACKATHON.md` for event context (deadline, tools, judging criteria) and apply its Section 7 build changes. It never overrides Section 1 below.
+
 ## 0. TL;DR
 
 - **What:** a web app that screens event applicants. A brand says *why* it is hosting the event, using four pillars: **Talent** (hire them), **Builder / IP** (use what they make), **Customer** (they buy or use the product) and **Amplifier** (they spread the word). The app scores every applicant against those goals, explains each score, and **suggests** accept / waitlist / decline. A **human makes every decision.** Accepted guests are routed to a team member with a brief and a follow-up draft.
@@ -27,6 +29,7 @@ Read this whole file before writing any code. Then build in the order of **Secti
 | `data/pillars.json` | Pillar definitions (the 4 starter pillars). |
 | `data/event.json` | Event config: brand description, capacity, eligibility rules, weight presets. |
 | `data/team.json` | 5 brand team members and which pillars they own. |
+| `HACKATHON.md` | Event logistics, available tools, judging criteria and extra build changes (its Section 7). |
 | `scripts/gen_mock_luma.py` | Python script that generated the CSVs. Only needed if pillars are added. Run: `python3 scripts/gen_mock_luma.py data` |
 
 Files the app creates at runtime: `data/applicants.json`, `data/decisions.json`, `data/feedback.json`, `data/sync-log.json`, `data/models.json`, `data/cache/*.json`.
