@@ -1,3 +1,4 @@
+import {importSatisfaction} from "./outcomes.ts"
 import {prepareForm} from "./forms.ts"
 import {questionField,applicants,questionColumns} from "./applicants.ts"
 import {initialiseLibrary} from "./pillar.ts"
@@ -67,6 +68,7 @@ export function importExport(d,raw){
     const added=applicants(fresh)
     d.csvQuestions=questionColumns(columns).map(label=>({id:label,label}))
     d.rows.push(...added)
+    importSatisfaction(d,raw)
     d.screened=false
     applyMeta(d,d.meta)
     return {added:added.length,skipped:raw.length-added.length}

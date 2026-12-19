@@ -94,3 +94,19 @@ export function train(d) {
     }
     return models;
 }
+
+// Event-local sandbox. The original cross-validation and its fitted coefficients stay immutable.
+export function learnCompleted(d,records){
+    const unique=new Map(records.map(r=>[JSON.stringify([r.eventId,r.guestId]),r]))
+    const next={}
+    for(const p of d.pillars){
+        if(!p.outcome_label||!d.models[p.id])continue
+        const extra=[...unique.values()].filter((r:any)=>r.checked&&r.date&&r.eventId===d.meta.id&&r.objective===p.id&&[0,1].includes(r.label))
+            .map((r:any)=>({features:r.features,y:r.label}))
+        if(!extra.length)continue
+        const history=d.past.filter(a=>p.outcome_label in a.outcomes).map(a=>({features:a.features,y:+a.outcomes[p.outcome_label]}))
+        const model=fit([...history,...extra])
+        next[p.id]={...model,added:extra.length,signal:coefficients(model).find(x=>x.w>0)?.name}
+    }
+    d.experimental=next
+}

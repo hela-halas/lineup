@@ -1,6 +1,8 @@
 [
   {
     "id": "talent",
+    "milestones": ["Interview held", "Offer made", "Hired"],
+    "success": "Hired",
     "name": "Talent",
     "description": "The brand gets their labour: people the brand would want to employ.",
     "scorer_question": "Would this brand want to hire this person?",
@@ -24,6 +26,8 @@
   },
   {
     "id": "builder",
+    "milestones": ["Project demonstrated", "Pilot started", "Project adopted"],
+    "success": "Project adopted",
     "name": "Builder / IP",
     "description": "The brand gets their output and ideas: people (or startups) who can solve the brand's problem or make something the brand can use.",
     "scorer_question": "Could this person produce something valuable for this brand (a solution to its problem, a prototype, a pilot-ready product) during or after the event?",
@@ -47,6 +51,8 @@
   },
   {
     "id": "customer",
+    "milestones": ["Qualified opportunity", "Became customer"],
+    "success": "Became customer",
     "name": "Customer",
     "description": "The brand gets their money or usage: people who could buy, use, renew or expand, including existing users and developers adopting the product. Their product feedback counts here.",
     "scorer_question": "Could this person or their company buy, use, renew or expand use of this brand's product, can they influence that decision, and would their feedback shape the product?",
@@ -71,6 +77,8 @@
   },
   {
     "id": "amplifier",
+    "milestones": ["Content published", "Qualified referral generated"],
+    "success": "Qualified referral generated",
     "name": "Amplifier",
     "description": "The brand gets their audience: people who will spread the word through a community, newsletter, podcast or following.",
     "scorer_question": "Will this person meaningfully amplify the brand to an audience (community, content, following)?",

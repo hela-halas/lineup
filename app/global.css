@@ -764,3 +764,8 @@ button.seat-dot:hover{transform:scale(1.25)}
 .learn-steps .model-card,.page-train details.model-card{padding:20px}
 .learn-steps h3,.page-train summary{font-size:16px;font-weight:650}
 .page-train .model-card p,.model-intro p{font-size:14px;line-height:1.55;color:var(--muted);margin:10px 0}
+
+.result-form{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.result-form input:not([type=checkbox]),.result-form select,.result-form textarea{width:100%;min-width:0;display:block}
+.result-form input[type=checkbox]{min-height:0;width:auto}
+.outcome-summary p,.result-form small{font-size:13px;color:var(--muted);line-height:1.6;margin-block:10px}

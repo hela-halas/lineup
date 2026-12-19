@@ -80,7 +80,7 @@ export function rank(d: any) {
         for (const { id } of pillars) {
             const s = a.scores[id];
             if(s.unknown){s.final=null;s.prob=null;continue}
-            const m = d.models?.[id], t = d.trust ?? .5;
+            const m = d.experimental?.[id]??d.models?.[id], t = d.trust ?? .5;
             s.prob = m ? probability(m, a.features) : null;
             s.final = m ? (1 - t) * s.score + t * 10 * s.prob : s.score;
             const n = s.final * weights[id] / (active||100);

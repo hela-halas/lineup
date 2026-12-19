@@ -5,7 +5,9 @@ import {applyMeta,importExport} from "../lib/events.ts"
 import {attendance,showRate,roomSize,approvedGuest,anonymousApprovals,seatTargets,setSeats} from "../lib/attendance.ts";
 import { addPillar, initialiseLibrary } from "../lib/pillar.ts";
 import { outreach,assign } from "../lib/followup.ts";
-import { train, trainTaste } from "../lib/train.ts";
+import {resultForm,outcomesPanel} from "./outcomes.ts"
+import {importSatisfaction,completedExamples,recordOutcome} from "../lib/outcomes.ts"
+import { train, trainTaste, learnCompleted } from "../lib/train.ts";
 import { status, decide } from "../lib/decisions.ts";
 
 let lineupStarSequence = 0;
@@ -70,10 +72,10 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         const guests = d.rows.filter(a => approvedGuest(a)&&a.owner);
         const counts = ["Expected hires", "Meetings held", "Projects started", "Content agreed"];
         return `<div class="page-heading"><div><span class="eyebrow">After the event</span><h1>Follow-ups</h1><p>Every accepted guest has one team contact. Briefs and drafts are ready for review.</p></div><span class="simulation-label">${uiIcon("info")} Simulation only</span></div>
-        <section class="outcome-summary"><div class="section-heading"><h2>Simulated outcomes</h2><small>Fictional scenarios, not measured conversions</small></div><div class="grid outcome-grid">${counts.map(k => `<label class="outcome-stat">${k}<strong>${guests.filter(a => a.outcome === k).length}</strong><small>Simulated</small></label>`).join("")}</div><div class="pillar-breakdown">${P.map(p => `<span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}<b>${guests.filter(a => a.acceptedTag === p.id).length}</b></span>`).join("")}</div></section>
+        ${d.meta?outcomesPanel(d,esc):""}<section class="outcome-summary"><div class="section-heading"><h2>Simulated outcomes</h2><small>Fictional scenarios, not measured conversions</small></div><div class="grid outcome-grid">${counts.map(k => `<label class="outcome-stat">${k}<strong>${guests.filter(a => a.outcome === k).length}</strong><small>Simulated</small></label>`).join("")}</div><div class="pillar-breakdown">${P.map(p => `<span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}<b>${guests.filter(a => a.acceptedTag === p.id).length}</b></span>`).join("")}</div></section>
         <div class="board">${d.team.map(t => `<section class="owner-column"><div class="owner-header">${personAvatar(t.name, "owner-avatar")}<div><h2>${esc(t.name)}</h2><small>${esc(t.role)}</small></div><span class="count-badge">${guests.filter(a => a.owner.id === t.id).length}</span></div><div class="owner-guests">${guests.filter(a => a.owner.id === t.id).map(a => {
             const p = d.library.find(p => p.id === a.acceptedTag) || P[0], draft = outreach(a, p);
-            return `<details class="guest-card"><summary><div class="guest-identity">${personAvatar(a.name || a.email)}<div><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small></div>${uiIcon("chevron-down")}</div><div class="guest-meta"><span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}</span><span class="draft-status">${esc(a.outcome || "Draft")}</span></div></summary><div class="guest-brief"><h3>Pre-event brief</h3><p>${esc(draft.brief)}</p><h3>Follow-up draft</h3><p class="draft-copy" style="white-space:pre-line">${esc(draft.draft)}</p><div class="draft-footer"><small>Simulation only · no email sent</small>${a.outcome ? '<span class="simulation-complete">'+uiIcon("check")+'Simulated ✓</span>' : btn("send:" + a.id, uiIcon("followup") + "Simulate send", "primary")}</div></div></details>`;
+            return `<details class="guest-card"><summary><div class="guest-identity">${personAvatar(a.name || a.email)}<div><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small></div>${uiIcon("chevron-down")}</div><div class="guest-meta"><span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}</span><span class="draft-status">${esc(a.outcome || "Draft")}</span></div></summary><div class="guest-brief"><h3>Pre-event brief</h3><p>${esc(draft.brief)}</p><h3>Follow-up draft</h3><p class="draft-copy" style="white-space:pre-line">${esc(draft.draft)}</p><div class="draft-footer"><small>Simulation only · no email sent</small>${a.outcome ? '<span class="simulation-complete">'+uiIcon("check")+'Simulated ✓</span>' : btn("send:" + a.id, uiIcon("followup") + "Simulate send", "primary")}</div>${d.meta?resultForm(d,a,p,esc):""}</div></details>`;
         }).join("") || `<div class="empty-state owner-empty">${uiIcon("users")}<small>No assignments yet</small></div>`}</div></section>`).join("")}</div>`;
     }
     initialiseLibrary(d)
@@ -335,6 +337,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             ["We learn from previous events","We compare applications with what happened after the event. These patterns cannot predict any individual’s future."],
             ["We learn your preferences","Your accept and decline clicks help us understand who you want to meet."]
         ].map(([h,b],i)=>`<article class="model-card"><span class="eyebrow">0${i+1}</span><h3>${h}</h3><p>${b}</p></article>`).join("")}</div>
+        ${P.filter(p=>d.experimental?.[p.id]).map(p=>`<p class="methodology-note">Synthetic experiment active · ${esc(p.name)} · ${d.experimental[p.id].added} added examples · strongest positive association ${esc(d.experimental[p.id].signal)}. Review uses this separate fit. The benchmark below is unchanged.</p>`).join("")}
         <section class="model-intro"><h2>Historical outcomes</h2><p>Train on ${d.past.length} fictional past attendees. Review’s trust slider blends these patterns with the screening scores. Retraining refreshes the ranking and keeps your decisions.</p>
         ${finding?'<div class="learning-finding">'+uiIcon("model")+'<h2>Describing a specific business problem was the strongest positive signal for becoming a customer in these previous events.</h2></div>':""}</section>
         <div class="models history">${P.map(card).join("")}</div>
@@ -479,6 +482,21 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                     d.acceptedQuestions=[...accepted]
                     d.copyMessage=""
                 }
+            }
+            if(act==="record"){
+                const form=el.closest("form")
+                const a=d.rows.find(x=>x.id===id)
+                recordOutcome(d,a,Object.fromEntries(new FormData(form)))
+                d.resultMessage="Outcome saved for "+a.name+"."
+            }
+            if(act==="learnCompleted"||act==="resetExperiment"){
+                const rows=act==="learnCompleted"?completedExamples(d):[]
+                if(rows.length&&!confirm("Use these "+rows.length+" reviewed fictional records in a separate fit for this event?"))return
+                const order=()=>d.screened?rank(d).filter(a=>!a.decision&&a.rank).map(a=>a.id):[]
+                const before=order()
+                learnCompleted(d,rows)
+                const moved=order().filter((id,i)=>id!==before[i]).length
+                d.resultMessage=(rows.length?"Synthetic retraining added "+rows.length+" examples. ":"Original model restored. ")+moved+" pending rankings changed. Benchmark unchanged. No new evaluation was run."
             }
             if(act==="group")inspect=inspect===id?"":id
             if(act==="guest"){selected=id;assignmentChoice=""}
@@ -677,6 +695,13 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 const result = Papa.parse(await input.files[0].text(), { header: true, skipEmptyLines: true });
                 if (result.errors.length || !result.data.length)
                     throw Error("Check the CSV headers and quoting.");
+                if(input.id==="survey"){
+                    const n=importSatisfaction(d,result.data)
+                    d.resultMessage=n+" matched survey responses."
+                    persist()
+                    render()
+                    return
+                }
                 const knownMappings=new Set(Object.keys(d.mapping||{}))
                 const report=importExport(d,result.data)
                 const unknown=formQuestions(d.meta).filter(q=>!knownMappings.has(q.label))

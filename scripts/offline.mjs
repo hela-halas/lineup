@@ -21,7 +21,7 @@ function parse(text){
  if(quoted||records.some(r=>r.length!==headers.length))errors.push('Invalid CSV')
  return {errors,data:records.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]])))}
 }
-const js=['lib/forms','components/formSetup','lib/live','lib/events','components/calendar','lib/room','lib/attendance','lib/features','lib/fieldMap','lib/applicants','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
+const js=['lib/outcomes','components/outcomes','lib/forms','components/formSetup','lib/live','lib/events','components/calendar','lib/room','lib/attendance','lib/features','lib/fieldMap','lib/applicants','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
 const raw={decisions:[],feedback:[],models:{}}
 for(const name of ['pillars','team','event'])raw[name]=JSON.parse(read('data/'+name+'.json'))
 for(const [key,name] of [['rows','applicants'],['past','past_events']])raw[key]=parse(read('data/mock_luma_'+name+'.csv')).data

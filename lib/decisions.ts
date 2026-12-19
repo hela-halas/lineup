@@ -6,7 +6,7 @@ export function decide(d: any, a: any, decision: string, note = "",objective="")
     if (a.imported || a.archived || a.failure || !["accept", "waitlist", "decline"].includes(decision))
         return;
     if (decision === "accept" && a.decision !== "accept")
-        assign(d, a,objective);
+        {assign(d, a,objective);a.applicationFeatures??=structuredClone(a.features)}
     if (decision !== "accept") {
         delete a.owner;
         delete a.acceptedTag;

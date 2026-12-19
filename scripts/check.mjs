@@ -518,3 +518,32 @@ assert.equal(evidence({'Link to your portfolio or a description of relevant work
 assert(analysis.suggestions.every(q=>q.reason))
 assert(new Set(analysis.suggestions.map(q=>q.field)).size===analysis.suggestions.length)
 console.log("Missing, unknown, explicit no, bare links and administrative questions distinguished")
+import {recordOutcome,importSatisfaction,completedExamples} from '../lib/outcomes.ts'
+import {learnCompleted} from '../lib/train.ts'
+seating.library=seating.pillars
+seating.models=train(seating)
+const benchmark=structuredClone(seating.models)
+const assessed=acceptedExternal
+const sample={guest_id:assessed.id,rating:'5',feedback:'Good'}
+assert.equal(importSatisfaction(seating,[sample,{...sample,guest_id:''},{...sample,anonymous:'true'},{...sample,event_id:'other'}]),1)
+assert.equal(completedExamples(seating).length,0)
+const resultInput={date:"2026-12-19",notes:"Fictional example",checked:true}
+for(const stage of ["Not contacted","No response","Poor fit","Outcome pending","Meeting held"]){
+ recordOutcome(seating,assessed,{...resultInput,stage})
+ assert.equal(completedExamples(seating).length,0)
+}
+recordOutcome(seating,assessed,{...resultInput,stage:"Successful outcome",checked:false})
+assert.equal(completedExamples(seating).length,0)
+recordOutcome(seating,assessed,{...resultInput,stage:"Successful outcome"})
+const ready=completedExamples(seating)
+assert.equal(ready.length,1)
+learnCompleted(seating,[...ready,...ready])
+assert.equal(seating.experimental[third.id].added,1)
+assert.deepEqual(seating.models,benchmark)
+assert.equal(seating.past.length,180)
+assert.deepEqual(seating.experimental[third.id].keys,benchmark[third.id].keys)
+await writeState('results-test',seating)
+assert.deepEqual((await readState('results-test')).records,seating.records)
+recordOutcome(seating,assessed,{...resultInput,stage:"Closed without success"})
+assert.equal(completedExamples(seating)[0].label,0)
+console.log("Outcome persistence, survey isolation, explicit labels, deduplication and unchanged benchmark OK")
