@@ -128,6 +128,8 @@ function mergeArrivals(d,rows){
     return extra
 }
 
+
+
 const homeId="warsaw"
 function mockCalendar(d){
     const groups=new Map              ()
@@ -140,7 +142,7 @@ function mockCalendar(d){
     return events.map(({id,name,date,rows})=>({
         id,name,cover_url:"/covers/"+id+".svg",start_at:date+"T17:00:00Z",timezone:"Europe/Warsaw",
         location:"Warsaw, Poland",max_capacity:id===homeId?d.event.capacity:rows.length,
-        require_approval:true,waitlist_status:"enabled",registration_questions:[],
+        require_approval:true,waitlist_status:"enabled",registration_questions:Object.keys(rows[0]?.answers||{}).filter(q=>id!=="dinner"||["company","title","city"].includes(questionField(q))).map(label=>({id:label,label})),
         guest_counts:{approved:rows.filter(a=>a.platform_status==="approved").length,
             pending_approval:rows.filter(a=>a.platform_status==="pending_approval").length,
             waitlist:rows.filter(a=>a.platform_status==="waitlist").length}
@@ -149,7 +151,21 @@ function mockCalendar(d){
 function mockEvent(base,meta){
     const current=meta.id===homeId
     const rows=current?base.rows:base.past.filter(a=>a.event_label===meta.name)
-    return {...base,meta,rows:structuredClone(rows),event:{...structuredClone(base.event),event_name:meta.name,capacity:meta.max_capacity},
+    const guests=structuredClone(rows)
+    if(meta.id==="dinner"){
+        const asked=new Set(meta.registration_questions.map(q=>q.label))
+        for(const a of guests){
+            for(const label of Object.keys(a.answers||{})){
+                if(!asked.has(label)){
+                    const field=questionField(label)
+                    if(field)a[field]=""
+                    delete a.answers[label]
+                }
+            }
+            a.features=features(a)
+        }
+    }
+    return {...base,meta,rows:guests,event:{...structuredClone(base.event),event_name:meta.name,capacity:meta.max_capacity},
         decisions:[],feedback:[],models:{},screened:false}
 }
 
@@ -190,8 +206,8 @@ function calendar(root,events,api,signal,Papa,covers={}){
             const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(new Date(e.start_at))
             return `<button class="eventcard" data-action="open:${esc(e.id)}"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}">
             <div><small>${esc(date)} · ${esc(e.timezone)}</small><h2>${esc(e.name)}</h2>
-            ${esc(e.location)} · Capacity ${e.max_capacity??e.localCapacity??"unset"}
-            <div class="stats">${[["Approved",counts.approved],["Pending",counts.pending_approval],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
+            ${esc(e.location)} · Capacity ${e.localCapacity??e.max_capacity??"unset"} · ${e.registration_questions.length} questions
+            <div class="stats">${[["Pending",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
             <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
         }).join("")||"No managed events found."}</div></main>`
         root.onclick=e=>{
@@ -415,8 +431,14 @@ function mapGuest(guest,questions=[]){
     }
     return row
 }
+function questionColumns(headers         ){
+    const last=headers.lastIndexOf("ticket_name")
+    const fields=last>=0?headers.slice(last+1):headers.filter(h=>!Object.values(standardFields).includes(h)&&!["first_name","last_name","phone_number","checked_in_at","ticket_type_id"].includes(h))
+    return fields.filter(h=>h&&!h.startsWith("outcome_")&&!["vip","notable","must_invite","sector"].includes(h))
+}
                                      
 function applicants(rows          ) {
+    const questions=questionColumns(Object.keys(rows[0]||{}))
     const newest = new Map(), ids = new Set();
     return rows.map(row => {
         const a    =Object.fromEntries(Object.entries(standardFields).map(([k,col])=>[k,String(row[col]||"").trim()]))
@@ -426,6 +448,7 @@ function applicants(rows          ) {
             const key=questionField(col)
             if(key&&v)a[key]=String(v).trim()
         }
+        a.answers=Object.fromEntries(questions.map(q=>[q,String(row[q]??"")]))
         if (!a.id || ids.has(a.id))
             throw Error("Check that every guest_id is present and unique.");
         ids.add(a.id);

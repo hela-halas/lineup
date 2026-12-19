@@ -361,3 +361,8 @@ try{
  envNames.forEach((name,i)=>{if(previousEnv[i]===undefined)delete process.env[name];else process.env[name]=previousEnv[i]})
  process.chdir(cwd);fs.rmSync(eventRoot,{recursive:true})
 }
+assert.deepEqual(calendarEvents.map(e=>e.registration_questions.length),[11,3,11,11])
+const shortDemo=mockEvent(source,calendarEvents[1])
+assert(shortDemo.rows.every(a=>Object.keys(a.answers).length===3&&!a.why_attend&&!a.built))
+assert(source.past.some(a=>a.event_label===shortDemo.meta.name&&a.why_attend))
+console.log('Short mock form and untouched history OK')

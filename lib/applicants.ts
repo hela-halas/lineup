@@ -37,8 +37,14 @@ export function mapGuest(guest,questions=[]){
     }
     return row
 }
+export function questionColumns(headers:string[]){
+    const last=headers.lastIndexOf("ticket_name")
+    const fields=last>=0?headers.slice(last+1):headers.filter(h=>!Object.values(standardFields).includes(h)&&!["first_name","last_name","phone_number","checked_in_at","ticket_type_id"].includes(h))
+    return fields.filter(h=>h&&!h.startsWith("outcome_")&&!["vip","notable","must_invite","sector"].includes(h))
+}
 export type RawRow = Record<string, string>;
 export function applicants(rows: RawRow[]) {
+    const questions=questionColumns(Object.keys(rows[0]||{}))
     const newest = new Map(), ids = new Set();
     return rows.map(row => {
         const a:any=Object.fromEntries(Object.entries(standardFields).map(([k,col])=>[k,String(row[col]||"").trim()]))
@@ -48,6 +54,7 @@ export function applicants(rows: RawRow[]) {
             const key=questionField(col)
             if(key&&v)a[key]=String(v).trim()
         }
+        a.answers=Object.fromEntries(questions.map(q=>[q,String(row[q]??"")]))
         if (!a.id || ids.has(a.id))
             throw Error("Check that every guest_id is present and unique.");
         ids.add(a.id);

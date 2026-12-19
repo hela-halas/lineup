@@ -23,8 +23,8 @@ export function calendar(root,events,api,signal,Papa,covers={}){
             const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(new Date(e.start_at))
             return `<button class="eventcard" data-action="open:${esc(e.id)}"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}">
             <div><small>${esc(date)} · ${esc(e.timezone)}</small><h2>${esc(e.name)}</h2>
-            ${esc(e.location)} · Capacity ${e.max_capacity??e.localCapacity??"unset"}
-            <div class="stats">${[["Approved",counts.approved],["Pending",counts.pending_approval],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
+            ${esc(e.location)} · Capacity ${e.localCapacity??e.max_capacity??"unset"} · ${e.registration_questions.length} questions
+            <div class="stats">${[["Pending",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
             <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
         }).join("")||"No managed events found."}</div></main>`
         root.onclick=e=>{
