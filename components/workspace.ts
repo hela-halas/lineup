@@ -352,7 +352,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         ${d.taste&&a.rank&&!a.decision?`<small class="taste-adjustment">Your taste · ${a.preference>0?"+":""}${a.preference.toFixed(2)} ranking adjustment</small>`:""}
         <p class="verdict-detail">Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p><ol class="recommendation-reasons">${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p class="applicant-summary">${esc(a.summary)}</p><small class="total-reason">${esc(a.reason)}</small></section>
         ${assignment(a)}<div class="panel-review-actions">${a.imported ? '<p class="imported-status">Luma · '+esc(a.platform_status)+'</p>' : !d.screened ? '<p class="manual-review-note">Screen applicants to start review.</p>' : a.failure ? btn("override", uiIcon("shield")+"Override and review", "override-action") : a.archived ? "" : `<label class="decision-note">Decision note<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea></label><div class="row decision-actions">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, `<span>${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"}</span><kbd>${{accept:"A",waitlist:"W",decline:"D"}[k]}</kbd>`, "decision-action "+k+(k === "accept" ? " primary" : ""), `title="${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"} · ${{accept:"A",waitlist:"W",decline:"D"}[k]}"`)).join("")}</div><small class="human-decision-note">You make the admission decisions. Suggestions are advisory.</small>`}</div>
-        <div class="panel-evidence"><div class="section-heading"><h3>Evidence by pillar</h3><small>Self-reported</small></div>${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article class="evidence-card unknown" style="--pillar-color:${p.color}"><b>${esc(p.name)} · Unknown</b><small>${esc(s.reason)}</small></article>`:`<article class="evidence-card" style="--pillar-color:${p.color}"><div class="evidence-heading"><b><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</b><strong>${(a.fit?.[p.id]??0).toFixed(2)} fit</strong></div>
+        <div class="panel-evidence"><div class="section-heading"><h3>Evidence by pillar</h3><small>Self-reported</small></div>${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article class="evidence-card unknown" style="--pillar-color:${p.color}"><b>${esc(p.name)} · ${s.reason.includes("unanswered")?"Missing answer":"Unknown"}</b><small>${esc(s.reason)}</small></article>`:`<article class="evidence-card" style="--pillar-color:${p.color}"><div class="evidence-heading"><b><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</b><strong>${(a.fit?.[p.id]??0).toFixed(2)} fit</strong></div>
         <div class="evidence-signals">${evidence.positive.map(v=>'<div class="signal positive good"><span aria-hidden="true">＋</span><span>'+esc(v)+'</span></div>').join("")}
         ${evidence.negative.map(v=>'<div class="signal negative bad"><span aria-hidden="true">−</span><span>'+esc(v)+'</span></div>').join("")}</div>
         <small class="evidence-disclaimer">Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q class="evidence-quote">${esc(s.evidence)}</q><small class="evidence-source">${esc(a.source)} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Historical probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}</div>
@@ -437,6 +437,16 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         if(el.dataset.action==="events")return home?.()
         const [act, ...args] = (el.dataset.action || "").split(":"), id = args.join(":");
         try {
+            if(act==="restoreQuestions")d.dismissedQuestions=[]
+            if(act==="dismiss"){
+                d.dismissedQuestions=[...d.dismissedQuestions||[],id]
+                d.acceptedQuestions=(d.acceptedQuestions||[]).filter(x=>x!==id)
+            }
+            if(act==="edit"){
+                const q=formAnalysis(d).suggestions.find(x=>x.field===id)
+                const text=prompt("Edit question for this event",q.wording)?.trim()
+                if(text)d.questionEdits={...d.questionEdits,[id]:text}
+            }
             if(act==="copy"||act==="keep"){
                 const item=formAnalysis(d).suggestions.find(x=>x.field===id)
                 if(!item)return

@@ -1,4 +1,5 @@
 import {autoMap,formFields} from "./forms.ts"
+import {logistical} from "./applicants.ts"
 import {fieldMap} from "./fieldMap.ts"
 export async function mapQuestions(questions,key=process.env.AI_GATEWAY_API_KEY){
     const result=autoMap(questions)
@@ -13,7 +14,7 @@ export async function mapQuestions(questions,key=process.env.AI_GATEWAY_API_KEY)
         })
         for(const item of object.matches){
             const q=questions[item.index]
-            if(!q||fieldMap[q.id]||fieldMap[q.label])continue
+            if(!q||logistical(q.label)||fieldMap[q.id]||fieldMap[q.label])continue
             if(item.field==="other"||Object.hasOwn(formFields,item.field))
                 result[q.label]={field:item.field,confidence:item.confidence,source:"AI Gateway"}
         }

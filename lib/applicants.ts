@@ -9,15 +9,18 @@ const patterns:[string,RegExp][]=[
     ["company_size",/company size|how many people|employees|team size/i],
     ["title",/job title|role|position|^title$/i],["company",/company|employer|organisation|organization/i],
     ["city",/city|based in|location/i],["is_student_raw",/student/i],
-    ["why_attend",/most manual part|pain point|why.*attend|motivation|why.*join|interest in/i],
+    ["why_attend",/most manual part|problem.*solve|pain point|why.*attend|motivation|why.*join|interest in/i],
     ["built",/built|shipped|project|portfolio/i],["demo",/demo/i],
     ["sector",/sector|industry/i],["email",/e-?mail/i],["name",/^(full )?name$/i]
 ]
+export function logistical(label){
+    return /newsletter|travel (?:support|assistance)|guest chat|group chat|previous (?:session|event)|attend.*last (?:session|event)/i.test(label)
+}
 export function questionField(title:string,id=""){
     if(Object.hasOwn(fieldMap,id))return fieldMap[id]
     if(Object.hasOwn(fieldMap,title))return fieldMap[title]
-    if(typeof title!=="string")return undefined
-    if(title==="open_to_roles_raw"||/open to.*role|looking for.*work/i.test(title))return "open_to_roles_raw"
+    if(typeof title!=="string"||logistical(title))return undefined
+    if(title==="open_to_roles_raw"||/open to.*(?:role|opportunit)|looking for.*work/i.test(title))return "open_to_roles_raw"
     return patterns.find(([key,re])=>title===key||re.test(title))?.[0]
 }
 export function mapGuest(guest,questions=[]){

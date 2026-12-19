@@ -10,7 +10,7 @@ export function failed(a: any, event: any) {
     for (const { field, operator, value } of event.eligibility_rules) {
         if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
         const inputField=({has_shipped:"built",offers_demo:"demo"})[field]||field
-        if(a.asked&&!a.asked.includes(inputField))continue
+        if(a.asked&&(!a.asked.includes(inputField)||a.missingAnswers?.includes(inputField)))continue
         const v = a.features[field] ?? a[field], list = Array.isArray(value) ? value : [value];
         const match = list.map(String).includes(String(v));
         const ok = { "in": match, not_in: !match, "==": String(v) === String(value), "!=": String(v) !== String(value), "<=": +v <= +value, ">=": +v >= +value, contains: String(v).toLowerCase().includes(String(value).toLowerCase()) };
@@ -47,6 +47,10 @@ export function heuristic(rows: any[], pillars: any[]) {
                 result.reason=unknown?detail:result.reason+" · "+detail
                 if(unknown)result.evidence=""
             }
+            const omitted=p.heuristic_features.filter(s=>s.needs?.some(k=>a.missingAnswers?.includes(k))&&a.features[s.field]===null)
+            const negative=p.heuristic_features.filter(s=>s.needs?.some(k=>a.negativeAnswers?.includes(k)))
+            if(omitted.length)a.scores[p.id].reason+=" · Asked but unanswered · "+omitted.map(s=>labels[s.field]).join(", ")
+            if(negative.length)a.scores[p.id].reason+=" · Explicit no · "+negative.map(s=>labels[s.field]).join(", ")
         });
     }
 }

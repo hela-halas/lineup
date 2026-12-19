@@ -409,7 +409,7 @@ assert.equal(Object.values(autoMap(formQuestions(calendarEvents[0]))).filter(m=>
 const analysis=formAnalysis(formState)
 assert.equal(analysis.coverage[2].missing.length,4)
 assert.equal(analysis.suggestions[0].field,'title')
-assert.equal(analysis.suggestions.find(q=>q.field==='why_attend').wording,"What's the most manual part of your sales process right now?")
+assert.match(analysis.suggestions.find(q=>q.field==='why_attend').wording,/Builder Night/)
 assert.deepEqual(await mapQuestions(formQuestions(shortDemo.meta),''),autoMap(formQuestions(shortDemo.meta)))
 screen(formState)
 const sparse=formState.rows[0],dim3=formState.pillars[2]
@@ -494,3 +494,23 @@ assert.equal(hold.acceptedTag,undefined)
 assert.equal(seating.rows.filter(approvedGuest).length,1)
 assert(!hold.roomTag)
 console.log('Integer targets, manual seat edit, imported approval, reassignment, reversal and attendance OK')
+import {adaptRow} from '../lib/forms.ts'
+const evidence=answer=>{
+ const a={name:"Example",answers:answer}
+ adaptRow(a,formState)
+ return a
+}
+const qDemo='Would you like to demo your work in the next four weeks?'
+const unknownAnswer=evidence({}),missingAnswer=evidence({[qDemo]:''}),negativeAnswer=evidence({[qDemo]:'No'})
+assert.equal(unknownAnswer.features.offers_demo,null)
+assert.equal(missingAnswer.features.offers_demo,null)
+assert.equal(negativeAnswer.features.offers_demo,false)
+assert(missingAnswer.missingAnswers.includes('demo'))
+assert(negativeAnswer.negativeAnswers.includes('demo'))
+assert(!unknownAnswer.missingAnswers.length)
+const ignored=evidence({'Did you attend the previous session?':'Yes','Would you like the event newsletter?':'Yes','Would you need travel support?':'Yes','Have you joined the guest chat?':'Yes'})
+assert.deepEqual(ignored.features,unknownAnswer.features)
+assert.equal(evidence({'Link to your portfolio or a description of relevant work':'https://example.invalid'}).features.has_shipped,false)
+assert(analysis.suggestions.every(q=>q.reason))
+assert(new Set(analysis.suggestions.map(q=>q.field)).size===analysis.suggestions.length)
+console.log("Missing, unknown, explicit no, bare links and administrative questions distinguished")

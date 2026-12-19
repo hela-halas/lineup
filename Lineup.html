@@ -802,7 +802,7 @@ function adaptRow(a,d){
     a.asked=[]
     a.otherAnswers={}
     for(const [label,value] of Object.entries(a.answers)){
-        const field=d.mapping?.[label]?.field??questionField(label)
+        const field=logistical(label)?"other":d.mapping?.[label]?.field??questionField(label)
         if(!fields.includes(field)){a.otherAnswers[label]=value;continue}
         a.asked.push(field)
         if(value)a[field]=[a[field],value].filter(Boolean).join(" · ")
@@ -811,9 +811,15 @@ function adaptRow(a,d){
     a.incomplete=!a.name&&!Object.values(a.answers).some(Boolean)
     a.junk=/^(asdf|qwerty|test|[.\-]+)$/i.test(a.why_attend)
     a.features=features(a)
+    a.missingAnswers=a.asked.filter(k=>!a[k].trim())
+    a.negativeAnswers=a.asked.filter(k=>/^(?:no|none|never|not currently)\b/i.test(a[k]))
+    if(a.negativeAnswers.includes("built")||/^https?:\/\/\S+$/i.test(a.built))a.features.has_shipped=false
     const missing=new Set        ()
     for(const p of d.library||d.pillars)for(const s of missingFor(p,a.asked))missing.add(s.field)
     for(const key of missing)a.features[key]=null
+    for(const p of d.library||d.pillars)for(const s of p.heuristic_features){
+        if(s.needs?.length&&!s.needs.some(k=>a[k]?.trim()))a.features[s.field]=null
+    }
     a.unknown=[...missing]
 }
 function prepareForm(d,overrides={}){
@@ -824,22 +830,38 @@ function prepareForm(d,overrides={}){
 function formAnalysis(d){
     const asked=formQuestions(d.meta).map(q=>d.mapping?.[q.label]?.field)
     const suggestions=new Map            ()
+    const reasons={
+        title:"A current role helps distinguish technical experience and purchasing responsibility from interest alone.",
+        company:"An organisation can provide context for a community or media role.",
+        company_size:"Team size helps check whether a potential buyer fits the intended customer profile.",
+        why_attend:"A specific problem helps separate potential users from general interest.",
+        built:"A description of completed work helps distinguish experience from enthusiasm.",
+        open_to_roles_raw:"Willingness to consider a new role helps identify potential candidates.",
+        demo:"A demo offer identifies projects that can be shown at the event.",
+        x_url:"A public handle gives reviewers a self-reported channel, without proving reach.",
+        is_student_raw:"Student status gives context for interpreting career stage."
+    }
     const coverage=d.pillars.map(p=>{
         const missing=missingFor(p,asked)
         for(const signal of missing){
             for(const field of signal.needs){
                 if(!prompts[field])continue
                 const [wording,options]=prompts[field]
-                const item=suggestions.get(field)||{field,wording,options,priority:0,unlocks:[]}
+                const proposed=field==="why_attend"?
+                    "Which problem are you hoping to solve at "+d.event.event_name+"?":wording
+                const item=suggestions.get(field)||{field,wording:d.questionEdits?.[field]||proposed,options,reason:reasons[field],priority:0,unlocks:[]}
                 item.priority+=d.weights[p.id]||0
                 item.unlocks.push({name:p.name,field:signal.field})
                 suggestions.set(field,item)
             }
         }
-        return {p,missing,total:p.heuristic_features.length}
+        const available=p.heuristic_features.filter(s=>!missing.includes(s))
+        const gap=missing.flatMap(s=>s.needs).find(k=>reasons[k])
+        return {p,missing,available,why:reasons[gap],total:p.heuristic_features.length}
     })
-    return {coverage,suggestions:[...suggestions.values()].sort((a,b)=>b.priority-a.priority)}
+    return {coverage,suggestions:[...suggestions.values()].filter(q=>!d.dismissedQuestions?.includes(q.field)).sort((a,b)=>b.priority-a.priority)}
 }
+
 
 
 
@@ -852,33 +874,36 @@ function formSetup(d,escapeText){
     const link="https://luma.com/event/manage/"+encodeURIComponent(d.meta.id)
     const matched=questions.filter(q=>d.mapping[q.label]?.field!=="other").length
     return `<section class="formSetup" aria-label="Registration form intelligence">
-    <div class="form-section-header"><div><p class="section-kicker">FORM INTELLIGENCE</p><h2>Registration questions</h2></div><b class="form-question-count">${questions.length} on this form</b></div>
-    <p class="form-intro">Check how Lineup reads the export. Questions marked Other still go to the model scorer.</p>
-    <details class="form-mappings"><summary><div class="mapping-summary-copy"><b>Review mappings</b><span>${matched} of ${questions.length} matched</span></div><svg class="mapping-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="form-section-header"><div><p class="section-kicker">BEFORE THE EVENT</p><h2>Registration health</h2></div><b class="form-question-count">${questions.length} on this form</b></div>
+    <p class="form-intro">Coverage measures what the form asks. Missing answers are separate. Travel, consent, chat and previous attendance never affect fit.</p>
+    <details class="form-mappings"><summary><div class="mapping-summary-copy"><b>Present on form · Review mappings</b><span>${matched} of ${questions.length} matched</span></div><svg class="mapping-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
     <div class="mapping-table">${questions.map((q,i)=>{
         const m=d.mapping[q.label]
         const confidenceClass=String(m.confidence).toLowerCase().replace(/[^a-z0-9-]/g,"")
         return `<label class="mapping"><span class="mapping-question"><span class="mapping-index" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span>${escapeText(q.label)}</span></span>
         <span class="mapping-evidence"><small class="mapping-confidence confidence-${confidenceClass}">${escapeText(m.confidence)} · ${escapeText(m.source)}</small><small class="mapping-source">Mapping confidence</small></span>
-        <select data-map="${i}">${Object.entries({...formFields,other:"Other answers"}).map(([key,title])=>`<option value="${key}" ${key===m.field?"selected":""}>${title}</option>`).join("")}</select></label>`
+        <select data-map="${i}" ${logistical(q.label)?"disabled title=Administrative":""}>${Object.entries({...formFields,other:"Other answers"}).map(([key,title])=>`<option value="${key}" ${key===m.field?"selected":""}>${title}</option>`).join("")}</select></label>`
     }).join("")}</div></details>
     <div class="form-subsection-heading"><div><p class="section-kicker">YOUR PILLARS</p><h3>Signal coverage</h3></div><small>${coverage.length} configured ${coverage.length===1?"pillar":"pillars"}</small></div>
-    <div class="coverage">${coverage.map(({p,total,missing})=>{
+    <div class="coverage">${coverage.map(({p,total,missing,available,why})=>{
         const covered=total-missing.length
         const percent=total?covered/total*100:0
         return `<article class="pillar-coverage" style="--pillar-color:${escapeText(p.color)}"><div class="coverage-title"><span class="coverage-dot" aria-hidden="true"></span><b style="color:${escapeText(p.color)}">${escapeText(p.name)}</b></div>
         <div class="coverage-metric"><b>${covered}<span> / ${total}</span></b><small>signals covered</small></div>
         <div class="coverage-progress" role="progressbar" aria-label="${escapeText(p.name)} signal coverage" aria-valuemin="0" aria-valuemax="${total||1}" aria-valuenow="${covered}" aria-valuetext="${covered} of ${total} signals covered"><div style="width:${percent}%"></div></div>
-        <small class="coverage-note ${missing.length?"coverage-gap":"coverage-complete"}">${missing.length?"Missing · "+escapeText(missing.map(s=>name(s.field)).join(", ")):"All signals covered"}</small></article>`
+        <small class="coverage-note">Can assess · ${escapeText(available.map(s=>name(s.field)).join(", ")||"No relevant evidence yet")}</small>
+        <small class="coverage-note ${missing.length?"coverage-gap":"coverage-complete"}">${missing.length?"Missing · "+escapeText(missing.map(s=>name(s.field)).join(", ")):"All signals covered"}</small><small class="coverage-note">${escapeText(why)}</small></article>`
     }).join("")}</div>
     <div class="form-subsection-heading suggestion-heading"><div><p class="section-kicker">MAKE THE FORM WORK HARDER</p><h3>Suggested questions</h3></div><small>${suggestions.length} ${suggestions.length===1?"suggestion":"suggestions"}</small></div>
     ${questions.length+accepted.filter(k=>suggestions.some(s=>s.field===k)).length>8?'<p class="lengthWarning"><span class="warning-mark" aria-hidden="true">!</span><span>Long forms can reduce signups. Consider keeping the form to about eight questions.</span></p>':""}
-    <p class="suggestion-guidance">Ranked by your pillar weights and the signals each question unlocks. Earlier registrants won’t have answers to new questions. Lineup never edits your form.</p>
-    <div class="question-suggestions">${suggestions.map((s,i)=>`<article class="question-suggestion ${accepted.includes(s.field)?"is-kept":""}"><div class="suggestion-topline"><span class="suggestion-number">Suggestion ${String(i+1).padStart(2,"0")}</span><small>${s.options?"Dropdown":"Short text"}</small></div>
+    <p class="suggestion-guidance">Ranked by your pillar weights and the signals each question unlocks. Earlier registrants won’t have answers to new questions. Selected questions are a shortlist. Only a new import or sync changes form coverage.</p>
+    <div class="question-suggestions">${suggestions.map((s,i)=>`<article class="question-suggestion ${accepted.includes(s.field)?"is-kept":""}"><div class="suggestion-topline"><span class="suggestion-number">${accepted.includes(s.field)?"Selected by organiser":"Suggested"} ${String(i+1).padStart(2,"0")}</span><small>${s.options?"Dropdown":"Short text"}</small></div>
     <b class="suggestion-wording">${escapeText(s.wording)}</b>${s.options?`<small class="suggestion-options">Dropdown · ${escapeText(s.options.join(" / "))}</small>`:""}
-    <p class="suggestion-unlocks"><span>Unlocks</span> ${escapeText(s.unlocks.map(u=>u.name+" · "+name(u.field)).join(", "))}</p>
-    <div class="row suggestion-actions"><button data-action="keep:${s.field}" class="suggestion-keep ${accepted.includes(s.field)?"active":""}">${accepted.includes(s.field)?"Accepted ✓":"Accept suggestion"}</button>
-    <button data-action="copy:${s.field}" class="suggestion-copy">Copy</button><a class="button suggestion-luma" href="${link}" rel="noopener noreferrer" target="_blank">Open in Luma ↗</a></div></article>`).join("")||'<small class="suggestion-empty">No missing signals to address.</small>'}</div>
+    <small>${escapeText(s.reason)}</small><p class="suggestion-unlocks"><span>Unlocks</span> ${escapeText(s.unlocks.map(u=>u.name+" · "+name(u.field)).join(", "))}</p>
+    <div class="row suggestion-actions"><button data-action="keep:${s.field}" class="suggestion-keep ${accepted.includes(s.field)?"active":""}">${accepted.includes(s.field)?"Selected ✓":"Accept suggestion"}</button>
+    <button data-action="copy:${s.field}" class="suggestion-copy">Copy</button><button data-action="edit:${s.field}">Edit</button><button data-action="dismiss:${s.field}">Dismiss</button>
+    ${d.meta.mock?'<small>Open in Luma unavailable in demo</small>':`<a class="button suggestion-luma" href="${link}" rel="noopener noreferrer" target="_blank">Open in Luma ↗</a>`}</div></article>`).join("")||'<small class="suggestion-empty">No missing signals to address.</small>'}</div>
+    ${d.dismissedQuestions?.length?'<button data-action="restoreQuestions">Restore dismissed questions</button>':""}
     <small class="form-copy-status" role="status" aria-live="polite">${escapeText(d.copyMessage||"")}</small>
     </section>`
 }
@@ -1335,15 +1360,18 @@ const patterns                  =[
     ["company_size",/company size|how many people|employees|team size/i],
     ["title",/job title|role|position|^title$/i],["company",/company|employer|organisation|organization/i],
     ["city",/city|based in|location/i],["is_student_raw",/student/i],
-    ["why_attend",/most manual part|pain point|why.*attend|motivation|why.*join|interest in/i],
+    ["why_attend",/most manual part|problem.*solve|pain point|why.*attend|motivation|why.*join|interest in/i],
     ["built",/built|shipped|project|portfolio/i],["demo",/demo/i],
     ["sector",/sector|industry/i],["email",/e-?mail/i],["name",/^(full )?name$/i]
 ]
+function logistical(label){
+    return /newsletter|travel (?:support|assistance)|guest chat|group chat|previous (?:session|event)|attend.*last (?:session|event)/i.test(label)
+}
 function questionField(title       ,id=""){
     if(Object.hasOwn(fieldMap,id))return fieldMap[id]
     if(Object.hasOwn(fieldMap,title))return fieldMap[title]
-    if(typeof title!=="string")return undefined
-    if(title==="open_to_roles_raw"||/open to.*role|looking for.*work/i.test(title))return "open_to_roles_raw"
+    if(typeof title!=="string"||logistical(title))return undefined
+    if(title==="open_to_roles_raw"||/open to.*(?:role|opportunit)|looking for.*work/i.test(title))return "open_to_roles_raw"
     return patterns.find(([key,re])=>title===key||re.test(title))?.[0]
 }
 function mapGuest(guest,questions=[]){
@@ -1423,7 +1451,7 @@ function failed(a     , event     ) {
     for (const { field, operator, value } of event.eligibility_rules) {
         if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
         const inputField=({has_shipped:"built",offers_demo:"demo"})[field]||field
-        if(a.asked&&!a.asked.includes(inputField))continue
+        if(a.asked&&(!a.asked.includes(inputField)||a.missingAnswers?.includes(inputField)))continue
         const v = a.features[field] ?? a[field], list = Array.isArray(value) ? value : [value];
         const match = list.map(String).includes(String(v));
         const ok = { "in": match, not_in: !match, "==": String(v) === String(value), "!=": String(v) !== String(value), "<=": +v <= +value, ">=": +v >= +value, contains: String(v).toLowerCase().includes(String(value).toLowerCase()) };
@@ -1460,6 +1488,10 @@ function heuristic(rows       , pillars       ) {
                 result.reason=unknown?detail:result.reason+" · "+detail
                 if(unknown)result.evidence=""
             }
+            const omitted=p.heuristic_features.filter(s=>s.needs?.some(k=>a.missingAnswers?.includes(k))&&a.features[s.field]===null)
+            const negative=p.heuristic_features.filter(s=>s.needs?.some(k=>a.negativeAnswers?.includes(k)))
+            if(omitted.length)a.scores[p.id].reason+=" · Asked but unanswered · "+omitted.map(s=>labels[s.field]).join(", ")
+            if(negative.length)a.scores[p.id].reason+=" · Explicit no · "+negative.map(s=>labels[s.field]).join(", ")
         });
     }
 }
@@ -2086,7 +2118,7 @@ function mount(root             , d     , api     , signal             , Papa   
         ${d.taste&&a.rank&&!a.decision?`<small class="taste-adjustment">Your taste · ${a.preference>0?"+":""}${a.preference.toFixed(2)} ranking adjustment</small>`:""}
         <p class="verdict-detail">Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p><ol class="recommendation-reasons">${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p class="applicant-summary">${esc(a.summary)}</p><small class="total-reason">${esc(a.reason)}</small></section>
         ${assignment(a)}<div class="panel-review-actions">${a.imported ? '<p class="imported-status">Luma · '+esc(a.platform_status)+'</p>' : !d.screened ? '<p class="manual-review-note">Screen applicants to start review.</p>' : a.failure ? btn("override", uiIcon("shield")+"Override and review", "override-action") : a.archived ? "" : `<label class="decision-note">Decision note<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea></label><div class="row decision-actions">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, `<span>${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"}</span><kbd>${{accept:"A",waitlist:"W",decline:"D"}[k]}</kbd>`, "decision-action "+k+(k === "accept" ? " primary" : ""), `title="${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"} · ${{accept:"A",waitlist:"W",decline:"D"}[k]}"`)).join("")}</div><small class="human-decision-note">You make the admission decisions. Suggestions are advisory.</small>`}</div>
-        <div class="panel-evidence"><div class="section-heading"><h3>Evidence by pillar</h3><small>Self-reported</small></div>${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article class="evidence-card unknown" style="--pillar-color:${p.color}"><b>${esc(p.name)} · Unknown</b><small>${esc(s.reason)}</small></article>`:`<article class="evidence-card" style="--pillar-color:${p.color}"><div class="evidence-heading"><b><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</b><strong>${(a.fit?.[p.id]??0).toFixed(2)} fit</strong></div>
+        <div class="panel-evidence"><div class="section-heading"><h3>Evidence by pillar</h3><small>Self-reported</small></div>${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article class="evidence-card unknown" style="--pillar-color:${p.color}"><b>${esc(p.name)} · ${s.reason.includes("unanswered")?"Missing answer":"Unknown"}</b><small>${esc(s.reason)}</small></article>`:`<article class="evidence-card" style="--pillar-color:${p.color}"><div class="evidence-heading"><b><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</b><strong>${(a.fit?.[p.id]??0).toFixed(2)} fit</strong></div>
         <div class="evidence-signals">${evidence.positive.map(v=>'<div class="signal positive good"><span aria-hidden="true">＋</span><span>'+esc(v)+'</span></div>').join("")}
         ${evidence.negative.map(v=>'<div class="signal negative bad"><span aria-hidden="true">−</span><span>'+esc(v)+'</span></div>').join("")}</div>
         <small class="evidence-disclaimer">Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q class="evidence-quote">${esc(s.evidence)}</q><small class="evidence-source">${esc(a.source)} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Historical probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}</div>
@@ -2171,6 +2203,16 @@ function mount(root             , d     , api     , signal             , Papa   
         if(el.dataset.action==="events")return home?.()
         const [act, ...args] = (el.dataset.action || "").split(":"), id = args.join(":");
         try {
+            if(act==="restoreQuestions")d.dismissedQuestions=[]
+            if(act==="dismiss"){
+                d.dismissedQuestions=[...d.dismissedQuestions||[],id]
+                d.acceptedQuestions=(d.acceptedQuestions||[]).filter(x=>x!==id)
+            }
+            if(act==="edit"){
+                const q=formAnalysis(d).suggestions.find(x=>x.field===id)
+                const text=prompt("Edit question for this event",q.wording)?.trim()
+                if(text)d.questionEdits={...d.questionEdits,[id]:text}
+            }
             if(act==="copy"||act==="keep"){
                 const item=formAnalysis(d).suggestions.find(x=>x.field===id)
                 if(!item)return
