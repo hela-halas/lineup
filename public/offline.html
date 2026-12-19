@@ -1,112 +1,747 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>*{box-sizing:border-box}
-body{margin:0;background:#f5f6fa;color:#202438;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:white;border-bottom:1px solid #e0e3ec}
-header>.row,main,footer{max-width:1500px;margin:auto;padding:0 4vw}
-header>.row{min-height:74px;margin:auto}
-header small,.tabs input{margin-left:auto}
-.logo{font-size:23px;letter-spacing:-1px;margin-right:25px;color:#333184}
-main{padding-top:24px;min-height:80vh}
-main:has([data-field]){max-width:1090px}
-footer{padding-block:34px;color:#687087;font-size:12px;text-align:center}
-h1,h2,p{margin:0 0 15px}
-h1{font-size:32px;letter-spacing:-1.2px;font-weight:700}
-h2{font-size:18px;letter-spacing:-.4px;font-weight:650}
-.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
-.spread{justify-content:space-between}
-.spread h1{margin:0}
-section,.scroll{border:1px solid #e1e4ec;border-radius:16px;background:white;margin:16px 0;box-shadow:0 2px 4px #25294804}
-section{padding:22px 26px}
-.row label{flex:1}
-.row label:first-child{flex:2}
-label{display:block;color:#4c5468;font-weight:550;font-size:13px}
-button,.button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid #d9dce7;padding:9px 13px;border-radius:9px;max-width:100%}
-button,.button,summary{cursor:pointer;font-weight:550}
-header button{border-color:transparent;color:#606679}
-button:hover,.button:hover,button.active{color:#4438bc;background:#efedff;border-color:#d5d0fc}
-button.primary{background:#5144cf;border-color:#5144cf;color:white;padding:10px 18px}
-button.primary:hover{background:#372baf}
-label.button{flex:none}
-label input:not([hidden]),textarea{display:block;margin:6px 0 12px;width:100%;font-weight:400;font-size:14px;color:#1b2134}
-textarea{min-height:76px;resize:vertical}
-.grid,.models,.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:20px;margin:20px 0}
-.models{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr))}
-.board{grid-template-columns:repeat(5,minmax(240px,1fr));overflow:auto;align-items:start}
-.board section{padding:17px}
-strong,.close{float:right}
-input[type=range],progress{accent-color:#5144cf;cursor:pointer;padding:0}
-progress{flex:1;height:10px}
-details,article{padding:14px 0;border-top:1px solid #e8e9f0}
-summary{color:#474099}
-details[open] summary{margin-bottom:16px}
-.scroll{overflow:auto;max-height:66vh}
-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #eceef4;white-space:nowrap}
-th{background:#fafbfe;position:sticky;top:0;color:#596277;font-size:12px}
-tr[data-id]{cursor:pointer}
-tr[data-id]:hover{background:#f6f5ff}
-td:first-child,th:first-child{padding-left:17px}
-i{display:inline-block;height:6px;width:42px;border-radius:6px;vertical-align:middle}
-small,q{display:block;color:#697187;font-size:12px;margin:3px 0}
-span{border-radius:30px;padding:5px 9px;font-size:12px}
-.accept{color:#18664c;background:#e2f6ef}
-.waitlist{color:#8c5705;background:#fdf1d6}
-.decline{color:#995050;background:#f9e9ed}
-.shade,aside{position:fixed;inset:0;background:#17192f52;z-index:5}
-aside{left:auto;width:min(490px,100%);background:white;padding:30px;overflow:auto;overflow-wrap:anywhere;box-shadow:-10px 0 50px #16183722}
-aside p{margin:10px 0}
-@media(max-width:740px){header>.row{gap:2px;padding-block:10px}header small{display:none}.logo{width:100%}button{padding:7px 9px}section{padding:16px}.row label{min-width:120px}.tabs input{margin:0}.grid{grid-template-columns:1fr 1fr;gap:10px}h1{font-size:26px}}
-.good{color:#126344}.bad{color:#ab3434}
-.why{min-width:240px;max-width:310px;white-space:normal}
-.why small{margin-top:7px}
-aside ol{list-style:decimal;padding-left:22px}
-.forecast{background:#f0f1ff;border:1px solid #dadafa;border-radius:14px;padding:18px 22px;margin-top:15px}
-.forecast h2,.forecast p{margin-bottom:4px}
-.forecast .grid{margin:12px 0 0}
-#paid{display:block;margin:6px 0 12px;width:100%}
-.mix{position:relative;display:flex;height:10px;margin:12px 0;background:#dfe2f1;border-radius:4px}
-.mix div{background:var(--tone)}
-.mix div:nth-child(2){opacity:.42}
-.mix div:nth-child(3){background:repeating-linear-gradient(135deg,transparent 0 3px,var(--tone) 3px 5px)}
-.mix i{position:absolute;top:-3px;width:2px;height:16px;background:#222a42}
-.history{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
-.history section{margin:0}
-.history th,.history td{white-space:normal;vertical-align:bottom;padding:10px 5px;text-align:center}
-.history table{table-layout:fixed}
-.history td{font-size:19px;font-weight:600}
-.history h3,.taste h3{font-weight:650;margin:18px 0 2px}
-.coefficient{display:flex;gap:14px;justify-content:space-between;border-bottom:1px solid #ebedf4;padding:8px 0;font-variant-numeric:tabular-nums}
-.comparison,.taste p{font-size:13px;margin:12px 0 0;color:#515b73}
-.taste{background:#f1f0ff;border-color:#dcd9ff}
-.taste h2{margin-bottom:5px}
-.taste .coefficient{max-width:520px;border-color:#deddf6}
-@media(max-width:950px){.history{grid-template-columns:1fr}}
-.calendar{max-width:1120px;padding-top:38px}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
-.eventcard{overflow:hidden;padding:0;text-align:left;display:block;border-radius:18px;font-weight:400;transition:transform .2s}
-.eventcard:hover{transform:translateY(-3px);background:white;color:inherit;box-shadow:0 6px 22px #23214912}
-.eventcard img{width:100%;aspect-ratio:8/3;object-fit:cover;display:block}
-.eventcard>div{padding:18px 22px 22px}
-.eventcard h2{margin:5px 0;font-size:23px;letter-spacing:-.7px}
-.stats{display:flex;gap:12%;border-top:1px solid #ececf2;padding-top:12px;margin:16px 0}
-.stats b{font-size:21px}
-@media(max-width:780px){.cards{grid-template-columns:1fr}}
-.arrived{background:#eafbf4;animation:join .55s ease-out}
-.arrived .accept{margin-left:8px;background:#c7f4df}
-#liveError[hidden]{display:none}
-@keyframes join{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.arrived{animation:none}}
-.mapping{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #ececf5}
-.mapping select{width:100%;min-width:0}
-.coverage{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
-.coverage article{padding:14px;background:#f7f8fc;border:0;border-radius:10px}
-.coverage progress{width:100%}
-.formSetup p{margin:5px 0 10px}
-.formSetup h2{margin:12px 0}
-.formSetup .lengthWarning{background:#fff3dc;color:#784613;padding:12px;border-radius:8px}
-.formSetup a{color:#4234bd;text-decoration:none}
-.formSetup details{margin-top:18px}
-@media(max-width:620px){.mapping{grid-template-columns:1fr;gap:2px}.coverage{grid-template-columns:1fr 1fr}}
-.plusNote{font-size:13px;color:#555e72;margin:14px 0}
+<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>
+:root{color-scheme:light;--canvas:#f7f7f2;--surface:#fff;--ink:#242620;--muted:#74776d;--line:#e6e7df;--line-strong:#d7d9ce;--butter:#f9d957;--butter-light:#fff7d6;--gold:#a06b00;--green:#287456;--red:#b14e47;--radius:20px;--shadow:0 2px 3px #25291d02,0 10px 32px -20px #25291d20;--spring:cubic-bezier(.22,.8,.25,1)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scrollbar-gutter:stable}body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit}button,a,input,textarea,select,summary{-webkit-tap-highlight-color:transparent}svg{flex-shrink:0;vertical-align:middle}.ui-icon,.nav-icon{width:17px;height:17px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:7px;max-width:100%;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 13px;font-size:13px;line-height:1.4;font-weight:600;text-decoration:none;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s var(--spring)}button:hover,.button:hover{background:#f5f6ef;border-color:#bfc3b6;box-shadow:0 2px 4px #1c251109}button:active,.button:active{transform:scale(.97);box-shadow:none}button:disabled{opacity:.55;cursor:wait;transform:none}button.primary,.button.primary{background:var(--butter);border-color:#efcd44;color:#3e350f;padding:10px 17px;box-shadow:inset 0 1px #ffffff72,0 2px 4px #8065000c}button.primary:hover{background:#f4cf3e;border-color:#e3ba27}button.active{background:var(--butter-light);border-color:#eddd9d;color:#665013}:focus-visible{outline:3px solid #b58a16;outline-offset:3px}
+input,textarea,select{max-width:100%;min-width:0;color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;padding:9px 12px;background:#fff;transition:border-color .18s,box-shadow .18s}input:hover,textarea:hover,select:hover{border-color:#aeb4a5}input:focus,textarea:focus,select:focus{border-color:#b89b41;box-shadow:0 0 0 3px #f9d95729}input::placeholder,textarea::placeholder{color:#878b7e}input[type=number]{font-variant-numeric:tabular-nums}input[hidden]{display:none!important}input[type=range]{width:100%;accent-color:#b4932f;cursor:pointer;height:18px;margin:9px 0 0;padding:0;border:0;box-shadow:none;background:transparent}textarea{width:100%;min-height:88px;resize:vertical}label{display:block;font-size:13px;font-weight:550;color:#5c6154}label input:not([type=range]):not([hidden]),label textarea{display:block;width:100%;margin:7px 0 12px;font-weight:400}label select{margin-top:7px}label.button{flex:none}
+h1,h2,h3,p{margin:0 0 13px}h1{font-size:clamp(30px,2.8vw,40px);line-height:1.13;font-weight:680;letter-spacing:-1.65px}h2{font-size:18px;font-weight:650;letter-spacing:-.45px;line-height:1.3}h3{font-size:14px;font-weight:650;letter-spacing:-.2px}p{color:#64685d}small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin:3px 0}strong,b{font-weight:650}strong{font-variant-numeric:tabular-nums}q{display:block;font-size:13px;color:#5e6458;margin:8px 0;padding:10px 13px;border-left:2px solid #dddfd4;background:#f8f9f4;border-radius:0 8px 8px 0}span{border-radius:0;padding:0;font-size:inherit}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}.spread{justify-content:space-between}.row label{flex:1;min-width:140px}.row label:first-child{flex:1.3}.spread h1{margin:0}.grid,.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px;margin:20px 0}section,.scroll{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin:16px 0;box-shadow:var(--shadow)}section{padding:24px}details,article{padding:14px 0;border-top:1px solid var(--line)}summary{cursor:pointer;font-size:13px;color:#484e40;font-weight:600}details[open] summary{margin-bottom:14px}summary::marker{color:#979f89}progress{border:0;height:5px;accent-color:#8f9c6b;background:#eceee5;border-radius:8px;overflow:hidden;vertical-align:middle}progress::-webkit-progress-bar{background:#eceee5;border-radius:8px}progress::-webkit-progress-value{background:#8f9c6b;border-radius:8px;transition:width .3s var(--spring)}progress::-moz-progress-bar{background:#8f9c6b;border-radius:8px}kbd{display:inline-grid;place-items:center;min-width:19px;height:20px;padding:0 4px;border:1px solid #dce0d4;border-radius:5px;background:#f8f9f4;color:#737c68;font-size:10px;font-weight:550;font-family:inherit;box-shadow:0 1px 0 #d4d8cc}.eyebrow,.section-kicker,.kicker{display:block;color:#858c75;font-size:10px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:9px}.good{color:#287454}.bad{color:#b04e44}.plusNote{font-size:12px;color:#787d70;margin:18px 0}
+header,.app-header{position:sticky;top:0;z-index:4;background:#fffffff0;border-bottom:1px solid #e3e6d9;backdrop-filter:blur(20px) saturate(130%);-webkit-backdrop-filter:blur(20px) saturate(130%)}header>.row,.header-inner{max-width:1552px;margin:auto;padding:0 36px;min-height:76px;display:flex;align-items:center;gap:24px}.logo{display:inline-flex;align-items:center;gap:8px;color:#262a21;font-size:25px;font-weight:750;letter-spacing:-1.3px;white-space:nowrap;margin-right:16px}.logo svg{filter:drop-shadow(0 2px 2px #87661515)}.main-nav{display:flex;align-items:center;gap:3px}header button{border-color:transparent;background:transparent;color:#71776a;font-size:13px;padding:8px 12px;border-radius:9px;box-shadow:none}header button:hover{background:#f4f5ed;border-color:transparent;box-shadow:none}header button.active{color:#3d432e;background:#eff1e7;border-color:transparent}.header-context{margin-left:auto;display:flex;align-items:center;gap:17px;color:#5f6757}header small{margin-left:auto}.header-context small{margin:0;font-size:12px}.account-avatar{display:grid;place-items:center;width:31px;height:31px;background:#ecefdf;color:#555f43;border:1px solid #dde2ce;border-radius:10px;font-size:11px;font-weight:700}
+main,main.workspace{max-width:1552px;margin:auto;padding:30px 36px 0;min-height:calc(100vh - 160px)}.page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:4px 0 22px}.page-heading h1{margin-bottom:8px}.page-heading p{margin:0;font-size:13px}.page-heading .row{margin:0}.page-title{display:flex;align-items:center;gap:12px}.page-meta{display:flex;gap:18px;align-items:center}footer{max-width:1552px;margin:auto;padding:26px 36px;text-align:center;color:#858b7b;font-size:11px}.workspace{animation:page-enter .28s var(--spring)}
+.review-controls{padding:19px 22px;margin:0 0 20px}.objective-controls{display:flex;align-items:center;justify-content:space-between;gap:22px}.presets,.preset-switcher{display:inline-flex;flex-wrap:wrap;gap:3px;background:#f5f6ef;border:1px solid #e8eadf;padding:4px;border-radius:11px;margin:0}.presets button,.preset-switcher button{background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 11px;font-size:12px;white-space:nowrap}.presets button:hover{background:#e9eddf;box-shadow:none}.presets button.active{color:#504414;background:#fff;border-color:#e3ddc4;box-shadow:0 1px 3px #2832160c}.weight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:22px;margin:19px 0 14px}.weight-control{min-width:0;font-size:12px}.weight-control strong{float:right;color:#404937;font-size:12px}.weight-control input{margin-top:8px;height:15px}.weight-control .pillar-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px}.review-meta{display:flex;flex-wrap:wrap;align-items:center;gap:24px;border-top:1px solid #eef0e7;padding-top:12px}.review-meta label{width:230px;font-size:12px;flex:none}.review-meta label strong{float:right}.review-meta input[type=range]{height:12px;margin-top:4px}.review-progress{display:flex;align-items:center;gap:13px;margin-left:auto;font-size:12px;color:#68725c}.review-progress progress{width:120px;flex:0 0 120px}.capacity-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#818876;font-size:12px;margin:0}.capacity-line b{color:#56614c}
+.review-layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}.queue-column,.room-column{min-width:0}.room-column{position:sticky;top:96px}.tabs{display:flex;align-items:center;gap:3px;padding:0 0 10px;margin:0;border-bottom:1px solid #dfe3d6;flex-wrap:nowrap}.tabs button{color:#737b68;font-size:12px;font-weight:550;padding:8px 10px;background:transparent;border:1px solid transparent;border-radius:8px;white-space:nowrap}.tabs button.active{color:#3f4a32;background:#e9eddd;border-color:transparent}.tabs button:hover{background:#eef1e7;box-shadow:none}.tabs input{width:175px;margin-left:auto;background:#fff;padding:8px 10px;font-size:12px}.tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;padding:0 4px;height:17px;background:#fff8;border-radius:4px;font-size:10px;margin-left:3px;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto;max-height:61vh;margin:12px 0 8px;border-radius:14px;box-shadow:0 3px 7px #272e1b03;scrollbar-width:thin;scrollbar-color:#d6dccb transparent}table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #edf0e6;vertical-align:middle;white-space:nowrap}th{position:sticky;top:0;background:#f9faf5;color:#778267;font-size:11px;font-weight:600;z-index:1}th:first-child,td:first-child{padding-left:16px}tbody tr:last-child td{border-bottom:0}tr[data-id]{cursor:pointer;transition:background .15s}tr[data-id]:hover{background:#fafbf5}tr[data-id].selected,tr[data-id][aria-selected=true]{background:#fff9de;box-shadow:inset 3px 0 #e9bd32}tr[data-id].arrived{background:#f0f7ec;animation:arrival .3s var(--spring)}td small{font-size:11px;line-height:1.45}td b{color:#32382a;font-size:13px}.avatar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;height:34px;background:#eef1e5;border:1px solid #e3e8d8;color:#727d5c;border-radius:50%;font-size:11px;font-weight:650;letter-spacing:-.2px}.applicant-cell,.applicant-identity{display:flex;align-items:center;gap:10px}.applicant-cell>div,.applicant-identity>div{min-width:0}.applicant-cell small{max-width:170px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.applicant-name{max-width:180px;overflow:hidden;text-overflow:ellipsis;display:block}.rank-cell{color:#939d85;font-size:11px}.why{max-width:190px;min-width:150px;white-space:normal;font-size:12px;line-height:1.4}.why small{color:#87917a;margin-top:5px;font-size:11px}.fit-score{font-size:16px;letter-spacing:-.5px;font-weight:700;color:#445035}td i{display:inline-block;width:29px;height:4px;border-radius:5px;vertical-align:middle;margin-right:3px}.score-cell{font-size:11px}
+.suggestion,.decision,.new-badge,.status-badge,.accept,.waitlist,.decline{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:3px 6px;font-size:11px;font-weight:550;line-height:1.5;white-space:nowrap}.accept{color:#337556;background:#eaf3e9}.waitlist{color:#8d681d;background:#fbf3db}.decline{color:#a4574a;background:#f8eeeb}.suggestion{border:1px solid currentColor;background:transparent;opacity:.85}.decision{font-weight:650;padding:4px 7px}.decision.accept{background:#3f7350;color:#fff}.decision.waitlist{background:#8d6d2f;color:#fff}.decision.decline{background:#ae6053;color:#fff}.new-badge{color:#58833f;background:#e6f1dd;margin-left:6px}.keyboard-hint{display:flex;align-items:center;gap:5px;color:#858f79;font-size:11px;margin-top:10px}
+.forecast{border:1px solid #e0e4d4;border-radius:18px;background:#eef2e6;padding:20px;margin:0;box-shadow:0 6px 18px -14px #3e4d2733}.forecast h2{color:#465437;font-size:17px;letter-spacing:-.5px;margin-bottom:8px;line-height:1.4}.forecast p{font-size:12px;color:#707d60;margin:8px 0}.forecast .bad{color:#9f7040;background:#fff8e8;border:1px solid #e9dcc0;padding:8px 10px;border-radius:8px;font-size:11px}.forecast small{font-size:11px;color:#788669}.forecast .grid{grid-template-columns:1fr;gap:13px;margin:20px 0 0}.forecast .grid>div{min-width:0}.forecast .grid b{font-size:12px}.forecast .grid small{line-height:1.5}.mix{position:relative;display:flex;height:7px;margin:9px 0;background:#dfe5d1;border-radius:4px}.mix div{background:var(--tone);transition:width .3s var(--spring)}.mix div:first-child{border-radius:4px 0 0 4px}.mix div:nth-child(2){opacity:.36}.mix div:nth-child(3){background:repeating-linear-gradient(135deg,transparent 0 3px,var(--tone) 3px 5px);opacity:.45}.mix i{position:absolute;top:-3px;width:2px;height:13px;border-radius:1px;background:#53633f}.seat-map{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;padding:16px 0}.seat,.seat-dot{width:100%;aspect-ratio:1;border-radius:50%;background:#dce3cf;border:1px solid #cdd7bd;transition:background .25s,opacity .25s,transform .25s;animation:seat-enter .25s var(--spring) both}.seat.proposed,.seat-dot.proposed{opacity:.45}.seat.empty,.seat-dot.empty{background:transparent;border-style:dashed}.room-title{display:flex;align-items:center;gap:8px}.room-legend{display:flex;flex-wrap:wrap;gap:9px;font-size:11px}.forecast-number{font-size:34px;font-weight:650;letter-spacing:-1.5px;line-height:1.1;font-variant-numeric:tabular-nums}
+.shade,.applicant-panel{position:fixed;inset:0;z-index:8}.shade{background:#26301f37;backdrop-filter:blur(2px);animation:shade-enter .18s ease}.applicant-panel{left:auto;width:min(490px,100%);background:#fffefa;padding:26px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;box-shadow:-8px 0 36px #28381d20;animation:drawer-enter .28s var(--spring)}.applicant-panel .close{float:right;width:29px;height:29px;padding:0;font-size:19px;background:#f1f3e9;border-color:transparent}.applicant-panel h2{font-size:25px;letter-spacing:-.8px;margin:8px 0}.applicant-panel p{font-size:13px;margin:10px 0}.applicant-panel ol{list-style:decimal;padding-left:22px;color:#57624a;font-size:13px;margin:12px 0}.applicant-panel li{padding:3px 0}.applicant-panel article{margin:10px 0;padding:16px 0}.applicant-panel article>b{font-size:14px}.applicant-panel article .good,.applicant-panel article .bad{padding:5px 9px;border-radius:7px;margin:5px 0;font-size:12px}.applicant-panel article .good{background:#eef6e9}.applicant-panel article .bad{background:#fbefea}.applicant-panel .avatar{width:46px;height:46px;flex-basis:46px;font-size:15px}.panel-header{margin:18px 0 22px}.panel-recommendation{background:#f4f5ed;border:1px solid #e4e8da;border-radius:14px;padding:16px;margin:16px 0}.decision-actions{position:sticky;top:-26px;z-index:2;background:#fffefaed;backdrop-filter:blur(16px);padding:14px 0;border-block:1px solid #e8eadd}.decision-actions .row{margin:8px 0}.decision-actions button{flex:1}button[data-action="decide:decline"]{color:#a4574a}button[data-action="decide:waitlist"]{color:#846821}.decision-toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fffdf2f2;backdrop-filter:blur(20px);color:#5a642e;border:1px solid #e8dfaa;padding:12px 19px;border-radius:14px;box-shadow:0 12px 40px #33451f20;z-index:20;animation:toast-enter .25s var(--spring)}
+.page-setup{max-width:1180px!important}.setup-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}.setup-main,.setup-sidebar{min-width:0}.setup-sidebar{position:sticky;top:94px}.objectives-section{border-color:#e1dec9;background:#fffef8}.event-details-header{display:flex;align-items:center;gap:14px}.section-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}#paid{display:block;margin:7px 0 12px;width:100%}.history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}.history section{margin:0;padding:24px}.history th,.history td{white-space:normal;vertical-align:bottom;padding:13px 8px;text-align:center}.history table{table-layout:fixed;margin:15px 0}.history td{font-size:25px;font-weight:650;letter-spacing:-.8px;color:#3f4736}.history th{position:static;border-radius:8px;font-size:11px;line-height:1.5}.history h3,.taste h3{margin:22px 0 3px}.auc-bar{height:3px;border-radius:3px;margin-top:9px;background:var(--tone,#9ba778);transition:width .3s}.coefficient{display:flex;align-items:center;gap:16px;justify-content:space-between;border-bottom:1px solid #edf0e5;padding:10px 0;font-size:13px;font-variant-numeric:tabular-nums}.coefficient:last-child{border-bottom:0}.coefficient b{font-size:15px}.comparison,.taste p{font-size:12px;color:#7a826d;margin:13px 0 0}.taste{background:#eff3e6;border-color:#dfe7ce}.taste h2{margin-bottom:8px}.taste .coefficient{max-width:520px;border-color:#dee7d0}.model-insight{background:#fff8dc;border:1px solid #ebdfa9;border-radius:16px;padding:20px 24px;margin:20px 0}.model-insight h2{font-size:17px;margin-bottom:0;color:#786122}.learning-summary{display:flex;align-items:center;gap:16px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:14px;overflow:auto;align-items:start;padding-bottom:12px;scrollbar-width:thin}.board section{margin:0;padding:16px;background:#f0f3e9;border-color:#e1e7d5;box-shadow:none}.board h2{font-size:14px;letter-spacing:-.25px}.board details{background:#fff;border:1px solid #e5e9dc;border-radius:12px;padding:13px;margin:12px 0;box-shadow:0 3px 5px #2f3e1605}.board summary{line-height:1.6}.board p{font-size:12px}.board details>b{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#899377}.owner-heading{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #dbe2ce}.owner-heading .avatar{width:27px;height:27px;flex-basis:27px;font-size:10px}.outcome-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}.outcome-grid strong{display:block;float:none;font-size:32px;color:#4d5b38;letter-spacing:-1px;margin-top:7px}.guest-brief,.email-draft{background:#f9faf5;padding:12px;border-radius:9px}.empty-state{text-align:center;padding:40px 22px;color:#7e8870}.empty-state svg{margin-bottom:12px}.empty-state h2{font-size:16px;color:#5b664d}.loading-state{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;background:var(--canvas);color:#78836a}.loading-state svg{filter:drop-shadow(0 4px 6px #a47d0020)}.loading-state p{font-size:13px;margin:0}.loading-track{width:110px;height:3px;background:#e7e9dc;overflow:hidden;border-radius:4px}.loading-track::after{content:'';display:block;height:100%;width:45%;background:#e4c143;animation:loading .9s ease-in-out infinite alternate}#liveError[hidden],[hidden]{display:none!important}
+@keyframes drawer-enter{from{transform:translateX(35px);opacity:.4}to{transform:none;opacity:1}}@keyframes shade-enter{from{opacity:0}to{opacity:1}}@keyframes page-enter{from{transform:translateY(5px);opacity:.7}to{transform:none;opacity:1}}@keyframes seat-enter{from{transform:scale(.65);opacity:.2}to{transform:scale(1)}}@keyframes arrival{from{background:#d6edbc}to{background:#f0f7ec}}@keyframes toast-enter{from{transform:translate(-50%,8px);opacity:0}to{transform:translate(-50%,0);opacity:1}}@keyframes loading{from{transform:translateX(-40%)}to{transform:translateX(165%)}}
+@media(min-width:1500px){.review-layout{grid-template-columns:minmax(0,1fr) 310px}}@media(max-width:1400px){.col-secondary{display:none}.header-inner{gap:17px;padding-inline:28px}main,main.workspace{padding-inline:28px}.review-layout{grid-template-columns:minmax(0,1fr) 270px;gap:18px}.tabs input{width:150px}.tabs button{padding-inline:8px}.why{max-width:170px;min-width:125px}}
+@media(max-width:1180px){.header-context>small{display:none}.review-layout{grid-template-columns:minmax(0,1fr)}.room-column{position:static;grid-row:1}.room-column .forecast{display:grid;grid-template-columns:1fr 2fr;gap:0 24px}.room-column .forecast .grid{grid-column:2;grid-row:1/span 5;grid-template-columns:repeat(2,1fr);margin:0}.room-column .seat-map{display:none}.objective-controls{flex-wrap:wrap;gap:12px}.setup-layout{grid-template-columns:1fr}.setup-sidebar{position:static}.scroll{max-height:58vh}}
+@media(max-width:900px){header>.row,.header-inner{gap:12px;min-height:68px;padding-inline:20px;flex-wrap:wrap}.logo{font-size:23px;margin-right:0}.main-nav{overflow:auto}header button{padding-inline:8px;font-size:12px}.header-context{gap:8px}.header-context .primary{font-size:11px;padding-inline:10px}main,main.workspace{padding:24px 20px 0}h1{font-size:32px}.history{grid-template-columns:1fr}.review-meta{gap:12px}.review-progress{gap:8px}.weight-grid{gap:15px}}
+@media(max-width:740px){html{scrollbar-gutter:auto}.header-inner{padding-block:12px}.header-context{margin-left:auto}.header-context .account-avatar{display:none}.main-nav{order:3;width:100%;border-top:1px solid #eef0e7;padding-top:7px}header small{display:none}header .logo{width:auto}header>.row{padding-block:10px}.page-heading{gap:12px;flex-wrap:wrap}h1{font-size:29px;letter-spacing:-1px}section{padding:18px;border-radius:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.weight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.review-meta{display:block}.review-meta label{width:100%}.review-progress{justify-content:space-between;margin:12px 0 0}.tabs{flex-wrap:wrap;gap:2px}.tabs input{margin-left:0;width:100%;margin-top:5px}.room-column .forecast{display:block}.room-column .forecast .grid{grid-template-columns:repeat(2,1fr);margin-top:15px}.scroll{max-height:62vh}.applicant-panel{padding:20px}.decision-actions{top:-20px}.outcome-grid{grid-template-columns:repeat(2,1fr);gap:20px}.board{grid-template-columns:repeat(5,250px)}.presets{width:100%}.presets button{flex:1;min-width:40%}.review-controls{padding:16px}.keyboard-hint{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+
+/* Lineup workspace presentation handoff — OPTIONAL, parent owns global CSS.
+   Only components/workspace.ts was changed in the project.
+
+   Main structure:
+   .app-header > .header-inner > .logo / .main-nav / .header-context
+   main.workspace.page-setup|page-screen|page-train|page-followup
+   .page-heading, .eyebrow, .heading-actions, .section-heading
+
+   Review:
+   .review-controls > .objective-controls > .objective-heading / .weight-grid
+   .presets .preset-button.active; .weight-control .weight-label .pillar-name
+   .review-meta > .trust-control / .review-progress; .review-capacity
+   .review-layout > .queue-column / aside.room-column
+   .queue-toolbar > .tabs .queue-tab.active / .queue-search
+   #results > .scroll > table.review-table.applicant-table
+   .col-rank, .col-applicant, .col-verdict, .col-total, .col-pillar,
+   .col-suggestion, .col-decision, .col-secondary.col-city|col-sync|col-owner
+   .applicant-cell > .avatar / .applicant-info
+   .applicant-name, .applicant-company, .row-flags, .source-label
+   .verdict-line .verdict, .verdict-reason, .fit-score, .score-source
+   .score-cell .score-bar > i / .score-value; .score-unknown
+   .suggestion.accept|waitlist|decline = OUTLINED advisory recommendation
+   .decision.accept|waitlist|decline = FILLED human decision
+   .decision.imported = neutral imported platform status
+   .new-label, .priority-label, .queue-footer, .live-controls
+   Rows keep exact class="arrived" when highlighted; style selection via
+   tr[aria-selected="true"] (non-arrived rows also have .selected).
+
+   Forecast:
+   #forecast > .forecast; .room-heading, .attendance-range, .forecast-stats,
+   .planning-label, .forecast-warning, .room-warning, .forecast-legend,
+   .room-composition, .composition-group, .composition-title,
+   .composition-estimate, .composition-detail, .mix, .room-footer
+   --pillar-color and --tone use the configured pillar color.
+   NO seat-map is emitted: approval/proposed/empty counts were not guessed.
+   Existing composition bars and exact attendance values are preserved.
+
+   Drawer:
+   .shade + aside.applicant-panel[role="dialog"] (480px desktop)
+   .panel-header, .panel-close, .panel-scroll, .panel-identity, .avatar-large
+   .applicant-context, .applicant-flags, .applicant-record, .override-label
+   .panel-recommendation, .recommendation-heading, .recommendation-score,
+   .verdict-detail, .recommendation-reasons, .applicant-summary, .total-reason
+   .panel-review-actions, .decision-note, .decision-actions,
+   button.decision-action.accept|waitlist|decline (A/W/D kbd hints)
+   .panel-evidence .evidence-card, .evidence-heading, .evidence-signals,
+   .signal.positive.good|negative.bad, .evidence-disclaimer, .evidence-quote,
+   .evidence-source, .other-answers, .application-answers, .answer-facts
+   #decision-feedback.decision-toast (DOM guarded; 250ms entrance).
+
+   Setup:
+   .setup-layout .setup-section; .guest-import, .import-actions,
+   .import-button, .import-status, .import-settings, .capacity-summary,
+   #formPanel.form-panel, .event-details .event-detail-fields,
+   .objective-controls, .settings-disclosure, .scoring-note-grid,
+   .add-pillar .pillar-fields, .attendance-planning .planning-fields,
+   .rate-grid, .setup-forecast, .eligibility-section .eligibility-rules,
+   .eligibility-rule, .remove-rule, .add-rule
+
+   Model:
+   .model-intro .methodology-note / .learning-finding
+   .taste .taste-signals; .models.history > .model-card
+   .model-card-heading, .model-sample, .auc-table .auc-cell.learned,
+   .auc-bar > i (actual computed AUC width), .model-signals,
+   .coefficient.positive|negative .coefficient-meter > i (computed width)
+
+   Follow-ups:
+   .simulation-label, .outcome-summary .outcome-grid .outcome-stat,
+   .pillar-breakdown .pillar-chip, .board > .owner-column,
+   .owner-header .owner-avatar / .count-badge, .owner-guests,
+   details.guest-card .guest-identity / .guest-meta / .guest-brief,
+   .draft-status, .draft-copy, .draft-footer, .simulation-complete
+
+   Helpers exported for calendar and parent: lineupStar(size=32), uiIcon(name).
+   lineupStar is a classic faceted five-point butter-yellow SVG with unique
+   gradients. uiIcon supports arrow-left/right, chevron-right/down, close,
+   check, search, sync, plus, users, calendar, setup, review, model, followup,
+   external, shield, clock, target, info, more.
+*/
+
+/* Essential layout and component suggestions; merge with parent styling. */
+.ui-icon { flex: none; vertical-align: middle; }
+.lineup-star { flex: none; overflow: visible; }
+.header-inner, .main-nav, .header-context, .logo { display: flex; align-items: center; }
+.header-inner { gap: 28px; }
+.logo { gap: 8px; letter-spacing: -.045em; }
+.main-nav { gap: 4px; }
+.header-context { margin-left: auto; gap: 16px; min-width: 0; }
+.context-event { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.context-event small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nav-button, .sync-primary, .heading-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.page-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 26px; }
+.page-heading h1 { letter-spacing: -.045em; margin: 5px 0 8px; }
+.page-heading p { color: #787872; margin: 0; }
+.eyebrow, .control-label { font-size: 12px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: #85847d; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.section-heading p { color: #85847d; font-size: 13px; }
+.presets { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.preset-button { border-radius: 7px; font-size: 12px; padding: 7px 11px; }
+.preset-button.active { background: #f8edbb; border-color: #e8d984; color: #4c431d; }
+.objective-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.weight-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.weight-control { display: block; min-width: 0; }
+.weight-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+.pillar-name, .composition-title b { display: inline-flex; align-items: center; gap: 6px; }
+.pillar-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.weight-control input { width: 100%; }
+.review-meta { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.trust-control { display: flex; align-items: center; gap: 18px; font-size: 12px; }
+.trust-control strong { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.trust-control input { width: 100px; }
+.review-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #85847d; }
+.review-progress progress { width: 100px; height: 5px; accent-color: #d9b73d; }
+.capacity-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; font-size: 12px; color: #7b7a73; }
+.capacity-summary > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.review-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; align-items: start; gap: 22px; }
+.queue-column { min-width: 0; padding: 0; overflow: hidden; }
+/* Avoid unscoped aside styles: the room column is NOT the overlay drawer. */
+.room-column { position: static; inset: auto; width: auto; height: auto; padding: 0; transform: none; box-shadow: none; }
+.queue-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; }
+.queue-toolbar .tabs { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.queue-tab { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 7px; white-space: nowrap; }
+.tab-count { color: #96958e; font-size: 12px; font-variant-numeric: tabular-nums; }
+.queue-search { display: flex; align-items: center; gap: 6px; max-width: 175px; color: #97968f; }
+.queue-search input { width: 100%; min-width: 0; font-size: 12px; }
+.scroll { overflow: auto; }
+.review-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.review-table th { font-size: 12px; font-weight: 550; color: #8b8a83; text-align: left; line-height: 1.35; padding: 11px 9px; }
+.review-table td { vertical-align: middle; padding: 15px 9px; border-top: 1px solid #efeeea; font-size: 12px; }
+.review-table tbody tr { cursor: pointer; transition: background 150ms ease; }
+.review-table tbody tr:hover { background: #faf9f6; }
+.review-table tbody tr[aria-selected="true"] { background: #fff8d9; box-shadow: inset 3px 0 #e1be49; }
+.review-table .col-rank { width: 34px; text-align: center; color: #a2a199; font-size: 12px; }
+.review-table .col-applicant { width: 25%; }
+.review-table .col-verdict { width: 17%; }
+.review-table .col-total { width: 59px; }
+.review-table .col-pillar { width: 6.1%; }
+.review-table .col-suggestion { width: 112px; }
+.review-table .col-decision { width: 88px; }
+.applicant-cell { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.applicant-info { min-width: 0; }
+.applicant-name { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.applicant-name b { font-size: 13px; font-weight: 650; line-height: 1.4; color: #2d2d29; }
+.applicant-company { display: block; margin-top: 3px; font-size: 12px; color: #74736d; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; }
+.source-label { display: block; margin-top: 3px; font-size: 12px; color: #a3a198; }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; font-size: 12px; font-weight: 650; flex: none; background: #eeede8; color: #78766d; }
+.avatar-tone-0 { background: #ede7dd; color: #9c8160; }
+.avatar-tone-1 { background: #e5eae4; color: #788875; }
+.avatar-tone-2 { background: #e9e6ef; color: #8a7e9b; }
+.avatar-tone-3 { background: #e5e9ed; color: #7a8a98; }
+.avatar-tone-4 { background: #f0e6df; color: #a18673; }
+.avatar-large { width: 58px; height: 58px; border-radius: 17px; font-size: 18px; }
+.row-flags:empty, .applicant-flags:empty { display: none; }
+.row-flags { font-size: 12px; color: #a58a60; line-height: 1.45; }
+.row-flags button { font-size: 12px; padding: 0; border: 0; background: none; text-align: left; color: #8b7c5f; }
+.new-label, .priority-label { font-size: 12px; border-radius: 4px; padding: 2px 4px; font-weight: 550; }
+.new-label { background: #e9f2e9; color: #57835a; }
+.priority-label { background: #fbf1cc; color: #9b833f; }
+.verdict-line { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.verdict { font-size: 12px; font-weight: 650; }
+.verdict.accept { color: #658068; }
+.verdict.waitlist { color: #a28545; }
+.verdict.decline { color: #a77a73; }
+.verdict-line small { font-size: 12px; color: #96958e; }
+.verdict-reason { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; color: #929089; line-height: 1.5; margin-top: 5px; }
+.fit-score { font-size: 21px; font-weight: 650; letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: #33332e; }
+.fit-score small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: #a3a198; }
+.score-source { display: block; font-size: 12px; color: #a3a198; }
+.score-cell { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+.score-bar { display: block; width: 30px; max-width: 100%; height: 3px; background: #efeeea; border-radius: 3px; overflow: hidden; }
+.score-bar i { display: block; height: 100%; border-radius: inherit; }
+.score-value { font-size: 12px; font-variant-numeric: tabular-nums; color: #69685f; }
+.suggestion, .decision { display: inline-flex; align-items: center; white-space: nowrap; font-size: 12px; line-height: 1.4; border-radius: 6px; padding: 4px 7px; }
+.suggestion { border: 1px solid #deddd5; background: transparent; }
+.suggestion.accept { color: #5f8162; border-color: #bfd0bf; }
+.suggestion.waitlist { color: #9b8047; border-color: #ded0aa; }
+.suggestion.decline { color: #a37670; border-color: #e0c7c1; }
+.decision { font-weight: 650; border: 1px solid transparent; }
+.decision.accept { color: #497650; background: #e8f1e8; }
+.decision.waitlist { color: #937538; background: #f7edd1; }
+.decision.decline { color: #9b655f; background: #f5e7e4; }
+.decision.imported { color: #807e75; background: #f2f1ed; }
+.decision-pending { color: #b9b6ab; }
+.queue-footer { padding: 14px 18px; border-top: 1px solid #eeede8; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.queue-footer > small { font-size: 12px; color: #9c998d; }
+.live-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.simulate-registration { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.room-heading, .composition-title { display: flex; align-items: center; justify-content: space-between; }
+.forecast h2 { font-size: 20px; font-weight: 600; line-height: 1.4; letter-spacing: -.035em; }
+.attendance-range { color: #6d6035; }
+.forecast-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 14px 0; border-top: 1px solid #edebe4; border-bottom: 1px solid #edebe4; }
+.forecast-stats strong { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.forecast-stats small, .planning-label { font-size: 12px; color: #a09d91; }
+.forecast-warning { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; line-height: 1.6; }
+.room-composition { display: grid; grid-template-columns: 1fr; gap: 19px; }
+.composition-title b { font-size: 12px; font-weight: 600; }
+.composition-title strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.composition-title strong small { font-size: 12px; font-weight: 400; color: #a3a198; }
+.composition-estimate, .composition-detail { display: block; font-size: 12px; line-height: 1.6; color: #a09c90; margin: 5px 0; }
+.mix { display: flex; position: relative; width: 100%; height: 8px; margin: 7px 0; background: #eeede7; border-radius: 4px; overflow: hidden; }
+.mix > div { flex: none; height: 100%; background: var(--tone); }
+.mix > div:nth-child(2) { opacity: .3; }
+.mix > div:nth-child(3) { background: repeating-linear-gradient(135deg, transparent 0 2px, var(--tone) 2px 3px); opacity: .5; }
+.mix > i { position: absolute; width: 1px; height: 100%; background: #3d3b32; }
+.forecast-legend { margin: 16px 0; font-size: 12px; color: #a09c90; line-height: 1.6; }
+.forecast-legend > div { display: flex; gap: 9px; margin-top: 7px; }
+.forecast-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.forecast-legend i { width: 7px; height: 7px; background: #8b8a7f; border-radius: 2px; }
+.forecast-legend .legend-proposed { opacity: .3; }
+.forecast-legend .legend-waitlist { background: repeating-linear-gradient(135deg, transparent 0 2px, #8b8a7f 2px 3px); }
+.room-footer { display: flex; gap: 7px; align-items: flex-start; padding-top: 18px; margin-top: 18px; border-top: 1px solid #edebe4; color: #a09c90; font-size: 12px; line-height: 1.6; }
+.shade { position: fixed; inset: 0; z-index: 50; background: #22221d33; backdrop-filter: blur(2px); }
+.applicant-panel { position: fixed; inset: 0 0 0 auto; width: 480px; max-width: 100vw; z-index: 51; background: #fff; box-shadow: -20px 0 70px #28241b12; display: flex; flex-direction: column; padding: 0; animation: lineup-drawer-in 250ms cubic-bezier(.2,.8,.2,1); }
+.panel-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 28px 16px; }
+.panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 5px 28px 30px; }
+.panel-identity { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+.panel-identity h2 { margin: 0 0 5px; font-size: 26px; line-height: 1.2; letter-spacing: -.04em; }
+.panel-identity p { font-size: 12px; color: #7d7b70; margin: 0 0 5px; }
+.applicant-record { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 15px; margin: 15px 0; font-size: 12px; color: #99968a; }
+.applicant-record b { display: block; margin-top: 3px; font-weight: 500; color: #68665c; }
+.panel-recommendation { border: 1px solid #e9e4d6; background: #fdfbf5; border-radius: 12px; padding: 18px; margin: 20px 0; }
+.recommendation-heading, .recommendation-score { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.recommendation-score { margin-top: 13px; }
+.recommendation-score .suggestion { font-size: 12px; padding: 5px 9px; }
+.recommendation-score .fit-score { font-size: 28px; }
+.recommendation-reasons { margin: 12px 0; padding-left: 19px; font-size: 12px; line-height: 1.8; color: #716f61; }
+.verdict-detail, .applicant-summary { font-size: 12px; line-height: 1.7; color: #7d796d; }
+.total-reason { display: block; line-height: 1.6; color: #a19b8d; font-size: 12px; }
+.decision-note textarea { width: 100%; box-sizing: border-box; margin-top: 7px; min-height: 72px; font-size: 12px; resize: vertical; }
+.decision-actions { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; margin: 10px 0; }
+.decision-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; padding: 11px 12px; }
+.decision-action.accept { background: #f5dc79; color: #4d431f; border-color: #e4cc6a; }
+.decision-action.waitlist { background: #fbf7ea; color: #9b8146; border-color: #e7ddc0; }
+.decision-action.decline { background: #fff; color: #a4746c; border-color: #e6d8d2; }
+.decision-action kbd { font-size: 12px; opacity: .65; }
+.human-decision-note { display: block; margin-bottom: 24px; font-size: 12px; color: #a39f93; }
+.evidence-card { border-top: 1px solid #eeece5; padding: 18px 0; font-size: 12px; line-height: 1.7; }
+.evidence-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.evidence-heading b { display: inline-flex; align-items: center; gap: 6px; }
+.evidence-heading strong { font-weight: 600; color: var(--pillar-color); font-variant-numeric: tabular-nums; }
+.evidence-signals { display: grid; gap: 7px; margin: 12px 0; }
+.signal { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; }
+.evidence-quote { display: block; border-left: 2px solid #e4d7a6; background: #faf8f1; padding: 10px 13px; border-radius: 0 6px 6px 0; font-size: 12px; color: #827b68; }
+.evidence-source, .evidence-disclaimer { display: block; margin-top: 9px; font-size: 12px; color: #a29d91; }
+.answer-facts { display: grid; gap: 6px; font-size: 12px; color: #878172; }
+.decision-toast { position: fixed; z-index: 70; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 40px); padding: 11px 17px; border-radius: 12px; border: 1px solid #eee7d5; background: #fffef9; box-shadow: 0 8px 30px #29251c15; font-size: 12px; color: #68614f; animation: lineup-toast-in 250ms cubic-bezier(.2,.8,.2,1); }
+.decision-toast b { color: #474136; }
+.setup-layout { display: grid; gap: 20px; }
+.settings-disclosure summary { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.settings-disclosure summary .ui-icon:last-child { margin-left: auto; }
+.settings-disclosure[open] summary > .ui-icon:last-child { transform: rotate(180deg); }
+.event-detail-fields, .scoring-note-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.eligibility-rule { display: grid; grid-template-columns: 1fr 1fr 1.5fr auto; gap: 10px; margin-bottom: 10px; }
+.model-card-heading { display: flex; align-items: center; justify-content: space-between; }
+.model-card-heading h2 { display: flex; align-items: center; gap: 8px; }
+.auc-table { table-layout: fixed; width: 100%; margin: 17px 0; }
+.auc-table th { font-size: 12px; color: #969084; font-weight: 500; }
+.auc-cell strong { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.045em; }
+.auc-cell.learned strong { color: var(--pillar-color); }
+.auc-bar { display: block; height: 4px; background: #f0eee7; border-radius: 3px; margin-top: 9px; overflow: hidden; }
+.auc-bar i { display: block; height: 100%; background: #b6b3a7; }
+.auc-cell.learned .auc-bar i { background: var(--pillar-color); }
+.coefficient { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; font-size: 12px; margin: 12px 0; }
+.coefficient-meter { grid-column: 1 / -1; height: 3px; background: #f0eee7; border-radius: 3px; overflow: hidden; }
+.coefficient-meter i { display: block; height: 100%; background: #8da185; opacity: .5; }
+.coefficient.negative .coefficient-meter i { background: #b49385; }
+.methodology-note, .learning-finding { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; line-height: 1.7; }
+.learning-finding h2 { font-size: 14px; font-weight: 550; line-height: 1.7; }
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.owner-column { background: #f5f4ef; border: 1px solid #e9e7df; border-radius: 14px; padding: 15px; }
+.owner-header { display: flex; align-items: center; gap: 10px; padding: 4px 2px 15px; }
+.owner-header h2 { font-size: 14px; margin: 0 0 3px; }
+.owner-header small { font-size: 12px; color: #969184; }
+.owner-header .count-badge { margin-left: auto; }
+.owner-guests { display: grid; gap: 10px; }
+.guest-card { background: #fff; border: 1px solid #e9e6dc; border-radius: 10px; padding: 14px; }
+.guest-card > summary { list-style: none; cursor: pointer; }
+.guest-card > summary::-webkit-details-marker { display: none; }
+.guest-identity { display: flex; align-items: center; gap: 9px; }
+.guest-identity > div { min-width: 0; flex: 1; }
+.guest-identity b { font-size: 12px; }
+.guest-identity small { display: block; font-size: 12px; color: #938b7d; margin-top: 3px; }
+.guest-identity > .ui-icon { width: 13px; height: 13px; color: #aaa294; }
+.guest-card[open] .guest-identity > .ui-icon { transform: rotate(180deg); }
+.guest-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 11px; }
+.pillar-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #817a6a; }
+.pillar-chip i { width: 5px; height: 5px; border-radius: 50%; background: var(--pillar-color); }
+.pillar-chip b { color: var(--pillar-color); margin-left: 3px; }
+.draft-status { font-size: 12px; color: #a39884; }
+.guest-brief { border-top: 1px solid #eeeae0; margin-top: 14px; padding-top: 14px; font-size: 12px; line-height: 1.7; color: #827868; }
+.guest-brief h3 { font-size: 12px; font-weight: 650; color: #5e574a; }
+.draft-copy { background: #faf8f1; border-radius: 7px; padding: 12px; }
+.draft-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; }
+.draft-footer small { font-size: 12px; color: #a09784; }
+.simulation-label, .simulation-complete { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #9c8c69; }
+.outcome-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.outcome-stat { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: #9a917d; }
+.outcome-stat strong { font-size: 34px; letter-spacing: -.055em; font-weight: 550; color: #494436; }
+.outcome-stat small { font-size: 12px; color: #b3aa96; }
+.pillar-breakdown { display: flex; flex-wrap: wrap; gap: 19px; padding-top: 18px; margin-top: 18px; border-top: 1px solid #ede8dc; }
+.empty-state { text-align: center; padding: 40px 20px; color: #a49b88; }
+.empty-state .ui-icon { margin-bottom: 10px; }
+.empty-state h3 { font-size: 14px; font-weight: 550; color: #7d7566; }
+.empty-state p { font-size: 12px; }
+@keyframes lineup-drawer-in { from { transform: translateX(22px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes lineup-toast-in { from { transform: translate(-50%, 8px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@media (max-width: 1600px) { .review-table .col-secondary { display: none; } }
+@media (max-width: 1180px) {
+  .header-context .context-event { display: none; }
+  .review-layout { grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; }
+  .queue-toolbar { flex-wrap: wrap; }
+  .review-table .col-applicant { width: 27%; }
+  .review-table .col-verdict { width: 17%; }
+  .review-table .col-suggestion { width: 105px; }
+  .review-table .col-decision { width: 78px; }
+  .applicant-name b { font-size: 12px; }
+  .review-meta { flex-wrap: wrap; }
+}
+@media (max-width: 960px) {
+  .review-layout { grid-template-columns: 1fr; }
+  .room-column { order: 2; }
+  .room-composition { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .main-nav .nav-button > .ui-icon { display: none; }
+  .header-inner { gap: 15px; }
+  .weight-grid { gap: 16px; }
+}
+@media (max-width: 680px) {
+  .page-heading { align-items: flex-start; flex-direction: column; gap: 15px; }
+  .header-inner { flex-wrap: wrap; }
+  .main-nav { order: 3; width: 100%; }
+  .header-context { gap: 7px; }
+  .objective-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .weight-grid, .event-detail-fields, .scoring-note-grid { grid-template-columns: 1fr 1fr; }
+  .trust-control { flex-wrap: wrap; }
+  .review-table { min-width: 800px; }
+  .board { grid-template-columns: 1fr; }
+  .room-composition { grid-template-columns: 1fr; }
+  .outcome-grid { grid-template-columns: 1fr 1fr; }
+  .panel-scroll { padding-left: 22px; padding-right: 22px; }
+  .eligibility-rule { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .applicant-panel, .decision-toast { animation: none; }
+  .review-table tbody tr { transition: none; }
+}
+
+/* Lineup Events + registration-form presentation. Append after the shared baseline. */
+.calendar-header {
+  background: #fff;
+  border-bottom: 1px solid #e9e7df;
+  color: #252622;
+}
+.calendar-header .header-inner {
+  display: flex;
+  align-items: center;
+  gap: 38px;
+  max-width: 1300px;
+  min-height: 80px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+.calendar-header .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #252622;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -1.1px;
+  white-space: nowrap;
+}
+.calendar-header span,
+.calendar span,
+.formSetup span {
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+.calendar-header .logo > svg { width: 32px; height: 32px; flex: none; }
+.calendar-header .main-nav { display: flex; align-items: center; align-self: stretch; }
+.calendar-header .main-nav .active {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: #f6f4ed;
+  color: #252622;
+  font-size: 13px;
+  font-weight: 650;
+}
+.calendar-header .header-context { display: flex; align-items: center; gap: 11px; margin-left: auto; }
+.calendar-header .header-context small { display: block; margin: 0 0 1px; color: #8a8b82; font-size: 12px; line-height: 1.4; }
+.calendar-header .header-context b { font-size: 12px; font-weight: 620; }
+.calendar-header .calendar-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid #e3e1d5;
+  border-radius: 50%;
+  background: #f4f1df;
+  color: #655f43;
+  font-size: 13px;
+  font-weight: 700;
+}
+.calendar-header .calendar-demo { color: #909187; font-size: 12px; font-weight: 450; }
+main.calendar {
+  max-width: 1220px;
+  width: calc(100% - 80px);
+  min-height: 80vh;
+  margin: 0 auto;
+  padding: 46px 0 30px;
+  color: #252622;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.calendar .calendar-intro { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-bottom: 35px; }
+.calendar .section-kicker,
+.formSetup .section-kicker { margin: 0 0 9px; color: #999b8f; font-size: 12px; font-weight: 700; letter-spacing: 1.7px; line-height: 1.4; }
+.calendar h1 { margin: 0 0 11px; font-size: 43px; font-weight: 720; letter-spacing: -1.9px; line-height: 1.08; }
+.calendar .calendar-guidance { max-width: 640px; margin: 0; color: #7c7e74; font-size: 13px; line-height: 1.7; }
+.calendar .calendar-total { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 9px 12px; border: 1px solid #e6e4dc; border-radius: 9px; color: #6d7065; background: #fcfbf8; font-size: 12px; }
+.calendar .calendar-total svg { width: 16px; height: 16px; }
+.calendar .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.calendar .event-section-heading { display: flex; align-items: center; gap: 11px; grid-column: 1 / -1; margin: 0 0 -6px; }
+.calendar .event-section-heading:not(:first-child) { margin-top: 16px; }
+.calendar .event-section-heading h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.3px; }
+.calendar .event-section-heading > span { padding: 2px 7px; border: 1px solid #e8e6de; border-radius: 5px; background: #fcfbf8; color: #929488; font-size: 12px; line-height: 1.5; }
+.calendar .event-section-heading > div { height: 1px; flex: 1; margin-left: 3px; background: #e6e4dc; }
+.calendar .event-card-shell { display: flex; min-width: 0; }
+.calendar .event-card-shell.featured { grid-column: 1 / -1; }
+.calendar .eventcard {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #e5e4db;
+  border-radius: 16px;
+  background: #fff;
+  color: #252622;
+  text-align: left;
+  font-weight: 400;
+  box-shadow: 0 2px 4px #34372803, 0 8px 24px #34372803;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.calendar .eventcard:hover { border-color: #cfccbb; background: #fff; color: #252622; transform: translateY(-2px); box-shadow: 0 9px 26px #3437280c; }
+.calendar .eventcard:focus-visible { outline: 3px solid #9c8a33; outline-offset: 4px; }
+.calendar .eventcard > .event-art { position: relative; padding: 0; overflow: hidden; background: #f0eee3; }
+.calendar .eventcard img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.calendar .eventcard > .event-card-body { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 21px 22px 0; }
+.calendar .featured > .eventcard { display: grid; grid-template-columns: 48% minmax(0, 1fr); grid-column: 1 / -1; border-radius: 18px; }
+.calendar .featured .event-art { min-height: 440px; }
+.calendar .featured img { position: absolute; inset: 0; aspect-ratio: auto; }
+.calendar .featured .event-card-body { padding: 30px 34px 0; }
+.calendar .event-card-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.calendar .event-date-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 47px; height: 53px; flex: none; overflow: hidden; border: 1px solid #e7e5dc; border-radius: 9px; background: #fdfcf8; }
+.calendar .event-date-tile > span { color: #939487; font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; line-height: 1.3; }
+.calendar .event-date-tile b { color: #3e4036; font-size: 23px; font-weight: 650; letter-spacing: -.8px; line-height: 1.2; }
+.calendar .event-status { display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid #e9e6dd; border-radius: 6px; background: #f7f6f0; color: #888a7e; font-size: 12px; font-weight: 600; }
+.calendar .event-status.is-upcoming { border-color: #ece1a6; background: #fff4bf; color: #7f6b21; }
+.calendar .event-title-block { min-width: 0; }
+.calendar .event-datetime { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 0 0 7px; color: #7d8073; font-size: 12px; line-height: 1.55; }
+.calendar .event-timezone { color: #a0a295; }
+.calendar .eventcard h2 { margin: 0 0 8px; font-size: 21px; font-weight: 690; letter-spacing: -.7px; line-height: 1.2; overflow-wrap: anywhere; }
+.calendar .featured h2 { font-size: 34px; letter-spacing: -1.25px; }
+.calendar .event-location { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: #85877a; font-size: 12px; line-height: 1.55; }
+.calendar .event-location svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.calendar .event-details { display: flex; flex-wrap: wrap; gap: 5px 13px; padding: 15px 0 0; color: #8b8d81; font-size: 12px; line-height: 1.6; }
+.calendar .event-details b { color: #626658; font-weight: 600; }
+.calendar .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 15px 0 14px; padding-top: 14px; border-top: 1px solid #eeede6; }
+.calendar .event-stat { min-width: 0; }
+.calendar .stats b { color: #55594c; font-size: 23px; font-weight: 600; letter-spacing: -.8px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.calendar .stats small { margin: 4px 0 0; color: #919386; font-size: 12px; line-height: 1.4; }
+.calendar .pending-stat b { color: #9b7c22; }
+.calendar .event-review { margin-top: auto; padding-bottom: 18px; }
+.calendar .event-review-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 7px; color: #929487; font-size: 12px; line-height: 1.4; }
+.calendar .event-review-label > span:last-child { color: #7a7d70; font-variant-numeric: tabular-nums; }
+.calendar .event-review-track { overflow: hidden; height: 4px; border-radius: 10px; background: #f0eee4; }
+.calendar .event-review-track > div { height: 100%; border-radius: inherit; background: #ccbb6c; }
+.calendar .event-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-height: 52px; margin-top: 0; border-top: 1px solid #eeede6; }
+.calendar .event-fresh { display: inline-flex; align-items: center; gap: 5px; color: #a1a395; font-size: 12px; line-height: 1.4; }
+.calendar .event-fresh.accept { padding: 4px 7px; border-radius: 5px; background: #edf5e8; color: #647958; }
+.calendar .fresh-dot { width: 4px; height: 4px; flex: none; border-radius: 50%; background: #7a9764; }
+.calendar .event-card-cta { display: inline-flex; align-items: center; gap: 7px; flex: none; color: #535748; font-size: 12px; font-weight: 650; }
+.calendar .event-card-cta svg { width: 16px; height: 16px; transition: transform .18s ease; }
+.calendar .featured .event-card-cta { gap: 10px; font-size: 12px; }
+.calendar .featured .event-card-cta svg { width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: #f6ebaa; }
+.calendar .eventcard:hover .event-card-cta svg { transform: translateX(2px); }
+.calendar .past-event .event-card-top { margin-bottom: 12px; }
+.calendar .past-event .event-date-tile { width: 38px; height: 43px; border-radius: 7px; }
+.calendar .past-event .event-date-tile b { font-size: 19px; }
+.calendar .past-event .eventcard h2 { font-size: 21px; }
+.calendar .plusNote { margin: 24px 0 0; padding-top: 17px; border-top: 1px solid #e9e7de; color: #a0a295; font-size: 12px; line-height: 1.6; }
+.calendar .calendar-empty { grid-column: 1 / -1; padding: 60px 25px; border: 1px dashed #dedbce; border-radius: 15px; color: #848779; background: #fff; text-align: center; }
+
+/* All form rules stay within the existing .formSetup integration point. */
+.formSetup {
+  margin: 24px 0;
+  padding: 27px 28px 22px;
+  border: 1px solid #e4e3d9;
+  border-radius: 15px;
+  background: #fff;
+  color: #30332b;
+  box-shadow: 0 3px 15px #383b2903;
+}
+.formSetup .form-section-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 10px; }
+.formSetup h2 { margin: 0; color: #30332b; font-size: 22px; font-weight: 670; letter-spacing: -.65px; line-height: 1.3; }
+.formSetup .form-question-count { flex: none; padding: 6px 10px; border: 1px solid #e7e4d4; border-radius: 6px; background: #f8f5e8; color: #8c8052; font-size: 12px; font-weight: 600; }
+.formSetup .form-intro { margin: 0; color: #8b8e80; font-size: 12px; line-height: 1.7; }
+.formSetup .form-mappings { margin-top: 21px; padding: 0; overflow: hidden; border: 1px solid #e7e5dc; border-radius: 10px; background: #fdfcf9; }
+.formSetup .form-mappings summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px 17px; color: #595e4f; list-style: none; }
+.formSetup .form-mappings summary::-webkit-details-marker { display: none; }
+.formSetup .form-mappings summary::marker { content: ""; }
+.formSetup .form-mappings summary:hover { background: #f7f5eb; }
+.formSetup .form-mappings summary:focus-visible { outline: 2px solid #ad983e; outline-offset: -3px; }
+.formSetup .form-mappings[open] summary { margin: 0; border-bottom: 1px solid #e7e5dc; }
+.formSetup .mapping-summary-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
+.formSetup .mapping-summary-copy b { font-size: 12px; font-weight: 630; }
+.formSetup .mapping-summary-copy > span { color: #9b9d8f; font-size: 12px; font-weight: 450; }
+.formSetup .mapping-chevron { width: 17px; height: 17px; flex: none; color: #8f9383; transition: transform .18s ease; }
+.formSetup .form-mappings[open] .mapping-chevron { transform: rotate(180deg); }
+.formSetup .mapping-table { padding: 0 17px; background: #fff; }
+.formSetup .mapping { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(105px, .8fr) minmax(130px, 1fr); align-items: center; gap: 15px; margin: 0; padding: 13px 0; border-bottom: 1px solid #eeede6; color: #646959; font-size: 12px; font-weight: 450; }
+.formSetup .mapping:last-child { border-bottom: 0; }
+.formSetup .mapping-question { display: flex; align-items: flex-start; gap: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.formSetup .mapping-index { min-width: 18px; margin-top: 1px; color: #b1b3a6; font-size: 12px; font-variant-numeric: tabular-nums; }
+.formSetup .mapping-evidence { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.formSetup .mapping-confidence { display: inline-flex; align-items: center; margin: 0; padding: 3px 6px; border-radius: 4px; background: #f3f1e7; color: #82784d; font-size: 12px; line-height: 1.5; }
+.formSetup .mapping-confidence.confidence-high,
+.formSetup .mapping-confidence.confidence-confirmed { background: #edf4e8; color: #697f56; }
+.formSetup .mapping-confidence.confidence-low { background: #fff3d8; color: #a17f32; }
+.formSetup .mapping-confidence.confidence-medium { background: #f5f0df; color: #988653; }
+.formSetup .mapping-source { margin: 0 0 0 5px; color: #a0a393; font-size: 12px; }
+.formSetup .mapping select { width: 100%; min-width: 0; padding: 8px 10px; border-color: #e0e1d7; border-radius: 6px; background-color: #fff; color: #606650; font-size: 12px; }
+.formSetup .mapping select:focus-visible { outline: 2px solid #b6a454; outline-offset: 2px; }
+.formSetup .form-subsection-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 29px 0 15px; }
+.formSetup .form-subsection-heading .section-kicker { margin-bottom: 6px; font-size: 12px; letter-spacing: 1.3px; }
+.formSetup h3 { margin: 0; color: #454b3c; font-size: 16px; font-weight: 650; letter-spacing: -.35px; line-height: 1.3; }
+.formSetup .form-subsection-heading > small { margin: 0 0 1px; color: #a0a391; font-size: 12px; }
+.formSetup .coverage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; margin: 0; }
+.formSetup .coverage .pillar-coverage { min-width: 0; margin: 0; padding: 15px 15px 13px; border: 1px solid #e9e7de; border-radius: 10px; background: #fdfcf9; }
+.formSetup .coverage-title { display: flex; align-items: center; gap: 7px; min-height: 18px; }
+.formSetup .coverage-title > b { font-size: 12px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
+.formSetup .coverage-dot { display: block; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--pillar-color); }
+.formSetup .coverage-metric { margin: 12px 0 11px; }
+.formSetup .coverage-metric > b { font-size: 26px; font-weight: 600; letter-spacing: -.8px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.formSetup .coverage-metric > b > span { color: #b2b3a6; font-size: 14px; font-weight: 450; letter-spacing: -.3px; }
+.formSetup .coverage-metric small { margin: 1px 0 0; color: #a1a394; font-size: 12px; }
+.formSetup .coverage-progress { overflow: hidden; height: 5px; border-radius: 5px; background: #ecebe3; }
+.formSetup .coverage-progress > div { height: 100%; border-radius: inherit; background: var(--pillar-color); }
+.formSetup .coverage-note { margin: 10px 0 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.formSetup .coverage-gap { color: #a48649; }
+.formSetup .coverage-complete { color: #839376; }
+.formSetup .suggestion-heading { margin-top: 30px; }
+.formSetup .lengthWarning { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 12px; padding: 11px 13px; border: 1px solid #f0e4be; border-radius: 8px; background: #fff8e6; color: #9a7c37; font-size: 12px; line-height: 1.6; }
+.formSetup .warning-mark { display: inline-grid; place-items: center; width: 15px; height: 15px; flex: none; margin-top: 1px; border: 1px solid #c4a461; border-radius: 50%; font-size: 12px; font-weight: 700; line-height: 1; }
+.formSetup .suggestion-guidance { max-width: 800px; margin: 0 0 16px; color: #909383; font-size: 12px; line-height: 1.75; }
+.formSetup .question-suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.formSetup .question-suggestion { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 16px 17px 14px; border: 1px solid #e6e6db; border-radius: 10px; background: #fff; }
+.formSetup .question-suggestion.is-kept { border-color: #d9e1cc; background: #fcfdf9; }
+.formSetup .suggestion-topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+.formSetup .suggestion-number { color: #aaa993; font-size: 12px; font-weight: 600; letter-spacing: .3px; }
+.formSetup .suggestion-topline small { margin: 0; padding: 2px 6px; border-radius: 4px; background: #f7f6ef; color: #a0a38e; font-size: 12px; }
+.formSetup .suggestion-wording { display: block; color: #535b46; font-size: 12px; font-weight: 620; line-height: 1.65; overflow-wrap: anywhere; }
+.formSetup .suggestion-options { margin: 6px 0 0; color: #9da18e; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.formSetup .suggestion-unlocks { margin: 9px 0 15px; color: #969c85; font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+.formSetup .suggestion-unlocks > span { color: #7d876c; font-weight: 600; }
+.formSetup .suggestion-actions { align-items: center; gap: 7px; margin: auto 0 0; padding-top: 12px; border-top: 1px solid #f0efe7; }
+.formSetup .suggestion-actions button,
+.formSetup .suggestion-actions .button { padding: 6px 9px; border: 1px solid #e5e4d8; border-radius: 6px; background: #fff; color: #898d7a; font-size: 12px; font-weight: 550; line-height: 1.6; text-decoration: none; white-space: normal; }
+.formSetup .suggestion-actions .suggestion-keep { border-color: #e7db9b; background: #fff3b6; color: #8d792b; }
+.formSetup .suggestion-actions .suggestion-keep.active { border-color: #d7e2ca; background: #edf4e5; color: #72845d; }
+.formSetup .suggestion-actions .suggestion-luma { margin-left: auto; border-color: transparent; background: transparent; color: #8c917c; }
+.formSetup .suggestion-actions button:hover,
+.formSetup .suggestion-actions .button:hover { border-color: #d2caa7; background: #f7f3e3; color: #77683b; }
+.formSetup .suggestion-actions button:focus-visible,
+.formSetup .suggestion-actions a:focus-visible { outline: 2px solid #ac963d; outline-offset: 3px; }
+.formSetup .suggestion-empty { grid-column: 1 / -1; margin: 0; padding: 20px 16px; border: 1px dashed #e1e4d6; border-radius: 9px; background: #fcfdf9; color: #869577; font-size: 12px; }
+.formSetup .form-copy-status { margin: 13px 0 0; color: #788967; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.formSetup .form-copy-status:empty { display: none; }
+
+@media (max-width: 1280px) {
+  .calendar-header .header-inner { padding-inline: 32px; }
+  main.calendar { width: calc(100% - 64px); }
+  .calendar .featured .event-card-body { padding: 26px 28px 0; }
+  .calendar .featured h2 { font-size: 31px; }
+  .calendar .past-event .event-card-body { padding-inline: 18px; }
+  .calendar .event-card-footer { flex-wrap: wrap; gap: 6px 10px; padding: 12px 0; }
+  .formSetup .suggestion-actions .suggestion-luma { margin-left: 0; }
+}
+@media (max-width: 900px) {
+  .calendar-header .header-inner { min-height: 74px; gap: 26px; padding-inline: 24px; }
+  main.calendar { width: calc(100% - 48px); padding-top: 35px; }
+  .calendar .calendar-intro { gap: 20px; align-items: flex-start; }
+  .calendar .calendar-total { margin-top: 8px; }
+  .calendar .calendar-guidance { max-width: 480px; }
+  .calendar .cards { grid-template-columns: 1fr; gap: 18px; }
+  .calendar .featured > .eventcard { grid-template-columns: 45% minmax(0, 1fr); }
+  .calendar .featured .event-card-body { padding: 23px 23px 0; }
+  .calendar .featured h2 { font-size: 27px; }
+  .calendar .past-event > .eventcard { display: grid; grid-template-columns: 33% minmax(0, 1fr); }
+  .calendar .past-event .event-art { min-height: 300px; }
+  .calendar .past-event img { position: absolute; inset: 0; aspect-ratio: auto; }
+  .calendar .past-event .event-card-body { padding: 19px 23px 0; }
+  .calendar .past-event .event-card-top { margin-bottom: 8px; }
+  .calendar .past-event .event-details { padding-top: 10px; }
+  .calendar .past-event .stats { margin-top: 10px; padding-top: 10px; }
+  .calendar .past-event .event-review { padding-bottom: 12px; }
+  .formSetup { padding: 23px; }
+  .formSetup .coverage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .formSetup .question-suggestions { grid-template-columns: 1fr; }
+  .formSetup .suggestion-actions .suggestion-luma { margin-left: auto; }
+}
+@media (max-width: 740px) {
+  .calendar-header .header-inner { gap: 15px; min-height: 68px; padding-inline: 18px; }
+  .calendar-header .logo { width: auto; gap: 7px; font-size: 22px; }
+  .calendar-header .logo > svg { width: 27px; height: 27px; }
+  .calendar-header .main-nav .active { padding: 7px 10px; font-size: 12px; }
+  .calendar-header .header-context { gap: 7px; }
+  .calendar-header .calendar-avatar { display: none; }
+  .calendar-header .header-context b { font-size: 12px; }
+  .calendar-header .header-context small { display: block; font-size: 12px; }
+  .calendar-header .calendar-demo { display: block; font-size: 12px; }
+  main.calendar { width: calc(100% - 36px); padding: 28px 0 24px; }
+  .calendar .calendar-intro { flex-direction: column; gap: 16px; margin-bottom: 25px; }
+  .calendar h1 { font-size: 36px; letter-spacing: -1.5px; }
+  .calendar .calendar-guidance { font-size: 12px; }
+  .calendar .calendar-total { margin-top: 0; padding: 7px 10px; }
+  .calendar .event-section-heading h2 { font-size: 15px; }
+  .calendar .featured > .eventcard,
+  .calendar .past-event > .eventcard { display: flex; flex-direction: column; border-radius: 13px; }
+  .calendar .featured .event-art,
+  .calendar .past-event .event-art { min-height: 0; }
+  .calendar .featured img,
+  .calendar .past-event img { position: static; aspect-ratio: 16 / 10; }
+  .calendar .featured .event-card-body,
+  .calendar .past-event .event-card-body { padding: 21px 20px 0; }
+  .calendar .featured h2 { font-size: 28px; }
+  .calendar .eventcard h2 { font-size: 23px; }
+  .calendar .event-card-footer { min-height: 52px; }
+  .calendar .event-fresh { font-size: 12px; }
+  .calendar .event-card-cta { font-size: 12px; }
+  .calendar .plusNote { font-size: 12px; }
+  .formSetup { margin: 20px 0; padding: 20px 16px; border-radius: 12px; }
+  .formSetup .form-section-header { align-items: flex-start; gap: 10px; }
+  .formSetup h2 { font-size: 19px; }
+  .formSetup .form-question-count { padding: 5px 7px; font-size: 12px; }
+  .formSetup .section-kicker { font-size: 12px; letter-spacing: 1.2px; }
+  .formSetup .form-intro { font-size: 12px; }
+  .formSetup .form-mappings summary { padding: 13px; }
+  .formSetup .mapping-table { padding: 0 13px; }
+  .formSetup .mapping { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 14px 0; }
+  .formSetup .mapping-question { font-size: 12px; }
+  .formSetup .mapping-evidence { flex-direction: row; align-items: center; margin-left: 29px; }
+  .formSetup .mapping select { margin-left: 29px; width: calc(100% - 29px); }
+  .formSetup .form-subsection-heading { gap: 12px; margin-top: 25px; }
+  .formSetup .form-subsection-heading > small { flex: none; font-size: 12px; }
+  .formSetup .coverage { gap: 9px; }
+  .formSetup .coverage .pillar-coverage { padding: 12px; }
+  .formSetup .coverage-title > b { font-size: 12px; }
+  .formSetup .coverage-metric > b { font-size: 24px; }
+  .formSetup .question-suggestion { padding: 15px 13px 13px; }
+  .formSetup .suggestion-actions { gap: 6px; }
+  .formSetup .suggestion-actions .suggestion-luma { margin-left: 0; }
+  .formSetup .lengthWarning { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar .eventcard,
+  .calendar .event-card-cta svg,
+  .formSetup .mapping-chevron { transition: none; }
+  .calendar .eventcard:hover,
+  .calendar .eventcard:hover .event-card-cta svg { transform: none; }
+}
+
+/* Final shared layout and accessibility refinements. */
+.header-inner{max-width:1552px;gap:22px}.calendar-header .header-inner{max-width:1552px;min-height:76px}.logo{font-size:25px;letter-spacing:-1.3px}.main-nav .nav-button{font-size:13px}.header-context .context-event{max-width:190px}.context-event small{font-size:12px;color:#78806d}.review-controls{margin-bottom:18px}.review-controls .objective-controls{display:block}.objective-heading{margin-bottom:15px}.objective-heading .control-label{font-size:11px;color:#7b846d;letter-spacing:1px}.weight-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:0 0 16px;gap:25px}.weight-label{font-size:13px}.weight-control strong{font-size:13px}.review-meta{padding-top:13px;min-height:43px}.trust-control{width:auto!important;display:flex;gap:12px}.trust-control input{width:110px;height:12px;margin:0}.review-capacity .capacity-summary{margin:9px 0 0;gap:15px;font-size:12px}.review-layout{grid-template-columns:minmax(0,1fr) 290px;gap:20px}.queue-column{margin:0;border-radius:16px;box-shadow:var(--shadow)}.room-column{position:sticky;top:96px}.queue-toolbar{padding:14px 16px;gap:12px;align-items:center}.queue-toolbar .tabs{margin:0;border:0;padding:0;flex-wrap:nowrap}.queue-tab{padding:7px 8px!important;font-size:12px}.tab-count{font-size:11px}.queue-search{display:flex;flex:0 1 170px;max-width:170px;min-width:120px;color:#8a927d;gap:4px}.queue-search input{padding:8px;font-size:12px;margin:0!important;max-width:100%;width:100%}.queue-search>.ui-icon{width:15px}.queue-search input[type=search]{border:0;background:#f5f7ef}.queue-column .scroll{border:0;border-radius:0;margin:0;max-height:51vh;box-shadow:none}.review-table{table-layout:fixed;min-width:780px}.review-table th{font-size:11px;padding:12px 8px;background:#f8faf3;color:#78846b;white-space:normal}.review-table td{padding:13px 8px;white-space:normal;vertical-align:middle}.review-table .col-rank{width:30px;font-size:11px}.review-table .col-applicant{width:23%}.review-table .col-verdict{width:19%}.review-table .col-total{width:55px}.review-table .col-pillar{width:6.4%;font-size:11px}.review-table .col-suggestion{width:107px}.review-table .col-decision{width:80px}.col-pillar .pillar-dot{margin-right:3px}.applicant-cell{align-items:center;gap:8px}.applicant-name{display:block;max-width:none;overflow:visible}.applicant-name b{font-size:13px;letter-spacing:-.15px}.applicant-company{max-width:none!important;white-space:normal!important;font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.source-label,.row-flags{font-size:11px;color:#87937c}.avatar{width:31px;height:31px;border-radius:50%;font-size:11px}.avatar-tone-0{background:#f1eddf;color:#937f47}.avatar-tone-1{background:#e8efdf;color:#6c8253}.avatar-tone-2{background:#eaece1;color:#7e8665}.avatar-tone-3{background:#e8ece5;color:#74836c}.avatar-tone-4{background:#f4eadd;color:#9c8062}.fit-score{font-size:19px;color:#3c4c2e}.score-source{font-size:10px;color:#8c977f}.score-cell{gap:5px}.score-bar{height:4px;width:32px}.score-bar i{width:auto;margin:0}.score-value{font-size:11px}.verdict-line small{font-size:11px;color:#8a947e}.verdict-reason{font-size:11px;color:#86917a;line-height:1.4}.verdict{background:transparent;padding:0;border-radius:0;font-size:12px}.suggestion{font-size:11px;opacity:1;padding:4px 6px;background:transparent}.suggestion.accept{color:#4f7856;border-color:#c1d2bd}.suggestion.waitlist{color:#90702c;border-color:#e1d2a8}.suggestion.decline{color:#a76959;border-color:#e2c6bd}.decision{font-size:11px;padding:4px 6px;font-weight:650}.decision.accept{color:white;background:#457a4e}.decision.waitlist{color:white;background:#94752d}.decision.decline{color:white;background:#b66f5c}.decision.imported{color:#68735b;background:#edf1e6}.queue-footer{padding:12px 16px;gap:8px}.queue-footer>small{font-size:11px;color:#8d9881}.simulate-registration{font-size:11px;padding:7px 10px}.forecast{background:#eff3e7;padding:21px;border-color:#dfe6d2}.forecast h2{font-size:20px;line-height:1.4;color:#485e32}.forecast .eyebrow{font-size:11px;color:#85966f;letter-spacing:1px}.attendance-range{color:#627b3f;font-variant-numeric:tabular-nums}.forecast-stats{border-color:#dce5cd;margin-top:14px}.forecast-stats strong{color:#596f3c;font-size:23px;letter-spacing:-.6px}.forecast-stats small,.planning-label{font-size:11px;color:#7d8f68}.forecast-warning{font-size:12px!important}.room-composition{gap:17px;margin-top:20px!important}.composition-title strong{display:inline-flex;align-items:baseline;gap:3px;color:#677951;font-size:15px}.composition-title small{font-size:11px}.composition-estimate,.composition-detail{font-size:11px;color:#849471;line-height:1.5}.forecast-legend,.forecast-legend small{font-size:11px;color:#7d8d6b}.room-footer{border-color:#dce5cd;color:#8b997a}.room-footer small{font-size:11px}.mix{overflow:visible;height:8px;background:#dee7cf}.mix>i{height:14px;top:-3px;width:2px}.composition-title b{font-size:12px}.applicant-panel{width:490px;background:#fffefa}.panel-header{padding:20px 25px 13px;margin:0;flex:none;border-bottom:1px solid #edf0e4}.panel-scroll{padding:23px 25px 30px}.panel-identity h2{font-size:26px;letter-spacing:-.8px}.avatar-large{width:56px!important;height:56px!important;flex-basis:56px!important;border-radius:17px;font-size:18px!important}.panel-identity p{font-size:13px}.applicant-record{font-size:12px;gap:13px 17px;color:#8c947f}.applicant-record b{font-size:12px;color:#67735a}.panel-recommendation{background:#f8f7ef;border-color:#e5e4d7;margin:20px 0;padding:18px;box-shadow:none}.recommendation-heading{gap:10px}.recommendation-heading .control-label{font-size:11px}.recommendation-reasons,.verdict-detail,.applicant-summary{font-size:13px;line-height:1.7}.total-reason{font-size:12px;color:#8e957f}.decision-actions{position:static;display:grid;grid-template-columns:1fr 1fr 1fr;padding:0;border:0;background:transparent;gap:8px}.decision-action{font-size:13px;padding:11px 12px}.decision-action.accept{background:var(--butter);border-color:#e5c74b;color:#50400e}.decision-action.waitlist{background:#fff9e6;border-color:#e6d8b5;color:#97772f}.decision-action.decline{background:#fff;border-color:#e3ccc4;color:#b16c57}.human-decision-note{font-size:12px;color:#8b927c}.evidence-heading strong{font-size:13px}.evidence-card,.evidence-card p{font-size:13px}.evidence-disclaimer,.evidence-source{font-size:12px;color:#8e957f}.signal{font-size:12px}.evidence-quote{font-size:13px;line-height:1.6}.answer-facts{font-size:12px}.setup-layout{grid-template-columns:1fr 1fr;gap:20px}.setup-layout>section{margin:0}.setup-layout .guest-import{grid-column:1;grid-row:1}.setup-layout .objective-controls{grid-column:2;grid-row:1;display:block;background:#fffef6}.setup-layout .form-panel{grid-column:1/-1;grid-row:2}.setup-layout .formSetup{margin:0}.setup-layout .event-details{grid-column:1;grid-row:3}.setup-layout .attendance-planning{grid-column:2;grid-row:3}.setup-layout .eligibility-section{grid-column:1/-1;grid-row:4}.setup-layout .objective-controls .section-heading{align-items:flex-start}.setup-layout .objective-controls .weight-grid{grid-template-columns:1fr 1fr;margin:20px 0}.setup-layout .presets{display:grid;grid-template-columns:1fr 1fr;gap:4px}.event-detail-fields{grid-template-columns:1fr}.section-heading p{margin:5px 0;font-size:13px}.setup-section{padding:22px}.planning-fields{gap:14px}.planning-fields label{min-width:115px}.setup-forecast{margin-top:16px}.setup-forecast .forecast{padding:16px}.setup-forecast .room-composition{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.setup-forecast .room-footer{padding-top:12px;margin-top:12px}.eligibility-rule{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;margin:12px 0}.settings-disclosure{margin:12px 0 0;padding:12px 0}.settings-disclosure>summary{list-style:none}.settings-disclosure>summary::-webkit-details-marker{display:none}.settings-disclosure summary .ui-icon:last-child{margin-left:auto}.learning-finding{background:#fff7d9;border:1px solid #eadfae;padding:19px 22px;border-radius:15px;margin:17px 0}.learning-finding h2{font-size:17px;color:#816b27;line-height:1.6}.methodology-note{color:#849175}.methodology-note p{font-size:13px}.subtle-badge{font-size:12px;background:#e7eddc;border:1px solid #dbe4cc;border-radius:6px;padding:4px 8px;color:#6d8054}.auc-cell strong{font-size:28px}.auc-table .auc-bar{width:100%;background:#eef0e6}.auc-bar i,.coefficient-meter i{margin:0;width:auto;border-radius:0}.coefficient{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;font-size:13px;margin:0;padding:10px 0}.coefficient-meter{height:3px}.taste-signals{max-width:520px}.model-card .comparison{font-size:12px;line-height:1.7}.board{grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.owner-column{margin:0;background:#f0f3e8;padding:17px;border:1px solid #e1e7d4}.owner-header h2{font-size:15px}.owner-header small{font-size:12px}.owner-avatar{width:33px;height:33px;flex-basis:33px;border-radius:10px;background:#e5ebd9;color:#7e8d66;font-size:12px;display:grid;place-items:center}.count-badge{font-size:12px;padding:3px 7px;border:1px solid #e0e7d2;border-radius:6px;background:#fafcf6;color:#879777}.guest-card{margin:0;padding:15px;border-radius:12px}.guest-identity b{font-size:14px}.guest-identity small{font-size:12px}.guest-brief{font-size:13px;line-height:1.7}.guest-brief h3{font-size:12px}.draft-copy{font-size:13px;background:#faf9f0;line-height:1.7}.draft-footer small,.draft-status{font-size:12px}.simulation-label{font-size:12px}.outcome-stat{font-size:13px;color:#899174}.outcome-stat small{font-size:12px;color:#8d987b}.outcome-stat strong{font-size:34px;color:#596d3d}.pillar-chip{font-size:12px}.calendar-header .header-context small{color:#899075;font-size:11px}.calendar .calendar-guidance{font-size:14px;color:#78826a}.calendar .featured .event-art{min-height:350px}.calendar .eventcard img{aspect-ratio:2.3/1}.calendar .featured img{aspect-ratio:auto}.calendar .featured .event-card-body{padding:26px 31px 0}.calendar .event-datetime{font-size:12px;color:#7d8870}.calendar .event-timezone{color:#98a08c}.calendar .event-details{font-size:12px;color:#859276}.calendar .event-location{font-size:13px;color:#859076}.calendar .stats small,.calendar .event-review-label,.calendar .event-fresh{font-size:11px;color:#8b977d}.calendar .event-card-cta{font-size:12px;color:#6a7953}.calendar .plusNote{font-size:12px;color:#8d9980}.calendar .eventcard h2{font-size:23px;line-height:1.2}.calendar .featured h2{font-size:34px}.calendar .event-section-heading h2{font-size:17px}.formSetup .form-intro,.formSetup .suggestion-guidance{color:#89947d;font-size:13px}.formSetup .mapping{font-size:13px}.formSetup .mapping-source,.formSetup .mapping-summary-copy>span{color:#8b967d}.formSetup .mapping-confidence{font-size:11px}.formSetup .coverage-note{font-size:12px;color:#8a947b}.formSetup .coverage-gap{color:#9d8147}.formSetup .coverage-metric small{font-size:11px;color:#99a38d}.formSetup .suggestion-wording{font-size:14px;line-height:1.6}.formSetup .suggestion-unlocks,.formSetup .suggestion-options{font-size:12px;color:#909a80}.formSetup .suggestion-actions button,.formSetup .suggestion-actions .button{font-size:12px;color:#7b8768;padding:7px 10px}.formSetup .suggestion-actions .suggestion-keep{color:#8b7528}.formSetup .suggestion-empty{font-size:13px}.formSetup .lengthWarning{font-size:13px;color:#9b7d3a}.loading-skeletons{display:flex;gap:12px;margin-top:10px}.loading-skeletons>span{width:78px;height:44px;background:#ecefe3;border:1px solid #e4e8d9;border-radius:10px}.loading-state .lineup-star{filter:drop-shadow(0 4px 6px #a47d0020)}
+@media(max-width:1400px){.review-layout{grid-template-columns:minmax(0,1fr) 270px;gap:18px}.queue-toolbar{flex-wrap:wrap;padding:12px 14px}.queue-toolbar .tabs{flex:1}.queue-search{max-width:150px}.review-table .col-applicant{width:23%}.review-table .col-suggestion{width:105px}.calendar .featured .event-art{min-height:330px}}
+@media(max-width:1180px){.review-layout{grid-template-columns:minmax(0,1fr) 250px}.room-column{grid-row:auto;position:static}.room-column .forecast{display:block;padding:17px}.room-column .forecast .grid{grid-template-columns:1fr;margin:18px 0 0}.queue-toolbar .tabs{width:100%;flex-wrap:wrap}.queue-search{width:100%;max-width:none}.review-table{min-width:760px}.setup-layout{grid-template-columns:1fr 1fr}.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:960px){.review-layout{grid-template-columns:1fr}.room-column{grid-row:auto;order:2}.room-composition{grid-template-columns:repeat(2,minmax(0,1fr))}.room-column .forecast .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.queue-column .scroll{max-height:65vh}.setup-layout{display:block}.setup-layout>section,.setup-layout>.form-panel{margin:18px 0}.setup-layout .formSetup{margin:0}.calendar .featured .event-art{min-height:340px}.calendar .past-event .event-art{min-height:310px}.calendar .past-event img{aspect-ratio:auto}.review-meta{gap:15px}.review-progress{margin-left:0}}
+@media(max-width:740px){.board{grid-template-columns:1fr}.calendar .featured .event-art,.calendar .past-event .event-art{min-height:0}.calendar .featured img,.calendar .past-event img{aspect-ratio:16/10}.calendar .featured h2{font-size:28px}.calendar .eventcard h2{font-size:24px}.calendar-header .main-nav{width:auto;order:0;border:0;padding:0}.calendar-header .header-inner{flex-wrap:nowrap;gap:14px}.main-nav{flex-shrink:1}.calendar-header .header-context small{font-size:11px}.queue-toolbar .tabs{flex-wrap:wrap}.queue-toolbar{gap:10px}.queue-search{width:100%;max-width:none}.review-table{min-width:800px}.review-progress{display:block;font-size:12px}.review-progress progress{margin-right:7px}.review-meta{display:block}.trust-control{display:flex}.review-meta input{width:100px}.objective-heading{gap:10px;align-items:flex-start}.presets{width:100%;display:grid;grid-template-columns:1fr 1fr}.weight-grid{grid-template-columns:1fr 1fr;gap:15px}.header-inner{gap:12px;padding-inline:18px}.header-context .sync-primary{padding:8px 10px;max-width:180px;font-size:11px}.header-context .sync-primary .ui-icon{display:none}.applicant-panel{width:100%}.panel-scroll{padding:20px}.panel-header{padding:17px 20px}.decision-action{padding:10px;font-size:12px}.setup-forecast .room-composition{grid-template-columns:1fr}.eligibility-rule{grid-template-columns:1fr 1fr}.formSetup .suggestion-actions .button,.formSetup .suggestion-actions button{font-size:12px}.formSetup .suggestion-wording{font-size:14px}.calendar .event-fresh{font-size:11px}.calendar .event-card-cta{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.lineup-star,.loading-state,.loading-track::after{animation:none!important}.calendar .eventcard:hover{transform:none}}
+/* Polish: seat visualisation, queue height, warning alignment, Setup field baselines, drawer metadata */
+.applicant-company{line-clamp:2}
+.queue-column .scroll{max-height:min(68vh,660px)}
+.room-warning{display:flex;align-items:flex-start;gap:7px;margin-top:10px;line-height:1.45;color:#6c7d59}
+.room-warning .ui-icon{flex:none;margin-top:1px;width:14px;height:14px}
+.room-seat-map{margin-top:14px;padding:12px 13px;border-radius:12px;background:#f8faf3;border:1px solid #dce5cd}
+.seat-map-header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.seat-map-header span{font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:#647551}
+.seat-map-header small{font-size:11px;color:#788865;font-variant-numeric:tabular-nums}
+.seat-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px 6px;margin-top:10px;align-items:center}
+.seat-dot{position:relative;display:block;width:14px;height:14px;border-radius:50%;justify-self:center;transition:transform 200ms var(--ease),background-color 220ms var(--ease),border-color 220ms var(--ease),box-shadow 220ms var(--ease)}
+.seat-dot.approved{background:var(--seat-color);box-shadow:inset 0 0 0 2px #f8faf3,0 0 0 1.5px var(--seat-color)}
+.seat-dot.proposed{background:#ffffff;border:1.6px solid var(--seat-color);overflow:hidden}
+.seat-dot.proposed::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--seat-color);opacity:.30}
+.seat-dot.open{background:transparent;border:1.5px dashed #c4d0b2}
+.seat-overflow{display:block;margin-top:8px;font-size:11px;color:#7d8c6a;text-align:right}
+.setup-forecast .room-seat-map{margin-top:12px;padding:10px 12px}
+.import-settings,.planning-fields{align-items:flex-end}
+.import-settings label,.planning-fields label{flex:1 1 0;min-width:110px}
+.import-settings select,.planning-fields select{display:block;width:100%;height:40px;margin:7px 0 12px}
+.import-settings input,.planning-fields input[type="number"]{height:40px}
+.planning-fields input[type="range"]{margin:14px 0 18px;width:100%}
+.applicant-record{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline}
+.applicant-record>span{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.recommendation-score{align-items:baseline}
+.recommendation-score .fit-score{white-space:nowrap}
+.calendar .stats{gap:18px}
+@media(prefers-reduced-motion:reduce){.seat-dot{transition:none}}
+*,*::before,*::after{box-sizing:border-box}
+.calendar .featured .event-art{display:flex;background:#F5E88E}
+.calendar .featured .eventcard{align-items:stretch}
+.calendar .featured img{width:100%;height:100%;object-fit:cover;display:block}
 </style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">"use strict";
 
 
@@ -199,27 +834,36 @@ function formSetup(d,escapeText){
     const name=k=>k==="mentions_pain"?"concrete pain":k==="mid_size_company"?"company size":labels[k]||k
     const accepted=d.acceptedQuestions||[]
     const link="https://luma.com/event/manage/"+encodeURIComponent(d.meta.id)
-    return `<section class="formSetup">
-    <div class="row spread"><h2>Registration questions</h2><b>${questions.length} on this form</b></div>
-    <p>Check how Lineup reads the export. Questions marked Other still go to the model scorer.</p>
-    <details><summary>Review mappings · ${questions.filter(q=>d.mapping[q.label]?.field!=="other").length} of ${questions.length} matched</summary>
-    ${questions.map((q,i)=>{
+    const matched=questions.filter(q=>d.mapping[q.label]?.field!=="other").length
+    return `<section class="formSetup" aria-label="Registration form intelligence">
+    <div class="form-section-header"><div><p class="section-kicker">FORM INTELLIGENCE</p><h2>Registration questions</h2></div><b class="form-question-count">${questions.length} on this form</b></div>
+    <p class="form-intro">Check how Lineup reads the export. Questions marked Other still go to the model scorer.</p>
+    <details class="form-mappings"><summary><div class="mapping-summary-copy"><b>Review mappings</b><span>${matched} of ${questions.length} matched</span></div><svg class="mapping-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="mapping-table">${questions.map((q,i)=>{
         const m=d.mapping[q.label]
-        return `<label class="mapping">${escapeText(q.label)}<small>${m.confidence} · ${m.source}</small>
+        const confidenceClass=String(m.confidence).toLowerCase().replace(/[^a-z0-9-]/g,"")
+        return `<label class="mapping"><span class="mapping-question"><span class="mapping-index" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><span>${escapeText(q.label)}</span></span>
+        <span class="mapping-evidence"><small class="mapping-confidence confidence-${confidenceClass}">${escapeText(m.confidence)} · ${escapeText(m.source)}</small><small class="mapping-source">Mapping confidence</small></span>
         <select data-map="${i}">${Object.entries({...formFields,other:"Other answers"}).map(([key,title])=>`<option value="${key}" ${key===m.field?"selected":""}>${title}</option>`).join("")}</select></label>`
-    }).join("")}</details>
-    <h2>Signal coverage</h2>
-    <div class="coverage">${coverage.map(({p,total,missing})=>`<article><b style="color:${p.color}">${escapeText(p.name)}</b>
-    <p>${total-missing.length} of ${total} signals covered</p><progress value="${total-missing.length}" max="${total||1}" style="accent-color:${p.color}"></progress>
-    <small>${missing.length?"Missing · "+escapeText(missing.map(s=>name(s.field)).join(", ")):"All signals covered"}</small></article>`).join("")}</div>
-    <h2>Suggested questions</h2>
-    ${questions.length+accepted.filter(k=>suggestions.some(s=>s.field===k)).length>8?'<p class="lengthWarning">Long forms can reduce signups. Consider keeping the form to about eight questions.</p>':""}
-    <p>Ranked by your pillar weights and the signals each question unlocks. Earlier registrants won’t have answers to new questions. Lineup never edits your form.</p>
-    ${suggestions.map(s=>`<article><b>${escapeText(s.wording)}</b><small>${s.options?"Dropdown · "+s.options.join(" / "):"Short text"}</small>
-    <p>Unlocks ${escapeText(s.unlocks.map(u=>u.name+" · "+name(u.field)).join(", "))}</p>
-    <div class="row"><button data-action="keep:${s.field}" class="${accepted.includes(s.field)?"active":""}">${accepted.includes(s.field)?"Accepted ✓":"Accept suggestion"}</button>
-    <button data-action="copy:${s.field}">Copy</button><a class="button" href="${link}" rel="noopener noreferrer" target="_blank">Open in Luma ↗</a></div></article>`).join("")||"<small>No missing signals to address.</small>"}
-    <small role="status">${escapeText(d.copyMessage||"")}</small>
+    }).join("")}</div></details>
+    <div class="form-subsection-heading"><div><p class="section-kicker">YOUR PILLARS</p><h3>Signal coverage</h3></div><small>${coverage.length} configured ${coverage.length===1?"pillar":"pillars"}</small></div>
+    <div class="coverage">${coverage.map(({p,total,missing})=>{
+        const covered=total-missing.length
+        const percent=total?covered/total*100:0
+        return `<article class="pillar-coverage" style="--pillar-color:${escapeText(p.color)}"><div class="coverage-title"><span class="coverage-dot" aria-hidden="true"></span><b style="color:${escapeText(p.color)}">${escapeText(p.name)}</b></div>
+        <div class="coverage-metric"><b>${covered}<span> / ${total}</span></b><small>signals covered</small></div>
+        <div class="coverage-progress" role="progressbar" aria-label="${escapeText(p.name)} signal coverage" aria-valuemin="0" aria-valuemax="${total||1}" aria-valuenow="${covered}" aria-valuetext="${covered} of ${total} signals covered"><div style="width:${percent}%"></div></div>
+        <small class="coverage-note ${missing.length?"coverage-gap":"coverage-complete"}">${missing.length?"Missing · "+escapeText(missing.map(s=>name(s.field)).join(", ")):"All signals covered"}</small></article>`
+    }).join("")}</div>
+    <div class="form-subsection-heading suggestion-heading"><div><p class="section-kicker">MAKE THE FORM WORK HARDER</p><h3>Suggested questions</h3></div><small>${suggestions.length} ${suggestions.length===1?"suggestion":"suggestions"}</small></div>
+    ${questions.length+accepted.filter(k=>suggestions.some(s=>s.field===k)).length>8?'<p class="lengthWarning"><span class="warning-mark" aria-hidden="true">!</span><span>Long forms can reduce signups. Consider keeping the form to about eight questions.</span></p>':""}
+    <p class="suggestion-guidance">Ranked by your pillar weights and the signals each question unlocks. Earlier registrants won’t have answers to new questions. Lineup never edits your form.</p>
+    <div class="question-suggestions">${suggestions.map((s,i)=>`<article class="question-suggestion ${accepted.includes(s.field)?"is-kept":""}"><div class="suggestion-topline"><span class="suggestion-number">Suggestion ${String(i+1).padStart(2,"0")}</span><small>${s.options?"Dropdown":"Short text"}</small></div>
+    <b class="suggestion-wording">${escapeText(s.wording)}</b>${s.options?`<small class="suggestion-options">Dropdown · ${escapeText(s.options.join(" / "))}</small>`:""}
+    <p class="suggestion-unlocks"><span>Unlocks</span> ${escapeText(s.unlocks.map(u=>u.name+" · "+name(u.field)).join(", "))}</p>
+    <div class="row suggestion-actions"><button data-action="keep:${s.field}" class="suggestion-keep ${accepted.includes(s.field)?"active":""}">${accepted.includes(s.field)?"Accepted ✓":"Accept suggestion"}</button>
+    <button data-action="copy:${s.field}" class="suggestion-copy">Copy</button><a class="button suggestion-luma" href="${link}" rel="noopener noreferrer" target="_blank">Open in Luma ↗</a></div></article>`).join("")||'<small class="suggestion-empty">No missing signals to address.</small>'}</div>
+    <small class="form-copy-status" role="status" aria-live="polite">${escapeText(d.copyMessage||"")}</small>
     </section>`
 }
 
@@ -368,6 +1012,7 @@ function restoreForm(state,base,meta){
 
 
 
+const calendarOutlineIcon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==="arrow"?'<path d="M5 12h14m-6-6 6 6-6 6"/>':name==="pin"?'<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>':'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-11 5h2"/>'}</svg>`
 function calendar(root,events,api,signal,Papa,covers={}){
     let child
     const offline=location.protocol==="file:"||Object.keys(covers).length>0
@@ -379,8 +1024,17 @@ function calendar(root,events,api,signal,Papa,covers={}){
         child?.abort()
         root.oninput=root.onchange=null
         if(!offline)history.replaceState(null,"","/")
-        root.innerHTML=`<header><div class="row"><b class="logo">◩ Lineup</b><button class="active">Events</button><small>Signed in as Northwind AI (demo)</small></div></header>
-        <main class="calendar"><h1>Events</h1><p>Open an event, then choose Setup to import its CSV or review the form.</p><div class="cards">${events.map(e=>{
+        const now=Date.now()
+        const eventPeriods=events.map(e=>new Date(e.start_at).getTime()>=now?"Upcoming":"Past")
+        root.innerHTML=`<header class="app-header calendar-header"><div class="header-inner">
+        <b class="logo">${lineupStar(32)}<span>Lineup</span></b>
+        <nav class="main-nav" aria-label="Main navigation"><span class="active" aria-current="page">Events</span></nav>
+        <div class="header-context"><span class="calendar-avatar" aria-hidden="true">N</span><div><small>Signed in as</small><b>Northwind AI <span class="calendar-demo">(demo)</span></b></div></div>
+        </div></header>
+        <main class="calendar"><div class="calendar-intro"><div><p class="section-kicker">YOUR WORKSPACE</p><h1>Events</h1>
+        <p class="calendar-guidance">Good rooms start here. Open an event, then choose Setup to import its CSV or review the form.</p></div>
+        <div class="calendar-total">${calendarOutlineIcon("calendar")}<span>${events.length} managed ${events.length===1?"event":"events"}</span></div></div>
+        <div class="cards">${events.map((e,index)=>{
             const counts=e.guest_counts
             const total=e.registrations??(counts.approved+counts.pending_approval+counts.waitlist)
             if(visits(e.id)==null){
@@ -388,13 +1042,31 @@ function calendar(root,events,api,signal,Papa,covers={}){
                 try{localStorage.setItem("lineup-seen-"+e.id,JSON.stringify(total))}catch{}
             }
             const fresh=Math.max(0,total-(visits(e.id)??total))
-            const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(new Date(e.start_at))
-            return `<button class="eventcard" data-action="open:${esc(e.id)}"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}">
-            <div><small>${esc(date)} · ${esc(e.timezone)}</small><h2>${esc(e.name)}</h2>
-            ${esc(e.location)} · Capacity ${e.localCapacity??e.max_capacity??"unset"} · ${e.registration_questions.length} questions
-            <div class="stats">${[["Pending",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div><b>${n}</b><small>${label}</small></div>`).join("")}</div>
-            <span class="${fresh?"accept":""}">${fresh} new since last visit</span></div></button>`
-        }).join("")||"No managed events found."}</div><p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
+            const start=new Date(e.start_at)
+            const date=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:e.timezone}).format(start)
+            const month=new Intl.DateTimeFormat("en-GB",{month:"short",timeZone:e.timezone}).format(start)
+            const day=new Intl.DateTimeFormat("en-GB",{day:"2-digit",timeZone:e.timezone}).format(start)
+            const localDay=new Intl.DateTimeFormat("en-GB",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:e.timezone})
+            const today=localDay.format(start)===localDay.format(new Date(now))
+            const period=eventPeriods[index]
+            const processed=counts.approved+counts.waitlist
+            const reviewPercent=total?Math.min(100,Math.max(0,processed/total*100)):0
+            const periodCount=eventPeriods.filter(p=>p===period).length
+            const heading=index===0||eventPeriods[index-1]!==period?`<div class="event-section-heading"><h2>${period}</h2><span>${periodCount} ${periodCount===1?"event":"events"}</span><div aria-hidden="true"></div></div>`:""
+            return `${heading}<div class="event-card-shell ${index===0?"featured":"past-event"}"><button type="button" class="eventcard" data-action="open:${esc(e.id)}" aria-label="${esc((counts.pending_approval?"Review applicants for ":"Open event ")+e.name)}">
+            <div class="event-art"><img alt="" src="${esc(covers[e.id]||e.cover_url||"/covers/warsaw.svg")}"></div>
+            <div class="event-card-body"><div class="event-card-top"><div class="event-date-tile" aria-hidden="true"><span>${esc(month)}</span><b>${esc(day)}</b></div>
+            <span class="event-status ${period==="Upcoming"?"is-upcoming":"is-past"}">${today?"Today":period}</span></div>
+            <div class="event-title-block"><small class="event-datetime"><time datetime="${esc(e.start_at)}">${esc(date)}</time><span class="event-timezone">${esc(e.timezone)}</span></small><h2>${esc(e.name)}</h2>
+            <p class="event-location">${calendarOutlineIcon("pin")}<span>${esc(e.location)}</span></p></div>
+            <div class="event-details"><span><b>${total}</b> registrations</span><span>Capacity <b>${esc(e.localCapacity??e.max_capacity??"unset")}</b></span><span><b>${e.registration_questions.length}</b> questions</span></div>
+            <div class="stats">${[["Pending review",counts.pending_approval],["Accepted",counts.approved],["Waitlist",counts.waitlist]].map(([label,n])=>`<div class="event-stat ${label==="Pending review"&&Number(n)>0?"pending-stat":""}"><b>${n}</b><small>${label}</small></div>`).join("")}</div>
+            <div class="event-review"><div class="event-review-label"><span>Accepted or waitlisted</span><span>${processed} / ${total}</span></div>
+            <div class="event-review-track" role="progressbar" aria-label="Accepted or waitlisted registrations" aria-valuemin="0" aria-valuemax="${total||1}" aria-valuenow="${processed}" aria-valuetext="${processed} of ${total} registrations accepted or waitlisted"><div style="width:${reviewPercent}%"></div></div></div>
+            <div class="event-card-footer"><span class="event-fresh ${fresh?"accept":""}">${fresh?'<span class="fresh-dot" aria-hidden="true"></span>':""}${fresh} new since last visit</span><span class="event-card-cta">${counts.pending_approval?"Review applicants":"Open event"}${calendarOutlineIcon("arrow")}</span></div>
+            </div></button></div>`
+        }).join("")||'<div class="calendar-empty">No managed events found.</div>'}</div>
+        <p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
         root.onclick=e=>{
             const action=e.target.closest("button")?.dataset.action
             if(action?.startsWith("open:"))return openEvent(action.slice(5),"screen")
@@ -983,6 +1655,38 @@ function addPillar(d, input) {
 
 
 
+let lineupStarSequence = 0;
+const lineupStarNamespace = Math.random().toString(36).slice(2, 9);
+function lineupStar(size = 32) {
+    const id = `lineup-star-${lineupStarNamespace}-${++lineupStarSequence}`;
+    return `<svg class="lineup-star" width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><linearGradient id="${id}-body" x1="10" y1="4" x2="29" y2="36" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF2A1"/><stop offset=".48" stop-color="#F6D665"/><stop offset="1" stop-color="#D5A835"/></linearGradient><linearGradient id="${id}-face" x1="13" y1="6" x2="24" y2="29" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF8CC"/><stop offset="1" stop-color="#F5D66B"/></linearGradient></defs><path d="M20 3 25.35 13.83 37.3 15.57 28.65 24 30.7 35.9 20 30.28 9.3 35.9 11.35 24 2.7 15.57 14.65 13.83 20 3Z" fill="url(#${id}-body)" stroke="#CFA741" stroke-width=".65" stroke-linejoin="round"/><path d="M20 3 20 21 14.65 13.83Z M2.7 15.57 20 21 11.35 24Z M9.3 35.9 20 21 20 30.28Z M30.7 35.9 20 21 28.65 24Z M37.3 15.57 20 21 25.35 13.83Z" fill="url(#${id}-face)"/><path d="M20 3 25.35 13.83 20 21Z" fill="#FFE79B"/><path d="M20 21 28.65 24 30.7 35.9Z" fill="#DDB64E" fill-opacity=".6"/><path d="M20 3 14.65 13.83 2.7 15.57" stroke="#FFF7C9" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function uiIcon(name        ) {
+    const paths                         = {
+        "arrow-left": '<path d="m12 5-7 7 7 7M5 12h14"/>',
+        "arrow-right": '<path d="m12 5 7 7-7 7M5 12h14"/>',
+        "chevron-right": '<path d="m9 5 7 7-7 7"/>',
+        "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+        close: '<path d="m6 6 12 12M18 6 6 18"/>',
+        check: '<path d="m5 12 4 4L19 6"/>',
+        search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+        sync: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.5-2L20 8M4 16l2.4 3A7 7 0 0 0 17.9 17"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        users: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 20v-2a6 6 0 0 0-4-5.65"/>',
+        calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 11h18M7 15h3"/>',
+        setup: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"/>',
+        review: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 8 1 1 2-2M14 8h2m-8 7 1 1 2-2M14 15h2"/>',
+        model: '<path d="M4 20h16M7 16v-4M12 16V8M17 16V4"/>',
+        followup: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
+        external: '<path d="M14 3h7v7M21 3l-9 9M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>',
+        shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+        info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+        more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+    };
+    return `<svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${paths[name] || paths["chevron-right"]}</svg>`;
+}
 const esc = (v     ) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 function flags(a     ) {
     return [a.incomplete ? "Incomplete application" : "", a.junk ? "Junk answer" : "", a.duplicate ? '<button data-link="' + esc(a.duplicate) + '">Possible duplicate · ' + (a.archived ? "archived" : "current") + '</button>' : ""].filter(Boolean).join(" ");
@@ -1012,11 +1716,12 @@ function mount(root             , d     , api     , signal             , Papa   
     function board() {
         const guests = d.rows.filter(a => a.decision === "accept");
         const counts = ["Expected hires", "Meetings held", "Projects started", "Content agreed"];
-        return `<h1>Follow-ups</h1><section><h2>Simulated outcomes</h2><div class="grid">${counts.map(k => `<label>${k}<strong>${guests.filter(a => a.outcome === k).length}</strong></label>`).join("")}</div><div class="row">${P.map(p => `<b style="color:${p.color}">${esc(p.name)} · ${guests.filter(a => a.acceptedTag === p.id).length}</b>`).join("")}</div></section>
- <div class="board">${d.team.map(t => `<section><h2>${esc(t.name)}</h2>${guests.filter(a => a.owner.id === t.id).map(a => {
+        return `<div class="page-heading"><div><span class="eyebrow">After the event</span><h1>Follow-ups</h1><p>Every accepted guest has one team contact. Briefs and drafts are ready for review.</p></div><span class="simulation-label">${uiIcon("info")} Simulation only</span></div>
+        <section class="outcome-summary"><div class="section-heading"><h2>Simulated outcomes</h2><small>Fictional scenarios, not measured conversions</small></div><div class="grid outcome-grid">${counts.map(k => `<label class="outcome-stat">${k}<strong>${guests.filter(a => a.outcome === k).length}</strong><small>Simulated</small></label>`).join("")}</div><div class="pillar-breakdown">${P.map(p => `<span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}<b>${guests.filter(a => a.acceptedTag === p.id).length}</b></span>`).join("")}</div></section>
+        <div class="board">${d.team.map(t => `<section class="owner-column"><div class="owner-header">${personAvatar(t.name, "owner-avatar")}<div><h2>${esc(t.name)}</h2><small>${esc(t.role)}</small></div><span class="count-badge">${guests.filter(a => a.owner.id === t.id).length}</span></div><div class="owner-guests">${guests.filter(a => a.owner.id === t.id).map(a => {
             const p = P.find(p => p.id === a.acceptedTag) || P[0], draft = outreach(a, p);
-            return `<details><summary>${esc(a.name || a.email)}<small style="color:${p.color}">${esc(p.name)} · ${esc(a.outcome || "Draft")}</small></summary><b>Pre-event brief</b><p>${esc(draft.brief)}</p><b>Follow-up draft</b><p style="white-space:pre-line">${esc(draft.draft)}</p>${a.outcome ? "Simulated ✓" : btn("send:" + a.id, "Simulate send", "primary")}</details>`;
-        }).join("") || "<small>No assignments yet</small>"}</section>`).join("")}</div>`;
+            return `<details class="guest-card"><summary><div class="guest-identity">${personAvatar(a.name || a.email)}<div><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small></div>${uiIcon("chevron-down")}</div><div class="guest-meta"><span class="pillar-chip" style="--pillar-color:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}</span><span class="draft-status">${esc(a.outcome || "Draft")}</span></div></summary><div class="guest-brief"><h3>Pre-event brief</h3><p>${esc(draft.brief)}</p><h3>Follow-up draft</h3><p class="draft-copy" style="white-space:pre-line">${esc(draft.draft)}</p><div class="draft-footer"><small>Simulation only · no email sent</small>${a.outcome ? '<span class="simulation-complete">'+uiIcon("check")+'Simulated ✓</span>' : btn("send:" + a.id, uiIcon("followup") + "Simulate send", "primary")}</div></div></details>`;
+        }).join("") || `<div class="empty-state owner-empty">${uiIcon("users")}<small>No assignments yet</small></div>`}</div></section>`).join("")}</div>`;
     }
     const { pillars: P, event: E } = d;
     let page = initialPage||(location.protocol === "file:" ? "setup" : location.pathname.slice(1) || "setup"), tab = "review", selected = "", query = "", busy = false;
@@ -1088,9 +1793,16 @@ function mount(root             , d     , api     , signal             , Papa   
         d.screened = false;
     }
     const btn = (action, label, cls = "", attr = "") => `<button class="${cls}" data-action="${esc(action)}" ${attr}>${label}</button>`;
-    const presets = () => `<div class="row">${Object.keys(E.presets).map(k => btn("preset:" + k, esc(k), E.active_preset === k ? "active" : "")).join("")}</div>`;
-    const sliders = () => `<div class="grid">${P.map(p => `<label title="${esc(p.description)}"><b style="color:${p.color}">●</b> ${esc(p.name)} <strong id="v-${p.id}">${d.weights[p.id]}%</strong><input type="range" data-weight="${p.id}" value="${d.weights[p.id]}" style="accent-color:${p.color}"></label>`).join("")}</div>`;
-    const field = (key, label, type = "text") => `<label>${label}<input type="${type}" min="0" data-field="${key}" value="${esc(E[key])}"></label>`;
+    const personAvatar = (name     , extra = "") => {
+        const cleaned = String(name || "?").replace(/\([^)]*\)/g, "").trim() || String(name || "?");
+        const words = cleaned.split(/\s+/).filter(Boolean);
+        const initials = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] || "?").slice(0, 2);
+        const tone = Array.from(String(name || "")).reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 5;
+        return `<span class="avatar avatar-tone-${tone} ${extra}" aria-hidden="true">${esc(initials.toUpperCase())}</span>`;
+    };
+    const presets = () => `<div class="presets" role="group" aria-label="Event objective presets">${Object.keys(E.presets).map(k => btn("preset:" + k, esc(k), "preset-button" + (E.active_preset === k ? " active" : ""))).join("")}</div>`;
+    const sliders = () => `<div class="grid weight-grid">${P.map(p => `<label class="weight-control" title="${esc(p.description)}" style="--pillar-color:${p.color}"><span class="weight-label"><span class="pillar-name"><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</span><strong id="v-${p.id}">${d.weights[p.id]}%</strong></span><input type="range" data-weight="${p.id}" value="${d.weights[p.id]}" style="accent-color:${p.color}" aria-label="${esc(p.name)} weight"></label>`).join("")}</div>`;
+    const field = (key, label, type = "text") => `<label class="form-field">${label}<input type="${type}" min="0" data-field="${key}" value="${esc(E[key])}"></label>`;
     E.hard_cap??=Math.ceil(E.capacity*1.2)
     E.risk??=1.65
     E.rates??={}
@@ -1098,32 +1810,47 @@ function mount(root             , d     , api     , signal             , Papa   
     function composition(g){
         const ceiling=Math.max(1,g.target,g.expected+g.waiting)
         const width=n=>(100*n/ceiling).toFixed(2)+"%"
-        return `<div><b style="color:${g.color}">${esc(g.name)}</b>
-        <small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small>
+        return `<div class="composition-group" style="--pillar-color:${g.color}"><div class="composition-title"><b><i class="pillar-dot" style="background:${g.color}" aria-hidden="true"></i>${esc(g.name)}</b><strong>${g.expected.toFixed(1)}<small> seats</small></strong></div>
+        <small class="composition-estimate">${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small>
         <div class="mix" style="--tone:${g.color}" aria-hidden="true">
         <div style="width:${width(g.approved)}"></div>
         <div style="width:${width(g.expected-g.approved)}"></div>
         <div style="width:${width(g.waiting)}"></div>
         <i style="left:${width(g.target)}"></i></div>
-        <small>${g.approved.toFixed(1)} approved · ${g.target.toFixed(1)} target · ${g.waiting.toFixed(1)} waitlist</small></div>`
+        <small class="composition-detail">${g.approved.toFixed(1)} approved · ${g.target.toFixed(1)} target · ${g.waiting.toFixed(1)} waitlist</small></div>`
     }
     function forecast(){
         const live=page==="screen"&&d.screened&&d.room
         const f=live||attendance(d)
-        return `<div class="forecast"><h2>Approve ${f.count}${live?" total":""} → expect ${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))} attendees</h2>
-        <p>Mean ${f.mean.toFixed(1)} · target ${f.target} · venue cap ${f.cap} · planning estimate</p>
-        ${f.mean+1e-8<f.target?"<p class='bad'>The current supply or risk limit leaves the target out of reach.</p>":""}
-        ${live?live.warnings.map(w=>"<small>"+esc(w)+"</small>").join("")+"<small>Expected seats · solid approved · light proposed · striped waitlist · vertical mark target</small>":""}
-        <div class="grid">${f.groups.map(g=>live?composition(g):`<label><b style="color:${g.color}">${esc(g.name)}</b><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></label>`).join("")}</div></div>`
+        const seats                                                                  =[]
+        let approvedCount=0,proposedCount=0
+        for(const g of f.groups){
+            const approved=live?d.rows.filter(a=>a.decision==="accept"&&a.roomTag===g.id).length:0
+            const proposed=Math.max(0,(g.count||0)-approved)
+            approvedCount+=approved;proposedCount+=proposed
+            for(let i=0;i<approved;i++)seats.push({color:g.color,state:"approved",label:g.name+" · approved"})
+            for(let i=0;i<proposed;i++)seats.push({color:g.color,state:"proposed",label:g.name+" · proposed"})
+        }
+        const openCount=Math.max(0,(f.target||0)-seats.length)
+        for(let i=0;i<openCount;i++)seats.push({color:"#c7d2b5",state:"open",label:"Open seat"})
+        const maxDots=60
+        const visibleSeats=seats.slice(0,maxDots)
+        const seatMapHtml=visibleSeats.length?`<div class="room-seat-map" aria-label="Room seat composition: ${approvedCount} approved, ${proposedCount} proposed, ${openCount} open"><div class="seat-map-header"><span>Room seats</span><small>${live?`${approvedCount} approved · ${proposedCount} proposed`:`${proposedCount} planned`}${openCount?` · ${openCount} open`:""}</small></div><div class="seat-grid">${visibleSeats.map(s=>`<span class="seat-dot ${s.state}" style="--seat-color:${s.color}" title="${esc(s.label)}"></span>`).join("")}</div>${seats.length>maxDots?`<small class="seat-overflow">+${seats.length-maxDots} more seats</small>`:""}</div>`:""
+        return `<div class="forecast"><div class="room-heading"><span class="eyebrow">Room forecast</span>${uiIcon("users")}</div><h2>Approve ${f.count}${live?" total":""} → expect <span class="attendance-range">${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))}</span> attendees</h2>
+        <div class="forecast-stats"><div><small>Mean</small><strong>${f.mean.toFixed(1)}</strong></div><div><small>Target</small><strong>${f.target}</strong></div><div><small>Venue cap</small><strong>${f.cap}</strong></div></div><small class="planning-label">Planning estimate</small>
+        ${seatMapHtml}
+        ${f.mean+1e-8<f.target?`<p class="bad forecast-warning">${uiIcon("info")}<span>The current supply or risk limit leaves the target out of reach.</span></p>`:""}
+        ${live?live.warnings.map(w=>'<small class="room-warning">'+uiIcon("info")+esc(w)+"</small>").join("")+`<div class="forecast-legend"><small>Expected seats · solid approved · light proposed · striped waitlist · vertical mark target</small><div aria-hidden="true"><span><i class="legend-approved"></i>Approved</span><span><i class="legend-proposed"></i>Proposed</span><span><i class="legend-waitlist"></i>Waitlist</span></div></div>`:""}
+        <div class="grid room-composition">${f.groups.map(g=>live?composition(g):`<div class="composition-group"><div class="composition-title"><b><i class="pillar-dot" style="background:${g.color}" aria-hidden="true"></i>${esc(g.name)}</b><strong>${g.expected.toFixed(1)}<small> seats</small></strong></div><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></div>`).join("")}</div><div class="room-footer">${uiIcon("shield")}<small>Suggestions only. You make the admission decisions.</small></div></div>`
     }
     function assumptions(){
-        return `<section><h2>Attendance planning</h2>
-        <div class="row">${field("hard_cap","Venue hard cap","number")}
+        return `<section class="setup-section attendance-planning"><div class="section-heading"><div><h2>Attendance planning</h2><p>Set the room limits and attendance assumptions.</p></div>${uiIcon("users")}</div>
+        <div class="row planning-fields">${field("hard_cap","Venue hard cap","number")}
         <label>Tickets<select id="paid"><option value="free">Free</option><option value="paid" ${E.paid?"selected":""}>Paid</option></select></label>
         <label>Safety margin <strong id="riskValue">${E.risk} σ</strong><input id="risk" type="range" min="0" max="3" step=".05" value="${E.risk}"></label></div>
-        <details><summary>Free-event show rates by pillar</summary><p>Leave blank for size-based estimates. Paid events add 15 percentage points, capped at 95%.</p>
-        <div class="grid">${P.map(p=>`<label>${esc(p.name)} (%)<input type="number" min="1" max="95" data-rate="${p.id}" placeholder="${Math.round(100*showRate(E.capacity))}" value="${E.rates[p.id]==null?"":Math.round(E.rates[p.id]*100)}"></label>`).join("")}</div></details>
-        <div id="forecast">${forecast()}</div></section>`
+        <details class="settings-disclosure"><summary>Free-event show rates by pillar${uiIcon("chevron-down")}</summary><p>Leave blank for size-based estimates. Paid events add 15 percentage points, capped at 95%.</p>
+        <div class="grid rate-grid">${P.map(p=>`<label>${esc(p.name)} (%)<input type="number" min="1" max="95" data-rate="${p.id}" placeholder="${Math.round(100*showRate(E.capacity))}" value="${E.rates[p.id]==null?"":Math.round(E.rates[p.id]*100)}"></label>`).join("")}</div></details>
+        <div id="forecast" class="setup-forecast">${forecast()}</div></section>`
     }
     let importNote=""
     const formPanel=()=>d.meta?formSetup(d,esc):""
@@ -1136,30 +1863,29 @@ function mount(root             , d     , api     , signal             , Papa   
         if(!m)return ""
         const approved=m.guest_counts.approved+d.rows.filter(a=>a.decision==="accept"&&!a.imported).length
         const total=d.localCapacity??m.max_capacity
-        return `<div class="row"><b>Capacity ${total}</b> · ${approved} accepted · ${Math.max(0,total-approved)} remaining · Approval ${E.require_approval?"required":"optional"}</div>`
+        return `<div class="row capacity-summary"><span>${uiIcon("users")}<b>Capacity ${total}</b></span><span>${approved} accepted</span><span>${Math.max(0,total-approved)} remaining</span><span class="approval-policy">Approval ${E.require_approval?"required":"optional"}</span></div>`
     }
     function importForm(){
         if(!d.meta)return ""
-        return `<section><h2>Guest list</h2><div class="row">
-        <label class="button">Import Luma guest export (CSV)<input type="file" accept=".csv,text/csv" hidden></label>
-        <b>${d.rows.length} registrations</b></div>
+        return `<section class="setup-section guest-import"><div class="section-heading"><div><h2>Guest list</h2><p>Bring your registrations into one review queue.</p></div><span class="count-badge">${d.rows.length} registrations</span></div><div class="row import-actions">
+        <label class="button import-button">${uiIcon("plus")}Import Luma guest export (CSV)<input type="file" accept=".csv,text/csv" hidden></label></div>
         <p>Only new guest IDs are added. Existing answers and decisions stay unchanged. Use fictional exports only.</p>
         <small class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</small>
-        <p class="good" role="status">${esc(importNote)}</p>
-        <div class="row"><label>Capacity<input type="number" id="localCapacity" min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
+        <p class="good import-status" role="status">${esc(importNote)}</p>
+        <div class="row import-settings"><label>Capacity<input type="number" id="localCapacity" min="1" step="1" value="${d.localCapacity??d.meta.max_capacity}"></label>
         <label>Require approval<select id="localApproval"><option value="yes" ${E.require_approval?"selected":""}>Yes</option><option value="no" ${!E.require_approval?"selected":""}>No</option></select></label>
         ${field("waitlist_size","Waitlist size","number")}</div><div id="remaining">${capacity()}</div></section>`
     }
     function setup() {
-        const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
-        return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
- ${importForm()}<div id="formPanel">${formPanel()}</div><section><h2>Event details</h2>
- <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
- <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
- </section>
- <section><h2>What matters at this event?</h2>${presets()}${sliders()}
- <details><summary>Scoring notes</summary>${P.map(p => `<label>${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</details>${extra}</section>
- ${assumptions()}<section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
+        const extra = `<details class="settings-disclosure add-pillar"><summary>${uiIcon("plus")}Add pillar${uiIcon("chevron-down")}</summary><form id="pillar"><div class="row pillar-fields"><input name="name" placeholder="Name" aria-label="Pillar name"><input name="scorer_question" placeholder="Scoring question" aria-label="Scoring question"><input name="outcome_label" placeholder="Optional outcome label" aria-label="Optional outcome label"><select name="feature" aria-label="Pillar feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + esc(k) + "</option>").join("")}</select><select name="owner_role" aria-label="Owner role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd" aria-label="Pillar colour"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
+        return `<div class="page-heading"><div><span class="eyebrow">Make the room matter</span><h1>Event setup</h1><p>Set your event goals, review the evidence, and shape the guest list.</p></div>${btn("screen", busy ? "Screening…" : 'Screen applicants '+uiIcon("arrow-right"), "primary", busy ? "disabled" : "")}</div>
+        <div class="setup-layout">${importForm()}<div id="formPanel" class="form-panel">${formPanel()}</div><section class="setup-section event-details"><div class="section-heading"><h2>Event details</h2>${uiIcon("calendar")}</div><div class="event-detail-fields">
+        <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
+        <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
+        </div></section>
+        <section class="setup-section objective-controls"><div class="section-heading"><div><h2>What matters at this event?</h2><p>Choose a preset, then adjust the balance across your pillars.</p></div>${uiIcon("target")}</div>${presets()}${sliders()}
+        <details class="settings-disclosure"><summary>Scoring notes${uiIcon("chevron-down")}</summary><div class="scoring-note-grid">${P.map(p => `<label style="--pillar-color:${p.color}">${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</div></details>${extra}</section>
+        ${assumptions()}<section class="setup-section eligibility-section"><div class="section-heading"><div><h2>Eligibility rules</h2><p>Hard-rule failures are flagged for your review. They never change a Luma status.</p></div>${uiIcon("shield")}</div><div class="eligibility-rules">${E.eligibility_rules.map((r, i) => `<div class="row eligibility-rule"><select data-rule="${i}" data-key="field" aria-label="Rule ${i+1} field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator" aria-label="Rule ${i+1} operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}" aria-label="Rule ${i+1} value">${btn("remove:" + i, uiIcon("close")+'<span>Remove</span>', "remove-rule")}</div>`).join("")}</div>${btn("add", uiIcon("plus")+'Add rule', "add-rule")}</section></div>`;
     }
     function visible() {
         return (d.screened ? rank(d) : d.rows).filter(a => status(a) === tab && (!query || [a.name, a.email, a.title, a.company, a.city].join(" ").toLowerCase().includes(query.toLowerCase())));
@@ -1175,31 +1901,32 @@ function mount(root             , d     , api     , signal             , Papa   
         const trained=Object.keys(d.models).length>0
         const finding=P.some(p=>p.outcome_label==="became_customer"&&d.models[p.id]?.top[0]?.key==="mentions_pain")
         const outcomes={hired:"getting hired",shipped_winning_project:"shipping a winning project",became_customer:"becoming a customer",posted_about_brand:"posting about the brand"}
-        const weights=items=>items.map(x=>`<div class="coefficient"><div>${esc(x.name)}</div><b class="${x.w>0?"good":"bad"}">${x.w>0?"+":""}${x.w.toFixed(3)}</b></div>`).join("")||"<small>No measurable signal yet.</small>"
+        const weights=items=>items.map(x=>`<div class="coefficient ${x.w>0?"positive":"negative"}"><div>${esc(x.name)}</div><b class="${x.w>0?"good":"bad"}">${x.w>0?"+":""}${x.w.toFixed(3)}</b><div class="coefficient-meter" aria-hidden="true"><i style="width:${Math.abs(x.w)/Math.max(...items.map(item=>Math.abs(item.w)),Number.EPSILON)*100}%"></i></div></div>`).join("")||'<small class="no-signal">No measurable signal yet.</small>'
+        const aucCell=(value,learned=false)=>`<td class="auc-cell${learned?" learned":""}"><strong>${fmt(value)}</strong><span class="auc-bar" aria-hidden="true"><i style="width:${value==null?0:value*100}%"></i></span></td>`
         const clicks=d.feedback.filter(f=>f.features&&["accept","decline"].includes(f.decision))
         const mixed=new Set(clicks.map(f=>f.decision)).size===2
         const card=p=>{
             const m=d.models[p.id]
-            const title=`<h2 style="color:${p.color}">${esc(p.name)}</h2>`
-            if(!m)return `<section>${title}${!p.outcome_label||d.past.filter(a=>p.outcome_label in a.outcomes).length<30?"No training data yet":"Ready to train"}</section>`
+            const title=`<div class="model-card-heading"><h2><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</h2>${uiIcon("model")}</div>`
+            if(!m)return `<section class="model-card" style="--pillar-color:${p.color}">${title}<div class="empty-state model-empty">${uiIcon("model")}<p>${!p.outcome_label||d.past.filter(a=>p.outcome_label in a.outcomes).length<30?"No training data yet":"Ready to train"}</p></div></section>`
             const outcome=outcomes[p.outcome_label]||p.outcome_label.replaceAll("_"," ")
             const comparison=m.auc!=null&&m.baseline!=null&&m.auc<=m.baseline
-            return `<section>${title}
-            <small>Mean AUC · ${m.n} past attendees · higher is better</small>
-            <table><thead><tr><th>Seniority only</th><th>Hand-written rules</th><th>Learned from history</th></tr></thead>
-            <tbody><tr><td>${fmt(m.seniority)}</td><td>${fmt(m.baseline)}</td><td>${fmt(m.auc)}</td></tr></tbody></table>
+            return `<section class="model-card" style="--pillar-color:${p.color}">${title}
+            <small class="model-sample">Mean AUC · ${m.n} past attendees · higher is better</small>
+            <table class="auc-table" aria-label="${esc(p.name)} model comparison"><thead><tr><th>Seniority only</th><th>Hand-written rules</th><th>Learned from history</th></tr></thead>
+            <tbody><tr>${aucCell(m.seniority)}${aucCell(m.baseline)}${aucCell(m.auc,true)}</tr></tbody></table>
             ${comparison?`<p class="comparison">Matches hand-written rules, so it recovered our best guess from data alone. ${m.auc<m.baseline?"The learned mean is "+fmt(m.baseline-m.auc)+" AUC lower.":""}</p>`:""}
-            <h3>What predicts ${esc(outcome)}</h3><small>standardised weight</small>${weights(m.top)}
-            <h3>Counts against</h3><small>standardised weight</small>${weights(m.negative?[m.negative]:[])}
+            <div class="model-signals"><h3>What predicts ${esc(outcome)}</h3><small>standardised weight</small>${weights(m.top)}</div>
+            <div class="model-signals negative-signals"><h3>Counts against</h3><small>standardised weight</small>${weights(m.negative?[m.negative]:[])}</div>
             </section>`
         }
-        return `<div class="row spread"><h1>Learning loop</h1>${btn("train",trained?"Retrain":"Train","primary")}</div>
-        ${finding?"<h2>Learned from past events alone, without being told: describing a concrete pain is the top signal for becoming a customer.</h2>":""}
-        <p>${trained?`Logistic regression trained on ${d.past.length} past attendees, 5-fold cross-validated. Features are defined by us; the model learns their weights.`:"Train on "+d.past.length+" past attendees to compare historical outcomes."}</p>
-        <section class="taste"><h2>Your taste</h2>
+        return `<div class="page-heading"><div><span class="eyebrow">Evidence, not intuition alone</span><h1>Learning loop</h1><p>Compare historical outcomes and learn from your own review decisions.</p></div>${btn("train",uiIcon("sync")+(trained?"Retrain":"Train"),"primary")}</div>
+        <div class="model-intro"><div class="methodology-note">${uiIcon("shield")}<p>${trained?`Logistic regression trained on ${d.past.length} past attendees, 5-fold cross-validated. Features are defined by us; the model learns their weights.`:"Train on "+d.past.length+" past attendees to compare historical outcomes."}</p></div>
+        ${finding?'<div class="learning-finding">'+uiIcon("model")+'<h2>Learned from past events alone, without being told: describing a concrete pain is the top signal for becoming a customer.</h2></div>':""}</div>
+        <section class="taste"><div class="section-heading"><h2>Your taste</h2><span class="subtle-badge">Separate from historical outcomes</span></div>
         <b>${d.taste?.n||0} decisions learned · re-ranked ${d.reranked||0} applicants</b>
         <small>Only accept and decline clicks shape this ranking adjustment. Historical outcomes and their probabilities stay separate.</small>
-        ${d.taste?`<h3>Top signals · standardised weight</h3>${weights(d.taste.top)}<small>Positive weights favour approval. Negative weights favour decline. ${d.taste.top.length<3?"Fewer than three features have measurable weights so far.":""}</small>`:""}
+        ${d.taste?`<h3>Top signals · standardised weight</h3><div class="taste-signals">${weights(d.taste.top)}</div><small>Positive weights favour approval. Negative weights favour decline. ${d.taste.top.length<3?"Fewer than three features have measurable weights so far.":""}</small>`:""}
         ${!mixed?`<p>${clicks.length} eligible clicks recorded. Add at least one accept and one decline, then retrain.</p>`:clicks.length!==(d.taste?.n||0)?"<p>Train again to include the latest decisions.</p>":""}
         </section>
         <div class="models history">${P.map(card).join("")}</div>`
@@ -1207,37 +1934,47 @@ function mount(root             , d     , api     , signal             , Papa   
     function review() {
         const body=table()
         const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
-        return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
- ${d.meta?`<div class="row">${btn("simulate","Simulate new Luma registration")}<small id="liveError" hidden>Live updates interrupted. Retrying…</small></div>`:""}
- <section>${capacity()}${presets()}${sliders()}<label>Trust historical model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
- <div id="forecast">${forecast()}</div><div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
- <div id="results">${body}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
+        return `<div class="page-heading"><div><span class="eyebrow">A better room, one decision at a time</span><h1>Review queue</h1><p>Ranked for your event goals. Every suggestion is yours to review.</p></div><div class="heading-actions">${d.screened ? btn("bulk", uiIcon("check")+"Accept all suggested accepts", "bulk-action") : btn("screen", "Screen applicants "+uiIcon("arrow-right"), "primary")}</div></div>
+        <section class="review-controls"><div class="objective-controls"><div class="objective-heading"><span class="control-label">Event objective</span>${presets()}</div>${sliders()}</div><div class="review-meta"><label class="trust-control"><span>Trust historical model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong></span><input type="range" id="trust" value="${(d.trust ?? .5) * 100}" aria-label="Trust historical model"></label><div class="review-progress"><progress max="${n}" value="${count}" aria-label="Applicants reviewed"></progress><span>${count} of ${n} reviewed · ${d.rows.length} registrations</span></div></div>${d.meta?`<div class="review-capacity">${capacity()}</div>`:""}</section>
+        <div class="review-layout"><section class="queue-column" aria-label="Applicant review queue"><div class="queue-toolbar"><div class="row tabs" role="tablist" aria-label="Review status">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, `<span>${v}</span><span class="tab-count">${d.rows.filter(a => status(a) === k).length}</span>`, "queue-tab"+(k === tab ? " active" : ""), `role="tab" aria-selected="${k === tab}" aria-controls="results"`)).join("")}</div><label class="queue-search">${uiIcon("search")}<input id="search" type="search" placeholder="Search applicants" aria-label="Search applicants" value="${esc(query)}"></label></div>
+        <div id="results" role="tabpanel" aria-label="${tabs[tab]} applicants">${body}</div><div class="queue-footer"><small><kbd>J</kbd> / <kbd>K</kbd> move · <kbd>A</kbd> accept · <kbd>W</kbd> waitlist · <kbd>D</kbd> decline · <kbd>Esc</kbd> close</small>${d.meta?`<div class="live-controls">${btn("simulate",uiIcon("plus")+"Simulate new Luma registration","simulate-registration")}<small id="liveError" hidden>Live updates interrupted. Retrying…</small></div>`:""}</div></section>
+        <aside class="room-column" aria-label="Room forecast"><div id="forecast">${forecast()}</div></aside></div>${panel()}`;
     }
     function panel() {
         const a = d.rows.find(a => a.id === selected);
         if (!a)
             return "";
-        return `<div class="shade" data-close="1"></div><aside>${btn("close", "×", "close")}<h2>${esc(a.name || a.email)}</h2>${esc([a.title, a.company, a.city].filter(Boolean).join(" · "))}<small>LinkedIn (mocked) · ${esc(a.linkedin_url || "–")}</small>${flags(a)}
- ${d.taste&&a.rank&&!a.decision?`<small>Your taste · ${a.preference>0?"+":""}${a.preference.toFixed(2)} ranking adjustment</small>`:""}
- <p>Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p>
- <ol>${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p>${esc(a.summary)}</p>
- ${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span> · ${a.total.toFixed(2)} / 10 · ${a.source}` : ""}
- ${a.imported ? "Luma · "+esc(a.platform_status) : !d.screened ? "Screen applicants to start review." : a.failure ? btn("override", "Override and review") : a.archived ? "" : `<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea><div class="row">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, tabs[k] === "Accepted" ? "Accept" : k === "decline" ? "Decline" : "Waitlist", k === "accept" ? "primary" : "")).join("")}</div>`}
- ${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article><b>${esc(p.name)} · Unknown</b><small>${esc(s.reason)}</small></article>`:`<article><b style="color:${p.color}">${esc(p.name)} · ${(a.fit?.[p.id]??0).toFixed(2)} fit</b>
- ${evidence.positive.map(v=>'<div class="good">＋ '+esc(v)+'</div>').join("")}
- ${evidence.negative.map(v=>'<div class="bad">− '+esc(v)+'</div>').join("")}
- <small>Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q>${esc(s.evidence)}</q><small>${a.source} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Historical probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}
- ${Object.keys(a.otherAnswers||{}).length?`<article><b>Other answers</b>${Object.entries(a.otherAnswers).map(([q,value])=>`<p>${esc(q)}<br>${esc(value)}</p>`).join("")}</article>`:""}
- <article><b>Why attend?</b><p>${esc(a.why_attend)}</p><b>Recent work</b><p>${esc(a.built)}</p>Demo · ${esc(a.demo)}<br>Open to roles · ${esc(a.open_to_roles_raw)}</article></aside>`;
+        return `<div class="shade" data-close="1" aria-hidden="true"></div><aside class="applicant-panel" role="dialog" aria-modal="true" aria-labelledby="applicant-title" tabindex="-1"><div class="panel-header"><span class="eyebrow">Applicant review</span>${btn("close", uiIcon("close"), "close panel-close", 'aria-label="Close applicant details" title="Close · Esc"')}</div><div class="panel-scroll"><div class="panel-identity">${personAvatar(a.name || a.email, "avatar-large")}<div><h2 id="applicant-title">${esc(a.name || a.email)}</h2><p>${esc([a.title, a.company, a.city].filter(Boolean).join(" · "))}</p><small>${esc(a.email)}</small></div></div>
+        <div class="applicant-context"><small>LinkedIn (mocked) · ${esc(a.linkedin_url || "–")}</small><div class="applicant-flags">${flags(a)}${isPriority(a,E)?'<span class="priority-label">Priority</span>':""}</div>${a.override?'<small class="override-label">Eligibility override · host review</small>':""}${a.failure?`<p class="bad eligibility-status">${esc(a.failure)}</p>`:""}<div class="applicant-record"><span>City <b>${esc(a.city || "–")}</b></span><span>Sync <b>${esc(a.sync || "–")}</b></span><span>Owner <b>${esc(a.owner?.name || "–")}</b></span>${a.sector?`<span>Sector <b>${esc(a.sector)}</b></span>`:""}</div></div>
+        <section class="panel-recommendation"><div class="recommendation-heading"><span class="control-label">Recommendation · advisory</span>${a.decision?`<span class="decision ${esc(a.decision)}">${tabs[a.decision]}</span>`:""}</div>${a.suggestion ? `<div class="recommendation-score"><span class="suggestion ${esc(a.suggestion)}">Suggest ${esc(a.suggestion)}</span><span class="fit-score">${a.total.toFixed(2)}<small> / 10</small></span></div><small class="score-source">${esc(a.source)}</small>` : ""}
+        ${d.taste&&a.rank&&!a.decision?`<small class="taste-adjustment">Your taste · ${a.preference>0?"+":""}${a.preference.toFixed(2)} ranking adjustment</small>`:""}
+        <p class="verdict-detail">Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p><ol class="recommendation-reasons">${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p class="applicant-summary">${esc(a.summary)}</p><small class="total-reason">${esc(a.reason)}</small></section>
+        <div class="panel-review-actions">${a.imported ? '<p class="imported-status">Luma · '+esc(a.platform_status)+'</p>' : !d.screened ? '<p class="manual-review-note">Screen applicants to start review.</p>' : a.failure ? btn("override", uiIcon("shield")+"Override and review", "override-action") : a.archived ? "" : `<label class="decision-note">Decision note<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea></label><div class="row decision-actions">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, `<span>${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"}</span><kbd>${{accept:"A",waitlist:"W",decline:"D"}[k]}</kbd>`, "decision-action "+k+(k === "accept" ? " primary" : ""), `title="${k === "accept" ? "Accept" : k === "decline" ? "Decline" : "Waitlist"} · ${{accept:"A",waitlist:"W",decline:"D"}[k]}"`)).join("")}</div><small class="human-decision-note">You make the admission decisions. Suggestions are advisory.</small>`}</div>
+        <div class="panel-evidence"><div class="section-heading"><h3>Evidence by pillar</h3><small>Self-reported</small></div>${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : s.unknown?`<article class="evidence-card unknown" style="--pillar-color:${p.color}"><b>${esc(p.name)} · Unknown</b><small>${esc(s.reason)}</small></article>`:`<article class="evidence-card" style="--pillar-color:${p.color}"><div class="evidence-heading"><b><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</b><strong>${(a.fit?.[p.id]??0).toFixed(2)} fit</strong></div>
+        <div class="evidence-signals">${evidence.positive.map(v=>'<div class="signal positive good"><span aria-hidden="true">＋</span><span>'+esc(v)+'</span></div>').join("")}
+        ${evidence.negative.map(v=>'<div class="signal negative bad"><span aria-hidden="true">−</span><span>'+esc(v)+'</span></div>').join("")}</div>
+        <small class="evidence-disclaimer">Couldn’t verify independently · self-reported</small><p>${esc(s.reason)}</p><q class="evidence-quote">${esc(s.evidence)}</q><small class="evidence-source">${esc(a.source)} · ${s.score.toFixed(1)} · ${s.prob == null ? "No trained model" : "Historical probability " + (100 * s.prob).toFixed(1) + "%"}</small></article>`; }).join("")}</div>
+        ${Object.keys(a.otherAnswers||{}).length?`<article class="evidence-card other-answers"><h3>Other answers</h3>${Object.entries(a.otherAnswers).map(([q,value])=>`<p><b>${esc(q)}</b><br>${esc(value)}</p>`).join("")}</article>`:""}
+        <article class="evidence-card application-answers"><h3>Why attend?</h3><p>${esc(a.why_attend)}</p><h3>Recent work</h3><p>${esc(a.built)}</p><div class="answer-facts"><span>Demo · ${esc(a.demo)}</span><span>Open to roles · ${esc(a.open_to_roles_raw)}</span></div></article></div></aside>`;
     }
     function table() {
         const rows = visible();
         if (!rows.length)
-            return "<section>No matching registrations.</section>";
-        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr class="${highlights.has(a.id)?"arrived":""}" data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b>${highlights.has(a.id)?'<span class="accept">New</span>':""}<small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : a.imported?esc(a.platform_status):"–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+            return `<section class="empty-state queue-empty">${uiIcon("search")}<h3>No matching registrations.</h3><p>Try another search or review status.</p></section>`;
+        return `<div class="scroll"><table class="review-table applicant-table" aria-label="Applicant ranking and host decisions"><thead><tr><th class="col-rank" scope="col">#</th><th class="col-applicant" scope="col">Applicant</th><th class="col-verdict" scope="col">Verdict · host review</th><th class="col-secondary col-city" scope="col">City</th><th class="col-total" scope="col">Total</th>${P.map(p => `<th class="col-pillar" scope="col" style="--pillar-color:${p.color}"><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</th>`).join("")}<th class="col-suggestion" scope="col">Suggestion</th><th class="col-decision" scope="col">Decision</th><th class="col-secondary col-sync" scope="col">Sync</th><th class="col-secondary col-owner" scope="col">Owner</th></tr></thead><tbody>${rows.map(a => `<tr class="${highlights.has(a.id)?"arrived":a.id===selected?"selected":""}" data-id="${esc(a.id)}" id="${esc(a.id)}" aria-selected="${a.id===selected}"><td class="col-rank">${a.rank || "–"}</td><td class="col-applicant"><div class="applicant-cell">${personAvatar(a.name || a.email)}<div class="applicant-info"><div class="applicant-name"><b>${esc(a.name || a.email)}</b>${highlights.has(a.id)?'<span class="accept new-label">New</span>':""}${isPriority(a,E)?'<span class="priority-label">Priority</span>':""}</div><small class="applicant-company" title="${esc([a.title, a.company].filter(Boolean).join(" @ "))}">${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small><div class="row-flags">${flags(a)}</div><small class="source-label">Self-reported${a.sector?" · "+esc(a.sector):""}</small></div></div></td><td class="why col-verdict">${d.screened?`<div class="verdict-line"><span class="verdict ${esc(a.suggestion||"")}">${esc(a.verdict)}</span><small>${esc(a.confidence)} confidence</small></div><small class="verdict-reason" title="${esc(a.reasons[0])}">${esc(a.reasons[0])}</small>`:"–"}</td><td class="col-secondary col-city">${esc(a.city)}</td><td class="col-total" title="${esc(a.reason)}"><b class="fit-score">${a.total?.toFixed(1) ?? "–"}</b><small class="score-source">${a.total != null ? esc(a.source) : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td class="col-pillar pillar-score" style="--pillar-color:${p.color}" title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<div class="score-cell"><span class="score-bar" aria-hidden="true"><i style="width:${s.final * 10}%;background:${p.color}"></i></span><span class="score-value">${s.final.toFixed(1)}</span></div>` : '<span class="score-unknown">–</span>'}</td>`; }).join("")}<td class="col-suggestion">${a.suggestion ? `<span class="suggestion ${esc(a.suggestion)}">Suggest ${esc(a.suggestion)}</span>` : `<small class="eligibility-failure">${esc(a.failure)}</small>`}</td><td class="col-decision">${a.decision ? `<span class="decision ${esc(a.decision)}">${tabs[a.decision]}</span>` : a.imported?`<span class="decision imported">${esc(a.platform_status)}</span>`:'<span class="decision-pending">–</span>'}</td><td class="col-secondary col-sync">${a.sync === "Failed" ? btn("sync", "Failed · Retry", "sync-retry") : esc(a.sync || "–")}</td><td class="col-secondary col-owner">${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
-        root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${home?btn("events","Events"):""}${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
+        root.innerHTML = `<header class="app-header"><div class="header-inner"><b class="logo">${lineupStar(32)}<span>Lineup</span></b><nav class="main-nav" aria-label="Main navigation">${home?btn("events",uiIcon("arrow-left")+"Events","nav-button events-back"):""}${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, uiIcon({setup:"setup",screen:"review",train:"model",followup:"followup"}[k])+`<span>${v}</span>`, "nav-button"+(page === k ? " active" : ""), page === k ? 'aria-current="page"' : "")).join("")}</nav><div class="header-context"><span class="context-event" title="${esc(E.event_name)}">${uiIcon("calendar")}<small>${esc(E.event_name)}</small></span>${page === "screen" ? btn("sync", uiIcon("sync")+"Sync " + pending().length + " decisions to Luma", "primary sync-primary") : ""}</div></div></header><main class="workspace page-${esc(page)}">${d.demo ? `<p class="demo-notice">${uiIcon("info")}Demo mode · changes not saved</p>` : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer class="app-footer">Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
+    }
+    function decisionFeedback(a, k) {
+        if (a.decision !== k || typeof window === "undefined" || typeof root.insertAdjacentHTML !== "function") return;
+        window.setTimeout(() => {
+            if (signal.aborted) return;
+            root.querySelector("#decision-feedback")?.remove();
+            root.insertAdjacentHTML("beforeend", `<div id="decision-feedback" class="decision-toast ${esc(k)}" role="status" aria-live="polite">${lineupStar(24)}<span><b>${tabs[k]}</b> · ${esc(a.name || a.email)}</span></div>`);
+            const toast = root.querySelector("#decision-feedback");
+            window.setTimeout(() => toast?.remove(), 2200);
+        }, 0);
     }
     function choose(k) {
         const a = d.rows.find(a => a.id === selected);
@@ -1248,6 +1985,7 @@ function mount(root             , d     , api     , signal             , Papa   
         selected = visible()[i]?.id || "";
         persist();
         render();
+        decisionFeedback(a, k);
     }
     if (typeof document !== "undefined")
         document.addEventListener("keydown", e => {
@@ -1258,7 +1996,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 render();
                 return;
             }
-            if ((e.target               ).matches("input,textarea,select"))
+            if ((e.target               )?.matches?.("input,textarea,select"))
                 return;
             const key = e.key.toLowerCase(), rows = visible(), i = rows.findIndex(a => a.id === selected);
             if (["j", "k"].includes(key)) {
@@ -1563,5 +2301,5 @@ const offline=async b=>{
  }catch{initial.demo=true;document.getElementById("notice").hidden=false}
  return {}
 }
-calendar(document.getElementById('app'),events,offline,new AbortController().signal,{parse},{"dinner":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NDAgMjQwIj48cmVjdCB3aWR0aD0iNjQwIiBoZWlnaHQ9IjI0MCIgZmlsbD0iIzQ2MjA2OSIvPjxlbGxpcHNlIGN4PSIzMjAiIGN5PSIxMzAiIHJ4PSIyNzAiIHJ5PSIxMTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U0YTFmYyIgc3Ryb2tlLXdpZHRoPSI1Ii8+PGVsbGlwc2UgY3g9IjMyMCIgY3k9IjEzMCIgcng9IjI0NSIgcnk9IjEwNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTRhMWZjIiBzdHJva2Utd2lkdGg9IjUiLz48ZWxsaXBzZSBjeD0iMzIwIiBjeT0iMTMwIiByeD0iMjIwIiByeT0iOTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U0YTFmYyIgc3Ryb2tlLXdpZHRoPSI1Ii8+PGVsbGlwc2UgY3g9IjMyMCIgY3k9IjEzMCIgcng9IjE5NSIgcnk9Ijg3IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNGExZmMiIHN0cm9rZS13aWR0aD0iNSIvPjxlbGxpcHNlIGN4PSIzMjAiIGN5PSIxMzAiIHJ4PSIxNzAiIHJ5PSI3NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZTRhMWZjIiBzdHJva2Utd2lkdGg9IjUiLz48ZWxsaXBzZSBjeD0iMzIwIiBjeT0iMTMwIiByeD0iMTQ1IiByeT0iNjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2U0YTFmYyIgc3Ryb2tlLXdpZHRoPSI1Ii8+PGVsbGlwc2UgY3g9IjMyMCIgY3k9IjEzMCIgcng9IjEyMCIgcnk9IjU3IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNGExZmMiIHN0cm9rZS13aWR0aD0iNSIvPjxlbGxpcHNlIGN4PSIzMjAiIGN5PSIxMzAiIHJ4PSI5NSIgcnk9IjQ3IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNGExZmMiIHN0cm9rZS13aWR0aD0iNSIvPjxlbGxpcHNlIGN4PSIzMjAiIGN5PSIxMzAiIHJ4PSI3MCIgcnk9IjM3IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNGExZmMiIHN0cm9rZS13aWR0aD0iNSIvPjxlbGxpcHNlIGN4PSIzMjAiIGN5PSIxMzAiIHJ4PSI0NSIgcnk9IjI3IiBmaWxsPSJub25lIiBzdHJva2U9IiNlNGExZmMiIHN0cm9rZS13aWR0aD0iNSIvPjxjaXJjbGUgY3g9IjQyNSIgY3k9IjEzNSIgcj0iMzkiIGZpbGw9IiNmY2RhNzMiLz48L3N2Zz4K","hackathon":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NDAgMjQwIj48cmVjdCB3aWR0aD0iNjQwIiBoZWlnaHQ9IjI0MCIgZmlsbD0iIzA3M2E0NyIvPjxyZWN0IHg9IjIwMCIgeT0iMCIgd2lkdGg9IjI0MCIgaGVpZ2h0PSIyNDAiIHRyYW5zZm9ybT0icm90YXRlKDAgMzIwIDEyMCkiIHN0cm9rZT0iIzI1YzdhNiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+PHJlY3QgeD0iMjA4IiB5PSI4IiB3aWR0aD0iMjI0IiBoZWlnaHQ9IjIyNCIgdHJhbnNmb3JtPSJyb3RhdGUoOCAzMjAgMTIwKSIgc3Ryb2tlPSIjMjVjN2E2IiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9Im5vbmUiLz48cmVjdCB4PSIyMTYiIHk9IjE2IiB3aWR0aD0iMjA4IiBoZWlnaHQ9IjIwOCIgdHJhbnNmb3JtPSJyb3RhdGUoMTYgMzIwIDEyMCkiIHN0cm9rZT0iIzI1YzdhNiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+PHJlY3QgeD0iMjI0IiB5PSIyNCIgd2lkdGg9IjE5MiIgaGVpZ2h0PSIxOTIiIHRyYW5zZm9ybT0icm90YXRlKDI0IDMyMCAxMjApIiBzdHJva2U9IiMyNWM3YTYiIHN0cm9rZS13aWR0aD0iNCIgZmlsbD0ibm9uZSIvPjxyZWN0IHg9IjIzMiIgeT0iMzIiIHdpZHRoPSIxNzYiIGhlaWdodD0iMTc2IiB0cmFuc2Zvcm09InJvdGF0ZSgzMiAzMjAgMTIwKSIgc3Ryb2tlPSIjMjVjN2E2IiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9Im5vbmUiLz48cmVjdCB4PSIyNDAiIHk9IjQwIiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE2MCIgdHJhbnNmb3JtPSJyb3RhdGUoNDAgMzIwIDEyMCkiIHN0cm9rZT0iIzI1YzdhNiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+PHJlY3QgeD0iMjQ4IiB5PSI0OCIgd2lkdGg9IjE0NCIgaGVpZ2h0PSIxNDQiIHRyYW5zZm9ybT0icm90YXRlKDQ4IDMyMCAxMjApIiBzdHJva2U9IiMyNWM3YTYiIHN0cm9rZS13aWR0aD0iNCIgZmlsbD0ibm9uZSIvPjxyZWN0IHg9IjI1NiIgeT0iNTYiIHdpZHRoPSIxMjgiIGhlaWdodD0iMTI4IiB0cmFuc2Zvcm09InJvdGF0ZSg1NiAzMjAgMTIwKSIgc3Ryb2tlPSIjMjVjN2E2IiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9Im5vbmUiLz48cmVjdCB4PSIyNjQiIHk9IjY0IiB3aWR0aD0iMTEyIiBoZWlnaHQ9IjExMiIgdHJhbnNmb3JtPSJyb3RhdGUoNjQgMzIwIDEyMCkiIHN0cm9rZT0iIzI1YzdhNiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+PHJlY3QgeD0iMjcyIiB5PSI3MiIgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiB0cmFuc2Zvcm09InJvdGF0ZSg3MiAzMjAgMTIwKSIgc3Ryb2tlPSIjMjVjN2E2IiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9Im5vbmUiLz48cmVjdCB4PSIyODAiIHk9IjgwIiB3aWR0aD0iODAiIGhlaWdodD0iODAiIHRyYW5zZm9ybT0icm90YXRlKDgwIDMyMCAxMjApIiBzdHJva2U9IiMyNWM3YTYiIHN0cm9rZS13aWR0aD0iNCIgZmlsbD0ibm9uZSIvPjxyZWN0IHg9IjI4OCIgeT0iODgiIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdHJhbnNmb3JtPSJyb3RhdGUoODggMzIwIDEyMCkiIHN0cm9rZT0iIzI1YzdhNiIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+PHJlY3QgeD0iMjk2IiB5PSI5NiIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiB0cmFuc2Zvcm09InJvdGF0ZSg5NiAzMjAgMTIwKSIgc3Ryb2tlPSIjMjVjN2E2IiBzdHJva2Utd2lkdGg9IjQiIGZpbGw9Im5vbmUiLz48Y2lyY2xlIGN4PSIzMjAiIGN5PSIxMjAiIHI9IjM5IiBmaWxsPSIjY2VmYTkwIi8+PC9zdmc+Cg==","hiring":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NDAgMjQwIj48cmVjdCB3aWR0aD0iNjQwIiBoZWlnaHQ9IjI0MCIgZmlsbD0iIzU1MjEzOCIvPjxjaXJjbGUgY3g9IjgwIiBjeT0iMTA1IiByPSI0MyIgZmlsbD0iI2ZkOTE2ZCIvPjxwYXRoIGQ9Ik0yMCAyNDVhNjAgODAgMCAwIDEgMTIwIDAiIGZpbGw9IiNmZDkxNmQiLz48Y2lyY2xlIGN4PSIyMDMiIGN5PSIxMDUiIHI9IjQzIiBmaWxsPSIjZmQ5MTZkIi8+PHBhdGggZD0iTTE0MyAyNDVhNjAgODAgMCAwIDEgMTIwIDAiIGZpbGw9IiNmZDkxNmQiLz48Y2lyY2xlIGN4PSIzMjYiIGN5PSIxMDUiIHI9IjQzIiBmaWxsPSIjZmQ5MTZkIi8+PHBhdGggZD0iTTI2NiAyNDVhNjAgODAgMCAwIDEgMTIwIDAiIGZpbGw9IiNmZDkxNmQiLz48Y2lyY2xlIGN4PSI0NDkiIGN5PSIxMDUiIHI9IjQzIiBmaWxsPSIjZmQ5MTZkIi8+PHBhdGggZD0iTTM4OSAyNDVhNjAgODAgMCAwIDEgMTIwIDAiIGZpbGw9IiNmZDkxNmQiLz48Y2lyY2xlIGN4PSI1NzIiIGN5PSIxMDUiIHI9IjQzIiBmaWxsPSIjZmQ5MTZkIi8+PHBhdGggZD0iTTUxMiAyNDVhNjAgODAgMCAwIDEgMTIwIDAiIGZpbGw9IiNmZDkxNmQiLz48Y2lyY2xlIGN4PSIzMjciIGN5PSIxMDUiIHI9IjM5IiBmaWxsPSIjZmZlNWFmIi8+PC9zdmc+Cg==","warsaw":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NDAgMjQwIj48cmVjdCB3aWR0aD0iNjQwIiBoZWlnaHQ9IjI0MCIgZmlsbD0iIzI1MjI1NyIvPjxwYXRoIGQ9Ik0zMCAyNDB2LTMyaDQwVjI0MCIgZmlsbD0iIzk1OTBmZiIvPjxwYXRoIGQ9Ik04NCAyNDB2LTcxaDQwVjI0MCIgZmlsbD0iIzk1OTBmZiIvPjxwYXRoIGQ9Ik0xMzggMjQwdi0xMTBoNDBWMjQwIiBmaWxsPSIjOTU5MGZmIi8+PHBhdGggZD0iTTE5MiAyNDB2LTE0OWg0MFYyNDAiIGZpbGw9IiM5NTkwZmYiLz48cGF0aCBkPSJNMjQ2IDI0MHYtMTg4aDQwVjI0MCIgZmlsbD0iIzk1OTBmZiIvPjxwYXRoIGQ9Ik0zMDAgMjQwdi02N2g0MFYyNDAiIGZpbGw9IiM5NTkwZmYiLz48cGF0aCBkPSJNMzU0IDI0MHYtMTA2aDQwVjI0MCIgZmlsbD0iIzk1OTBmZiIvPjxwYXRoIGQ9Ik00MDggMjQwdi0xNDVoNDBWMjQwIiBmaWxsPSIjOTU5MGZmIi8+PHBhdGggZD0iTTQ2MiAyNDB2LTE4NGg0MFYyNDAiIGZpbGw9IiM5NTkwZmYiLz48cGF0aCBkPSJNNTE2IDI0MHYtNjNoNDBWMjQwIiBmaWxsPSIjOTU5MGZmIi8+PHBhdGggZD0iTTU3MCAyNDB2LTEwMmg0MFYyNDAiIGZpbGw9IiM5NTkwZmYiLz48cGF0aCBkPSJNNjI0IDI0MHYtMTQxaDQwVjI0MCIgZmlsbD0iIzk1OTBmZiIvPjxjaXJjbGUgY3g9IjQ5MCIgY3k9IjU0IiByPSIzOSIgZmlsbD0iI2U1ZmI5MSIvPjwvc3ZnPgo="})
+calendar(document.getElementById('app'),events,offline,new AbortController().signal,{parse},{"dinner":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjQwIiB2aWV3Qm94PSIwIDAgOTYwIDY0MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPk5vcnRod2luZCBBSSDigJQgRGlubmVyPC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+QSBkZWVwIGJ1cmd1bmR5IGVkaXRvcmlhbCBkaW5uZXIgcG9zdGVyIHdpdGggY29yYWwgY29uY2VudHJpYyBjZXJhbWljIHJpbmdzLCB3YXJtIGNyZWFtIGFjY2VudHMsIGFuZCBpbnRpbWF0ZSB0YWJsZSBnZW9tZXRyeS48L2Rlc2M+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImNlcmFtaWMiIHgxPSIyODYiIHkxPSIxNTIiIHgyPSI3NTIiIHkyPSI1ODAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI0Y3QTA5NSIvPjxzdG9wIG9mZnNldD0iLjQ1IiBzdG9wLWNvbG9yPSIjRTg3RjcyIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQUQ0RTQ3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJlZGdlIiB4MT0iMjIwIiB5MT0iMTgwIiB4Mj0iNzYwIiB5Mj0iNTIwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNGRkJFQTkiLz48c3RvcCBvZmZzZXQ9Ii40IiBzdG9wLWNvbG9yPSIjRUE5NTg1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOEYzNzNBIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ3ZWxsIiB4MT0iNDgwIiB5MT0iMjkwIiB4Mj0iNTQwIiB5Mj0iNDQ0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiM0RTFEMjkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3RDM0M0MiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iNjQwIiBmaWxsPSIjNEEyMDJCIi8+CiAgPHBhdGggZD0iTTQ4IDkxSDkxMiIgc3Ryb2tlPSIjRTVCQkFFIiBzdHJva2Utb3BhY2l0eT0iLjI0Ii8+CiAgPGcgZmlsbD0iI0Y4REREMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI2MDAiIGxldHRlci1zcGFjaW5nPSIzIj4KICAgIDx0ZXh0IHg9IjQ4IiB5PSI2MCI+Tk9SVEhXSU5EIEFJPC90ZXh0PgogICAgPHRleHQgeD0iOTEyIiB5PSI2MCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSIxNCIgbGV0dGVyLXNwYWNpbmc9IjIiPkFUIFRIRSBUQUJMRTwvdGV4dD4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDUwNiAzNTApIj4KICAgIDxlbGxpcHNlIGN4PSI1MTAiIGN5PSIzNzciIHJ4PSIzMDAiIHJ5PSIyMDciIGZpbGw9IiMyQjBEMTkiIG9wYWNpdHk9Ii40MiIvPgogICAgPGVsbGlwc2UgY3g9IjUwNiIgY3k9IjM1NSIgcng9IjMwMCIgcnk9IjIwNyIgZmlsbD0iI0FCNEY0OSIvPgogICAgPGVsbGlwc2UgY3g9IjUwNiIgY3k9IjM0MCIgcng9IjMwMCIgcnk9IjIwNyIgZmlsbD0idXJsKCNjZXJhbWljKSIvPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2VkZ2UpIiBzdHJva2Utd2lkdGg9IjciPgogICAgICA8ZWxsaXBzZSBjeD0iNTA2IiBjeT0iMzM4IiByeD0iMjg3IiByeT0iMTk0Ii8+CiAgICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzMzgiIHJ4PSIyNjgiIHJ5PSIxODEiLz4KICAgICAgPGVsbGlwc2UgY3g9IjUwNiIgY3k9IjMzOCIgcng9IjI0OSIgcnk9IjE2NyIvPgogICAgICA8ZWxsaXBzZSBjeD0iNTA2IiBjeT0iMzM4IiByeD0iMjMwIiByeT0iMTU0Ii8+CiAgICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzMzgiIHJ4PSIyMTEiIHJ5PSIxNDEiLz4KICAgICAgPGVsbGlwc2UgY3g9IjUwNiIgY3k9IjMzOCIgcng9IjE5MiIgcnk9IjEyNyIvPgogICAgICA8ZWxsaXBzZSBjeD0iNTA2IiBjeT0iMzM4IiByeD0iMTczIiByeT0iMTE0Ii8+CiAgICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzMzgiIHJ4PSIxNTQiIHJ5PSIxMDEiLz4KICAgICAgPGVsbGlwc2UgY3g9IjUwNiIgY3k9IjMzOCIgcng9IjEzNSIgcnk9Ijg3Ii8+CiAgICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzMzgiIHJ4PSIxMTYiIHJ5PSI3NCIvPgogICAgPC9nPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNzgzMjNBIiBzdHJva2Utb3BhY2l0eT0iLjM4IiBzdHJva2Utd2lkdGg9IjIiPgogICAgICA8ZWxsaXBzZSBjeD0iNTA2IiBjeT0iMzQyIiByeD0iMjc4IiByeT0iMTg4Ii8+CiAgICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzNDIiIHJ4PSIyNTkiIHJ5PSIxNzQiLz4KICAgICAgPGVsbGlwc2UgY3g9IjUwNiIgY3k9IjM0MiIgcng9IjI0MCIgcnk9IjE2MSIvPgogICAgICA8ZWxsaXBzZSBjeD0iNTA2IiBjeT0iMzQyIiByeD0iMjIxIiByeT0iMTQ4Ii8+CiAgICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzNDIiIHJ4PSIyMDIiIHJ5PSIxMzQiLz4KICAgICAgPGVsbGlwc2UgY3g9IjUwNiIgY3k9IjM0MiIgcng9IjE4MyIgcnk9IjEyMSIvPgogICAgICA8ZWxsaXBzZSBjeD0iNTA2IiBjeT0iMzQyIiByeD0iMTY0IiByeT0iMTA4Ii8+CiAgICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzNDIiIHJ4PSIxNDUiIHJ5PSI5NCIvPgogICAgICA8ZWxsaXBzZSBjeD0iNTA2IiBjeT0iMzQyIiByeD0iMTI2IiByeT0iODEiLz4KICAgIDwvZz4KICAgIDxlbGxpcHNlIGN4PSI1MDYiIGN5PSIzNDEiIHJ4PSI5OCIgcnk9IjYxIiBmaWxsPSJ1cmwoI3dlbGwpIiBzdHJva2U9IiNEMTdDNkUiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPHBhdGggZD0iTTI5MyAyMThDMzczIDE1MCA1NjEgMTQ2IDY4OCAyMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRDlCQyIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNjUiLz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMTggNzg1IDM3MykiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Y0QzdBOSIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTc5MCAzMjFWNDU0TTc3MiAyODVWMzE0UTc3MiAzMzEgNzkwIDMzMVE4MDggMzMxIDgwOCAzMTRWMjg1TTc4NCAyODVWMzEzTTc5NiAyODVWMzEzIi8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjIzMyIgY3k9IjQ2OCIgcj0iMjgiIGZpbGw9IiNGMUQ1QUUiLz4KICA8Y2lyY2xlIGN4PSIyMjYiIGN5PSI0NjEiIHI9IjE5IiBmaWxsPSIjRkNFOENBIi8+CiAgPHBhdGggZD0iTTQ4IDU1MUgxNzEiIHN0cm9rZT0iI0RCOUI4QyIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KICA8ZyBmaWxsPSIjRjhEREQwIiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiI+CiAgICA8dGV4dCB4PSI0OCIgeT0iNTg3IiBmb250LXNpemU9IjM0IiBmb250LXdlaWdodD0iNjAwIiBsZXR0ZXItc3BhY2luZz0iLTEiPkdvb2QgY29tcGFueS48L3RleHQ+CiAgICA8dGV4dCB4PSI5MTIiIHk9IjU4NiIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSIxMyIgbGV0dGVyLXNwYWNpbmc9IjIiPkNPTlZFUlNBVElPTiBPVkVSIERJTk5FUjwvdGV4dD4KICA8L2c+Cjwvc3ZnPgo=","hackathon":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjQwIiB2aWV3Qm94PSIwIDAgOTYwIDY0MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPk5vcnRod2luZCBBSSDigJQgSGFja2F0aG9uPC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+QSBmb3Jlc3QtZ3JlZW4gZWRpdG9yaWFsIHBvc3RlciB3aXRoIGVsZWN0cmljLW1pbnQgbW9kdWxhciByaWJib25zLCBpbnRlcmxvY2tpbmcgcm91bmRlZCBzdHJ1Y3R1cmVzLCBhbmQgcHJlY2lzZSBjb25zdHJ1Y3Rpb24gbGluZXMuPC9kZXNjPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJtaW50IiB4MT0iMjQ0IiB5MT0iMTc4IiB4Mj0iNjUyIiB5Mj0iNTAwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNEMkZGRDciLz48c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjOTFFQkIwIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMzlBRjc5Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJyZXR1cm4iIHgxPSI0MjAiIHkxPSIyNTAiIHgyPSI3NTIiIHkyPSI0NzAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzVFQzk5MSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0I4RkRDNCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxwYXRoIGlkPSJyaWJib24iIGQ9Ik0zMDcgMTcxSDUyNlE2MDIgMTcxIDYwMiAyNDdWMjk2SDU1MFYyNTFRNTUwIDIyMyA1MjIgMjIzSDMxNVEyODYgMjIzIDI4NiAyNTJWNDIzUTI4NiA0NTMgMzE1IDQ1M0gzNjRWNTA1SDMwOVEyMzQgNTA1IDIzNCA0MzBWMjQ4UTIzNCAxNzEgMzA3IDE3MVoiLz4KICAgIDxwYXRoIGlkPSJsaW5rIiBkPSJNNDQxIDI2OUg2NjBRNzM1IDI2OSA3MzUgMzQ2VjQyOFE3MzUgNTA1IDY1OSA1MDVINDQyUTM2NyA1MDUgMzY3IDQzMFYzODZINDE5VjQyNlE0MTkgNDUzIDQ0NiA0NTNINjU1UTY4MyA0NTMgNjgzIDQyNVYzNTBRNjgzIDMyMSA2NTUgMzIxSDQ0NVE0MTkgMzIxIDQxOSAzNDhWMzU0SDM2N1YzNDRRMzY3IDI2OSA0NDEgMjY5WiIvPgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iOTYwIiBoZWlnaHQ9IjY0MCIgZmlsbD0iIzE1M0YzMCIvPgogIDxwYXRoIGQ9Ik00OCA5MUg5MTIiIHN0cm9rZT0iI0JEREJCRiIgc3Ryb2tlLW9wYWNpdHk9Ii4yNSIvPgogIDxnIGZpbGw9IiNEOUY0RDciIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNjAwIiBsZXR0ZXItc3BhY2luZz0iMyI+CiAgICA8dGV4dCB4PSI0OCIgeT0iNjAiPk5PUlRIV0lORCBBSTwvdGV4dD4KICAgIDx0ZXh0IHg9IjkxMiIgeT0iNjAiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iMTQiIGxldHRlci1zcGFjaW5nPSIyIj5CVUlMRCBUT0dFVEhFUjwvdGV4dD4KICA8L2c+CiAgPGcgc3Ryb2tlPSIjNzU5Qjc3IiBzdHJva2Utd2lkdGg9IjEiIG9wYWNpdHk9Ii4zIj4KICAgIDxwYXRoIGQ9Ik0xODAgMTM5VjU0Mk03ODAgMTM5VjU0Mk0xODAgNTQySDc4ME0xODAgMTM5SDc4MCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWRhc2hhcnJheT0iNCA5Ii8+CiAgICA8cGF0aCBkPSJNMTY4IDEzOUgxOTJNMTgwIDEyN1YxNTFNNzY4IDEzOUg3OTJNNzgwIDEyN1YxNTFNMTY4IDU0MkgxOTJNMTgwIDUzMFY1NTRNNzY4IDU0Mkg3OTJNNzgwIDUzMFY1NTQiLz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTEzIDQ4NyAzMzcpIj4KICAgIDx1c2UgaHJlZj0iI3JpYmJvbiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTcgMjApIiBmaWxsPSIjMDkyQTFEIiBvcGFjaXR5PSIuNjUiLz4KICAgIDx1c2UgaHJlZj0iI2xpbmsiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE3IDIwKSIgZmlsbD0iIzA5MkExRCIgb3BhY2l0eT0iLjY1Ii8+CiAgICA8dXNlIGhyZWY9IiNyaWJib24iIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwIDEwKSIgZmlsbD0iIzNCOTI1QyIvPgogICAgPHVzZSBocmVmPSIjbGluayIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTAgMTApIiBmaWxsPSIjMkU4MDU0Ii8+CiAgICA8dXNlIGhyZWY9IiNyaWJib24iIGZpbGw9InVybCgjbWludCkiLz4KICAgIDx1c2UgaHJlZj0iI2xpbmsiIGZpbGw9InVybCgjcmV0dXJuKSIvPgogICAgPHBhdGggZD0iTTYwMiAyNDdWMzc0SDU1MFYyNDdaIiBmaWxsPSJ1cmwoI21pbnQpIi8+CiAgICA8cGF0aCBkPSJNNTUwIDI5OEg2MDJWMzIwSDU1MFoiIGZpbGw9IiMwQjU2MzUiIG9wYWNpdHk9Ii4zIi8+CiAgICA8cGF0aCBkPSJNMzA2IDE3N0g1MjVRNTk2IDE3NyA1OTYgMjQ3TTI0MCA0MjZWMjQ5UTI0MCAxNzcgMzA3IDE3NyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRTdGRkUxIiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii42NiIvPgogICAgPHBhdGggZD0iTTQ0MyAyNzVINjU5UTcyOSAyNzUgNzI5IDM0NlY0MjciIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Q3RkZENSIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNiIvPgogICAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjQ2NzQ0IiBzdHJva2Utd2lkdGg9IjEuMyIgb3BhY2l0eT0iLjM1Ij4KICAgICAgPHBhdGggZD0iTTI1NCAyMzVWNDMxUTI1NCA0NzYgMzA3IDQ3NkgzNjRNMjY0IDIzM1Y0MjhRMjY0IDQ2NSAzMTQgNDY1SDM2NCIvPgogICAgICA8cGF0aCBkPSJNNDQxIDI5MEg2NThRNzE1IDI5MCA3MTUgMzQ3VjQyN1E3MTUgNDgxIDY1OSA0ODFINDQzIi8+CiAgICAgIDxwYXRoIGQ9Ik00NDEgMzAySDY1NVE3MDEgMzAyIDcwMSAzNTBWNDI1UTcwMSA0NjkgNjU0IDQ2OUg0NDYiLz4KICAgIDwvZz4KICAgIDxwYXRoIGQ9Ik00ODEgMTcxVjIyM000NjQgMTcxVjIyM000NDcgMTcxVjIyM000MzAgMTcxVjIyMyIgc3Ryb2tlPSIjMjc3NTQ3IiBzdHJva2Utd2lkdGg9IjIiIG9wYWNpdHk9Ii4zOCIvPgogIDwvZz4KICA8cmVjdCB4PSIxMzQiIHk9IjM0NCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjMwIiByeD0iNiIgZmlsbD0iI0I5RjZDMiIgdHJhbnNmb3JtPSJyb3RhdGUoLTEzIDE0OSAzNTkpIi8+CiAgPHJlY3QgeD0iODAyIiB5PSIyNTkiIHdpZHRoPSIxNyIgaGVpZ2h0PSIxNyIgcng9IjQiIGZpbGw9IiM4MEQ5OUQiIHRyYW5zZm9ybT0icm90YXRlKC0xMyA4MTAgMjY3KSIvPgogIDxnIGZpbGw9IiNEOUY0RDciIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4KICAgIDx0ZXh0IHg9IjQ4IiB5PSI1ODciIGZvbnQtc2l6ZT0iMzQiIGZvbnQtd2VpZ2h0PSI2MDAiIGxldHRlci1zcGFjaW5nPSItMSI+TWFrZSBzb21ldGhpbmcgbWF0dGVyLjwvdGV4dD4KICAgIDx0ZXh0IHg9IjkxMiIgeT0iNTg2IiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LXNpemU9IjEzIiBsZXR0ZXItc3BhY2luZz0iMiI+SURFQVMgSU5UTyBTT01FVEhJTkcgUkVBTDwvdGV4dD4KICA8L2c+Cjwvc3ZnPgo=","hiring":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjQwIiB2aWV3Qm94PSIwIDAgOTYwIDY0MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPk5vcnRod2luZCBBSSDigJQgSGlyaW5nPC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+QW4gZWRpdG9yaWFsIHRlcnJhY290dGEgYW5kIGNyZWFtIHBvc3RlciB3aXRoIGFuIG9wZW4gY2lyY2xlIG9mIHJvdW5kZWQgc2N1bHB0dXJhbCBjb21tdW5pdHkgZmlndXJlcyBhbmQgd2FybSBkaW1lbnNpb25hbCBzaGFkb3dzLjwvZGVzYz4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY3JlYW0iIHgxPSIyNTAiIHkxPSIxNjAiIHgyPSI1MzUiIHkyPSI1MTEiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI0ZGRjJENiIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjRUVEQkI2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQzlBODdEIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJwZWFjaCIgeDE9IjU2NiIgeTE9IjE1NCIgeDI9IjczOCIgeTI9IjUwNCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjRjlDNjlCIi8+PHN0b3Agb2Zmc2V0PSIuNjIiIHN0b3AtY29sb3I9IiNFOUE0NzkiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNDMDdCNTgiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Im9jaHJlIiB4MT0iNDI0IiB5MT0iMjc2IiB4Mj0iNTc0IiB5Mj0iNTQ4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNFQ0Q0OTUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNDMzlCNTIiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iNjQwIiBmaWxsPSIjQUU2MDQ3Ii8+CiAgPHBhdGggZD0iTTQ4IDkxSDkxMiIgc3Ryb2tlPSIjRjJEN0JDIiBzdHJva2Utb3BhY2l0eT0iLjMiLz4KICA8ZyBmaWxsPSIjRkZGMEQ3IiBmb250LWZhbWlseT0iQXJpYWwsIEhlbHZldGljYSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9IjYwMCIgbGV0dGVyLXNwYWNpbmc9IjMiPgogICAgPHRleHQgeD0iNDgiIHk9IjYwIj5OT1JUSFdJTkQgQUk8L3RleHQ+CiAgICA8dGV4dCB4PSI5MTIiIHk9IjYwIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LXNpemU9IjE0IiBsZXR0ZXItc3BhY2luZz0iMiI+UEVPUExFICZhbXA7IFBPU1NJQklMSVRZPC90ZXh0PgogIDwvZz4KICA8ZWxsaXBzZSBjeD0iNDgyIiBjeT0iNDY1IiByeD0iMzEwIiByeT0iOTAiIGZpbGw9IiM3NTQyMzAiIG9wYWNpdHk9Ii4zIi8+CiAgPGVsbGlwc2UgY3g9IjQ4MiIgY3k9IjQ0MCIgcng9IjMwNSIgcnk9IjkwIiBmaWxsPSJub25lIiBzdHJva2U9IiNFMkFCODMiIHN0cm9rZS13aWR0aD0iMS4zIiBvcGFjaXR5PSIuNyIvPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKC05IDMwNiAzNjYpIj4KICAgIDxwYXRoIGQ9Ik0yMTAgNDc1VjM0OVEyMTAgMjgwIDI3OCAyODBIMzE2UTM4NCAyODAgMzg0IDM0OVY0NzVRMzg0IDUwNSAzNTQgNTA1SDI0MFEyMTAgNTA1IDIxMCA0NzVaIiBmaWxsPSIjNzc0QTM1IiBvcGFjaXR5PSIuMzQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEzIDE0KSIvPgogICAgPHBhdGggZD0iTTIxMCA0NzVWMzQ5UTIxMCAyODAgMjc4IDI4MEgzMTZRMzg0IDI4MCAzODQgMzQ5VjQ3NVEzODQgNTA1IDM1NCA1MDVIMjQwUTIxMCA1MDUgMjEwIDQ3NVoiIGZpbGw9InVybCgjY3JlYW0pIi8+CiAgICA8Y2lyY2xlIGN4PSIyOTciIGN5PSIyMTUiIHI9IjU4IiBmaWxsPSIjQjQ4RTYyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3IDgpIi8+CiAgICA8Y2lyY2xlIGN4PSIyOTciIGN5PSIyMTUiIHI9IjU4IiBmaWxsPSJ1cmwoI2NyZWFtKSIvPgogICAgPHBhdGggZD0iTTIyMyAzNTlRMjIzIDI5NSAyODEgMjk1TTI1OCAxOTBRMjc1IDE2NSAzMDcgMTcyIiBmaWxsPSJub25lIiBzdHJva2U9IiNGRkY4RTQiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBvcGFjaXR5PSIuNzUiLz4KICAgIDxwYXRoIGQ9Ik0zNDggMzA4UTM3MiAzMjkgMzcyIDM2MFY0NzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0I5OTM2NiIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNSIvPgogIDwvZz4KICA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgxMCA2NTcgMzYwKSI+CiAgICA8cGF0aCBkPSJNNTcyIDQ1OFYzMzBRNTcyIDI2OCA2MzQgMjY4SDY3MlE3MzUgMjY4IDczNSAzMzBWNDU4UTczNSA0ODggNzA1IDQ4OEg2MDJRNTcyIDQ4OCA1NzIgNDU4WiIgZmlsbD0iIzc3NEEzNSIgb3BhY2l0eT0iLjM0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMCAxMikiLz4KICAgIDxwYXRoIGQ9Ik01NzIgNDU4VjMzMFE1NzIgMjY4IDYzNCAyNjhINjcyUTczNSAyNjggNzM1IDMzMFY0NThRNzM1IDQ4OCA3MDUgNDg4SDYwMlE1NzIgNDg4IDU3MiA0NThaIiBmaWxsPSJ1cmwoI3BlYWNoKSIvPgogICAgPGNpcmNsZSBjeD0iNjUzIiBjeT0iMjA1IiByPSI1NSIgZmlsbD0iI0I3Nzg1NCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNiA4KSIvPgogICAgPGNpcmNsZSBjeD0iNjUzIiBjeT0iMjA1IiByPSI1NSIgZmlsbD0idXJsKCNwZWFjaCkiLz4KICAgIDxwYXRoIGQ9Ik01ODQgMzQ0UTU4NCAyODEgNjM4IDI4Mk02MTcgMTgxUTYzNCAxNjAgNjYzIDE2NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZEOUFDIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjc1Ii8+CiAgICA8cGF0aCBkPSJNNzA4IDI5N1E3MjMgMzE1IDcyMyAzNDBWNDU2IiBmaWxsPSJub25lIiBzdHJva2U9IiNCOTc5NTUiIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjUiLz4KICA8L2c+CiAgPGc+CiAgICA8cGF0aCBkPSJNNDE0IDUyOFY0MjRRNDE0IDM2MyA0NzUgMzYzSDQ5N1E1NTggMzYzIDU1OCA0MjRWNTI4UTU1OCA1NDkgNTM3IDU0OUg0MzVRNDE0IDU0OSA0MTQgNTI4WiIgZmlsbD0iIzc1NDIzMCIgb3BhY2l0eT0iLjI4IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5IDgpIi8+CiAgICA8cGF0aCBkPSJNNDE0IDUyOFY0MjRRNDE0IDM2MyA0NzUgMzYzSDQ5N1E1NTggMzYzIDU1OCA0MjRWNTI4UTU1OCA1NDkgNTM3IDU0OUg0MzVRNDE0IDU0OSA0MTQgNTI4WiIgZmlsbD0idXJsKCNvY2hyZSkiLz4KICAgIDxjaXJjbGUgY3g9IjQ4NiIgY3k9IjMwOSIgcj0iNDYiIGZpbGw9IiNCMzhBNEQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUgNikiLz4KICAgIDxjaXJjbGUgY3g9IjQ4NiIgY3k9IjMwOSIgcj0iNDYiIGZpbGw9InVybCgjb2NocmUpIi8+CiAgICA8cGF0aCBkPSJNNDI1IDQzMVE0MjUgMzc3IDQ3MSAzNzdNNDU1IDI5MVE0NzAgMjcyIDQ5MyAyNzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZBRThCNiIgc3Ryb2tlLXdpZHRoPSIyLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjc1Ii8+CiAgPC9nPgogIDxwYXRoIGQ9Ik0xNjAgNDA1QzEzOSA0MTggMTQ3IDQzOCAxNzQgNDQ3TTc3OSA0MzlDODA4IDQyNyA4MTggNDEyIDc5NSAzOTkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Y1RENDMSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG9wYWNpdHk9Ii43NSIvPgogIDxjaXJjbGUgY3g9IjE1NyIgY3k9IjM5MCIgcj0iNCIgZmlsbD0iI0YzREVDMiIvPgogIDxjaXJjbGUgY3g9Ijc5OSIgY3k9IjM4OCIgcj0iNCIgZmlsbD0iI0YzREVDMiIvPgogIDxnIGZpbGw9IiNGRkYwRDciIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4KICAgIDx0ZXh0IHg9IjQ4IiB5PSI1ODciIGZvbnQtc2l6ZT0iMzQiIGZvbnQtd2VpZ2h0PSI2MDAiIGxldHRlci1zcGFjaW5nPSItMSI+RmluZCB5b3VyIHBlb3BsZS48L3RleHQ+CiAgICA8dGV4dCB4PSI5MTIiIHk9IjU4NiIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSIxMyIgbGV0dGVyLXNwYWNpbmc9IjIiPkJFVFRFUiBXT1JLIFNUQVJUUyBIRVJFPC90ZXh0PgogIDwvZz4KPC9zdmc+Cg==","warsaw":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNjQwIiB2aWV3Qm94PSIwIDAgOTYwIDY0MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIGRlc2MiPgogIDx0aXRsZSBpZD0idGl0bGUiPk5vcnRod2luZCBBSSDigJQgV2Fyc2F3PC90aXRsZT4KICA8ZGVzYyBpZD0iZGVzYyI+QW4gZWRpdG9yaWFsIGJ1dHRlci15ZWxsb3cgcG9zdGVyIHdpdGggYSBtb251bWVudGFsIGNoYXJjb2FsIGZpdmUtbG9iZWQgb3JiaXRhbCBzY3VscHR1cmUsIGZpbmUgc2N1bHB0dXJhbCByaWJzLCBhbmQgcmVzdHJhaW5lZCBpbmsgdHlwb2dyYXBoeS48L2Rlc2M+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImluayIgeDE9IjE4MCIgeTE9IjEzMCIgeDI9Ijc5MCIgeTI9IjUzNSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjNTU1NjRBIi8+PHN0b3Agb2Zmc2V0PSIuMzUiIHN0b3AtY29sb3I9IiMyNTI4MUYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMTE3MEYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InJpYiIgeDE9IjMwMCIgeTE9IjE4MCIgeDI9IjcyMCIgeTI9IjQ5MCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjRjZFREFEIiBzdG9wLW9wYWNpdHk9Ii41NSIvPjxzdG9wIG9mZnNldD0iLjQzIiBzdG9wLWNvbG9yPSIjQTZBMjdGIiBzdG9wLW9wYWNpdHk9Ii4zOCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzZCNzA1MyIgc3RvcC1vcGFjaXR5PSIuMiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxwYXRoIGlkPSJzY3VscHR1cmUiIGQ9Ik01MTAgMTE4IEM1MjQgMTE2IDUzMSAxNTEgNTQ3IDE4NSBDNTYwIDIxMyA1NzggMjI0IDYxMyAyMjQgTDc0MiAyMjEgQzc5MyAyMjAgNzk4IDI0MCA3NjEgMjczIEw2NzMgMzUzIEM2NTUgMzcwIDY1MSAzOTAgNjYxIDQyMSBMNjk3IDUyNCBDNzEwIDU2MSA2OTQgNTc1IDY2MCA1NTMgTDU2MiA0OTAgQzUzNSA0NzIgNTEyIDQ3MSA0ODQgNDkwIEwzODEgNTYwIEMzNDkgNTgxIDMzMSA1NjIgMzQ0IDUyOCBMMzgyIDQyMiBDMzk1IDM4OSAzODcgMzY5IDM2NCAzNDkgTDI3OCAyNzQgQzI0MiAyNDMgMjUwIDIyMCAyOTMgMjIzIEw0MjMgMjI5IEM0NTYgMjMwIDQ3NCAyMTQgNDg2IDE4NCBDNDk5IDE1MSA0OTggMTIyIDUxMCAxMThaIi8+CiAgICA8Y2xpcFBhdGggaWQ9ImZvcm0iPjx1c2UgaHJlZj0iI3NjdWxwdHVyZSIvPjwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI5NjAiIGhlaWdodD0iNjQwIiBmaWxsPSIjRjVFODhFIi8+CiAgPHBhdGggZD0iTTQ4IDExMkg5MTIiIHN0cm9rZT0iIzI5MkMyMiIgc3Ryb2tlLW9wYWNpdHk9Ii4yNCIvPgogIDxnIGZpbGw9IiMyOTJDMjIiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNjAwIiBsZXR0ZXItc3BhY2luZz0iMyI+CiAgICA8dGV4dCB4PSI0OCIgeT0iODgiPk5PUlRIV0lORCBBSTwvdGV4dD4KICAgIDx0ZXh0IHg9IjkxMiIgeT0iODgiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iMTQiIGxldHRlci1zcGFjaW5nPSIyIj5DT01NVU5JVFk8L3RleHQ+CiAgPC9nPgogIDxlbGxpcHNlIGN4PSI1MjEiIGN5PSI1MDgiIHJ4PSIyMjIiIHJ5PSIzMiIgZmlsbD0iIzZENjUyQiIgb3BhY2l0eT0iLjEiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNCAxMikiPjx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgZmlsbD0iIzI1MkExRiIvPjwvZz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMSA5KSI+PHVzZSBocmVmPSIjc2N1bHB0dXJlIiBmaWxsPSJub25lIiBzdHJva2U9IiNCNkFENjUiIHN0cm9rZS13aWR0aD0iMS41IiBvcGFjaXR5PSIuNDgiLz48L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNyA2KSI+PHVzZSBocmVmPSIjc2N1bHB0dXJlIiBmaWxsPSJub25lIiBzdHJva2U9IiNDOEJENzciIHN0cm9rZS13aWR0aD0iMS41IiBvcGFjaXR5PSIuNDgiLz48L2c+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMyAzKSI+PHVzZSBocmVmPSIjc2N1bHB0dXJlIiBmaWxsPSJub25lIiBzdHJva2U9IiNEQ0QxOTMiIHN0cm9rZS13aWR0aD0iMS41IiBvcGFjaXR5PSIuNDgiLz48L2c+CiAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiBmaWxsPSJ1cmwoI2luaykiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9InVybCgjcmliKSIgc3Ryb2tlLXdpZHRoPSIxLjQiIGNsaXAtcGF0aD0idXJsKCNmb3JtKSI+CiAgICA8dXNlIGhyZWY9IiNzY3VscHR1cmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMSAzNTApIHNjYWxlKC45NykgdHJhbnNsYXRlKC01MjEgLTM1MCkiLz4KICAgIDx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIxIDM1MCkgc2NhbGUoLjkzKSB0cmFuc2xhdGUoLTUyMSAtMzUwKSIvPgogICAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjEgMzUwKSBzY2FsZSguODkpIHRyYW5zbGF0ZSgtNTIxIC0zNTApIi8+CiAgICA8dXNlIGhyZWY9IiNzY3VscHR1cmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMSAzNTApIHNjYWxlKC44NSkgdHJhbnNsYXRlKC01MjEgLTM1MCkiLz4KICAgIDx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIxIDM1MCkgc2NhbGUoLjgxKSB0cmFuc2xhdGUoLTUyMSAtMzUwKSIvPgogICAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjEgMzUwKSBzY2FsZSguNzcpIHRyYW5zbGF0ZSgtNTIxIC0zNTApIi8+CiAgICA8dXNlIGhyZWY9IiNzY3VscHR1cmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMSAzNTApIHNjYWxlKC43MykgdHJhbnNsYXRlKC01MjEgLTM1MCkiLz4KICAgIDx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIxIDM1MCkgc2NhbGUoLjY5KSB0cmFuc2xhdGUoLTUyMSAtMzUwKSIvPgogICAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjEgMzUwKSBzY2FsZSguNjUpIHRyYW5zbGF0ZSgtNTIxIC0zNTApIi8+CiAgICA8dXNlIGhyZWY9IiNzY3VscHR1cmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMSAzNTApIHNjYWxlKC42MSkgdHJhbnNsYXRlKC01MjEgLTM1MCkiLz4KICAgIDx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIxIDM1MCkgc2NhbGUoLjU3KSB0cmFuc2xhdGUoLTUyMSAtMzUwKSIvPgogICAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjEgMzUwKSBzY2FsZSguNTMpIHRyYW5zbGF0ZSgtNTIxIC0zNTApIi8+CiAgICA8dXNlIGhyZWY9IiNzY3VscHR1cmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMSAzNTApIHNjYWxlKC40OSkgdHJhbnNsYXRlKC01MjEgLTM1MCkiLz4KICAgIDx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIxIDM1MCkgc2NhbGUoLjQ1KSB0cmFuc2xhdGUoLTUyMSAtMzUwKSIvPgogICAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjEgMzUwKSBzY2FsZSguNDEpIHRyYW5zbGF0ZSgtNTIxIC0zNTApIi8+CiAgICA8dXNlIGhyZWY9IiNzY3VscHR1cmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMSAzNTApIHNjYWxlKC4zNykgdHJhbnNsYXRlKC01MjEgLTM1MCkiLz4KICAgIDx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIxIDM1MCkgc2NhbGUoLjMzKSB0cmFuc2xhdGUoLTUyMSAtMzUwKSIvPgogICAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjEgMzUwKSBzY2FsZSguMjkpIHRyYW5zbGF0ZSgtNTIxIC0zNTApIi8+CiAgICA8dXNlIGhyZWY9IiNzY3VscHR1cmUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUyMSAzNTApIHNjYWxlKC4yNSkgdHJhbnNsYXRlKC01MjEgLTM1MCkiLz4KICAgIDx1c2UgaHJlZj0iI3NjdWxwdHVyZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTIxIDM1MCkgc2NhbGUoLjIxKSB0cmFuc2xhdGUoLTUyMSAtMzUwKSIvPgogICAgPHVzZSBocmVmPSIjc2N1bHB0dXJlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1MjEgMzUwKSBzY2FsZSguMTcpIHRyYW5zbGF0ZSgtNTIxIC0zNTApIi8+CiAgPC9nPgogIDxlbGxpcHNlIGN4PSI1MDgiIGN5PSIzNTAiIHJ4PSIzNDAiIHJ5PSI5OCIgdHJhbnNmb3JtPSJyb3RhdGUoLTIxIDUwOCAzNTApIiBmaWxsPSJub25lIiBzdHJva2U9IiMyRDMwMjQiIHN0cm9rZS13aWR0aD0iMS40Ii8+CiAgPHBhdGggZD0iTTIwOCA0MjZDMzQzIDQxOCA2NDEgMzE4IDgwNSAyMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Y3RURBRSIgc3Ryb2tlLXdpZHRoPSIxLjQiIG9wYWNpdHk9Ii42NSIgY2xpcC1wYXRoPSJ1cmwoI2Zvcm0pIi8+CiAgPGNpcmNsZSBjeD0iMTkyIiBjeT0iNDU0IiByPSIxMSIgZmlsbD0iIzJBMkQyMyIvPgogIDxjaXJjbGUgY3g9IjgyOSIgY3k9IjIxOSIgcj0iNSIgZmlsbD0iIzJBMkQyMyIvPgogIDxnIGZpbGw9IiMyOTJDMjIiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIj4KICAgIDx0ZXh0IHg9IjQ4IiB5PSI1ODgiIGZvbnQtc2l6ZT0iMzQiIGZvbnQtd2VpZ2h0PSI2MDAiIGxldHRlci1zcGFjaW5nPSItMSI+V2Fyc2F3PC90ZXh0PgogICAgPHRleHQgeD0iOTEyIiB5PSI1ODciIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iMTMiIGxldHRlci1zcGFjaW5nPSIyIj5BIFJPT00gRk9SIFdIQVQnUyBORVhUPC90ZXh0PgogIDwvZz4KPC9zdmc+Cg=="})
 </script></body></html>

@@ -1,1 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240"><rect width="640" height="240" fill="#552138"/><circle cx="80" cy="105" r="43" fill="#fd916d"/><path d="M20 245a60 80 0 0 1 120 0" fill="#fd916d"/><circle cx="203" cy="105" r="43" fill="#fd916d"/><path d="M143 245a60 80 0 0 1 120 0" fill="#fd916d"/><circle cx="326" cy="105" r="43" fill="#fd916d"/><path d="M266 245a60 80 0 0 1 120 0" fill="#fd916d"/><circle cx="449" cy="105" r="43" fill="#fd916d"/><path d="M389 245a60 80 0 0 1 120 0" fill="#fd916d"/><circle cx="572" cy="105" r="43" fill="#fd916d"/><path d="M512 245a60 80 0 0 1 120 0" fill="#fd916d"/><circle cx="327" cy="105" r="39" fill="#ffe5af"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Northwind AI — Hiring</title>
+  <desc id="desc">An editorial terracotta and cream poster with an open circle of rounded sculptural community figures and warm dimensional shadows.</desc>
+  <defs>
+    <linearGradient id="cream" x1="250" y1="160" x2="535" y2="511" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF2D6"/><stop offset=".55" stop-color="#EEDBB6"/><stop offset="1" stop-color="#C9A87D"/>
+    </linearGradient>
+    <linearGradient id="peach" x1="566" y1="154" x2="738" y2="504" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F9C69B"/><stop offset=".62" stop-color="#E9A479"/><stop offset="1" stop-color="#C07B58"/>
+    </linearGradient>
+    <linearGradient id="ochre" x1="424" y1="276" x2="574" y2="548" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ECD495"/><stop offset="1" stop-color="#C39B52"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="640" fill="#AE6047"/>
+  <path d="M48 91H912" stroke="#F2D7BC" stroke-opacity=".3"/>
+  <g fill="#FFF0D7" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="600" letter-spacing="3">
+    <text x="48" y="60">NORTHWIND AI</text>
+    <text x="912" y="60" text-anchor="end" font-size="14" letter-spacing="2">PEOPLE &amp; POSSIBILITY</text>
+  </g>
+  <ellipse cx="482" cy="465" rx="310" ry="90" fill="#754230" opacity=".3"/>
+  <ellipse cx="482" cy="440" rx="305" ry="90" fill="none" stroke="#E2AB83" stroke-width="1.3" opacity=".7"/>
+  <g transform="rotate(-9 306 366)">
+    <path d="M210 475V349Q210 280 278 280H316Q384 280 384 349V475Q384 505 354 505H240Q210 505 210 475Z" fill="#774A35" opacity=".34" transform="translate(13 14)"/>
+    <path d="M210 475V349Q210 280 278 280H316Q384 280 384 349V475Q384 505 354 505H240Q210 505 210 475Z" fill="url(#cream)"/>
+    <circle cx="297" cy="215" r="58" fill="#B48E62" transform="translate(7 8)"/>
+    <circle cx="297" cy="215" r="58" fill="url(#cream)"/>
+    <path d="M223 359Q223 295 281 295M258 190Q275 165 307 172" fill="none" stroke="#FFF8E4" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <path d="M348 308Q372 329 372 360V474" fill="none" stroke="#B99366" stroke-width="2" opacity=".5"/>
+  </g>
+  <g transform="rotate(10 657 360)">
+    <path d="M572 458V330Q572 268 634 268H672Q735 268 735 330V458Q735 488 705 488H602Q572 488 572 458Z" fill="#774A35" opacity=".34" transform="translate(10 12)"/>
+    <path d="M572 458V330Q572 268 634 268H672Q735 268 735 330V458Q735 488 705 488H602Q572 488 572 458Z" fill="url(#peach)"/>
+    <circle cx="653" cy="205" r="55" fill="#B77854" transform="translate(6 8)"/>
+    <circle cx="653" cy="205" r="55" fill="url(#peach)"/>
+    <path d="M584 344Q584 281 638 282M617 181Q634 160 663 164" fill="none" stroke="#FFD9AC" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <path d="M708 297Q723 315 723 340V456" fill="none" stroke="#B97955" stroke-width="2" opacity=".5"/>
+  </g>
+  <g>
+    <path d="M414 528V424Q414 363 475 363H497Q558 363 558 424V528Q558 549 537 549H435Q414 549 414 528Z" fill="#754230" opacity=".28" transform="translate(9 8)"/>
+    <path d="M414 528V424Q414 363 475 363H497Q558 363 558 424V528Q558 549 537 549H435Q414 549 414 528Z" fill="url(#ochre)"/>
+    <circle cx="486" cy="309" r="46" fill="#B38A4D" transform="translate(5 6)"/>
+    <circle cx="486" cy="309" r="46" fill="url(#ochre)"/>
+    <path d="M425 431Q425 377 471 377M455 291Q470 272 493 276" fill="none" stroke="#FAE8B6" stroke-width="2.5" stroke-linecap="round" opacity=".75"/>
+  </g>
+  <path d="M160 405C139 418 147 438 174 447M779 439C808 427 818 412 795 399" fill="none" stroke="#F5DCC1" stroke-width="1.5" opacity=".75"/>
+  <circle cx="157" cy="390" r="4" fill="#F3DEC2"/>
+  <circle cx="799" cy="388" r="4" fill="#F3DEC2"/>
+  <g fill="#FFF0D7" font-family="Arial, Helvetica, sans-serif">
+    <text x="48" y="587" font-size="34" font-weight="600" letter-spacing="-1">Find your people.</text>
+    <text x="912" y="586" text-anchor="end" font-size="13" letter-spacing="2">BETTER WORK STARTS HERE</text>
+  </g>
+</svg>

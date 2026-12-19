@@ -1,1 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240"><rect width="640" height="240" fill="#462069"/><ellipse cx="320" cy="130" rx="270" ry="117" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="245" ry="107" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="220" ry="97" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="195" ry="87" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="170" ry="77" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="145" ry="67" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="120" ry="57" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="95" ry="47" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="70" ry="37" fill="none" stroke="#e4a1fc" stroke-width="5"/><ellipse cx="320" cy="130" rx="45" ry="27" fill="none" stroke="#e4a1fc" stroke-width="5"/><circle cx="425" cy="135" r="39" fill="#fcda73"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-labelledby="title desc">
+  <title id="title">Northwind AI — Dinner</title>
+  <desc id="desc">A deep burgundy editorial dinner poster with coral concentric ceramic rings, warm cream accents, and intimate table geometry.</desc>
+  <defs>
+    <linearGradient id="ceramic" x1="286" y1="152" x2="752" y2="580" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7A095"/><stop offset=".45" stop-color="#E87F72"/><stop offset="1" stop-color="#AD4E47"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="220" y1="180" x2="760" y2="520" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFBEA9"/><stop offset=".4" stop-color="#EA9585"/><stop offset="1" stop-color="#8F373A"/>
+    </linearGradient>
+    <linearGradient id="well" x1="480" y1="290" x2="540" y2="444" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4E1D29"/><stop offset="1" stop-color="#7D343C"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="640" fill="#4A202B"/>
+  <path d="M48 91H912" stroke="#E5BBAE" stroke-opacity=".24"/>
+  <g fill="#F8DDD0" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="600" letter-spacing="3">
+    <text x="48" y="60">NORTHWIND AI</text>
+    <text x="912" y="60" text-anchor="end" font-size="14" letter-spacing="2">AT THE TABLE</text>
+  </g>
+  <g transform="rotate(-18 506 350)">
+    <ellipse cx="510" cy="377" rx="300" ry="207" fill="#2B0D19" opacity=".42"/>
+    <ellipse cx="506" cy="355" rx="300" ry="207" fill="#AB4F49"/>
+    <ellipse cx="506" cy="340" rx="300" ry="207" fill="url(#ceramic)"/>
+    <g fill="none" stroke="url(#edge)" stroke-width="7">
+      <ellipse cx="506" cy="338" rx="287" ry="194"/>
+      <ellipse cx="506" cy="338" rx="268" ry="181"/>
+      <ellipse cx="506" cy="338" rx="249" ry="167"/>
+      <ellipse cx="506" cy="338" rx="230" ry="154"/>
+      <ellipse cx="506" cy="338" rx="211" ry="141"/>
+      <ellipse cx="506" cy="338" rx="192" ry="127"/>
+      <ellipse cx="506" cy="338" rx="173" ry="114"/>
+      <ellipse cx="506" cy="338" rx="154" ry="101"/>
+      <ellipse cx="506" cy="338" rx="135" ry="87"/>
+      <ellipse cx="506" cy="338" rx="116" ry="74"/>
+    </g>
+    <g fill="none" stroke="#78323A" stroke-opacity=".38" stroke-width="2">
+      <ellipse cx="506" cy="342" rx="278" ry="188"/>
+      <ellipse cx="506" cy="342" rx="259" ry="174"/>
+      <ellipse cx="506" cy="342" rx="240" ry="161"/>
+      <ellipse cx="506" cy="342" rx="221" ry="148"/>
+      <ellipse cx="506" cy="342" rx="202" ry="134"/>
+      <ellipse cx="506" cy="342" rx="183" ry="121"/>
+      <ellipse cx="506" cy="342" rx="164" ry="108"/>
+      <ellipse cx="506" cy="342" rx="145" ry="94"/>
+      <ellipse cx="506" cy="342" rx="126" ry="81"/>
+    </g>
+    <ellipse cx="506" cy="341" rx="98" ry="61" fill="url(#well)" stroke="#D17C6E" stroke-width="3"/>
+    <path d="M293 218C373 150 561 146 688 224" fill="none" stroke="#FFD9BC" stroke-width="2" opacity=".65"/>
+  </g>
+  <g transform="rotate(18 785 373)" fill="none" stroke="#F4C7A9" stroke-width="5" stroke-linecap="round">
+    <path d="M790 321V454M772 285V314Q772 331 790 331Q808 331 808 314V285M784 285V313M796 285V313"/>
+  </g>
+  <circle cx="233" cy="468" r="28" fill="#F1D5AE"/>
+  <circle cx="226" cy="461" r="19" fill="#FCE8CA"/>
+  <path d="M48 551H171" stroke="#DB9B8C" stroke-width="1.2"/>
+  <g fill="#F8DDD0" font-family="Arial, Helvetica, sans-serif">
+    <text x="48" y="587" font-size="34" font-weight="600" letter-spacing="-1">Good company.</text>
+    <text x="912" y="586" text-anchor="end" font-size="13" letter-spacing="2">CONVERSATION OVER DINNER</text>
+  </g>
+</svg>
