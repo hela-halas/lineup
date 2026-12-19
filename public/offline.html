@@ -780,6 +780,7 @@ function recordOutcome(d,a,input){
         checked:!!input.checked&&!!input.date&&label!==null,
         features:structuredClone(a.applicationFeatures||a.features)}
     d.records??={}
+    if(d.records[a.id]){d.recordHistory??=[];d.recordHistory.push(d.records[a.id])}
     d.records[a.id]=record
     return record
 }
@@ -1278,7 +1279,7 @@ function propose(d,scored){
     function place(a,g,locked=false,priority=false){
         const gap=g.target-g.expected
         a.roomTag=g.id
-        a.pickReason=(locked?"Host approved · ":priority?"Must-invite · ":"")+g.name+" · "+Math.max(0,gap).toFixed(1)+" expected seats open · "+Math.round(100*(a.scores?.[g.id]?.final||0)/10)+"% fit"
+        a.pickReason=(locked?"Host approved · ":priority?"Must-invite · ":"")+g.name+" · "+Math.max(0,g.target-g.count)+" target places open · "+Math.round(100*(a.scores?.[g.id]?.final||0)/10)+"% fit"
         if(locked)g.approved+=g.rate
         else a.suggestion="accept"
         picks.push(a)
@@ -2273,8 +2274,12 @@ function mount(root             , d     , api     , signal             , Papa   
     }
     function choose(k) {
         const a = d.rows.find(a => a.id === selected);
-        if (!a || !d.screened)
+        if (!a || !d.screened||a.imported||a.archived||a.failure)
             return;
+        if(k==="accept"&&!approvedGuest(a)&&d.meta&&d.rows.filter(approvedGuest).length+anonymousApprovals(d)>=roomSize(d)){
+            alert("All places are committed. Free a place before accepting another guest.")
+            return
+        }
         const rows = visible(), i = rows.indexOf(a);
         decide(d, a, k, (document.getElementById("note")                       )?.value || "",assignmentChoice);
         assignmentChoice=""
@@ -2288,6 +2293,7 @@ function mount(root             , d     , api     , signal             , Papa   
             if (page !== "screen" || busy || e.ctrlKey || e.metaKey || e.altKey || e.repeat)
                 return;
             if (e.key === "Escape") {
+                assignmentChoice=""
                 selected = "";
                 render();
                 return;
@@ -2296,6 +2302,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 return;
             const key = e.key.toLowerCase(), rows = visible(), i = rows.findIndex(a => a.id === selected);
             if (["j", "k"].includes(key)) {
+                assignmentChoice=""
                 selected = rows[Math.max(0, Math.min(rows.length - 1, i + (key === "j" ? 1 : -1)))]?.id;
                 render();
             }
@@ -2310,7 +2317,7 @@ function mount(root             , d     , api     , signal             , Papa   
             render();
             return;
         }
-        if(target.closest("button")||target.closest("tr[data-id]"))assignmentChoice=(document.getElementById("assignment")                     )?.value||""
+
         const row = target.closest             ("tr[data-id]");
         if (row && !target.closest("button")) {
             assignmentChoice=""
@@ -2372,6 +2379,7 @@ function mount(root             , d     , api     , signal             , Papa   
             if(act==="group")inspect=inspect===id?"":id
             if(act==="guest"){selected=id;assignmentChoice=""}
             if(act==="assign"){
+                assignmentChoice=(document.getElementById("assignment")                     )?.value||assignmentChoice
                 const a=d.rows.find(a=>a.id===selected)
                 if(a&&approvedGuest(a))assign(d,a,assignmentChoice)
                 assignmentChoice=""
@@ -2447,6 +2455,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 render();
                 screen(d);
                 const results = await api({ screen: d.rows, event: E, objectives:P }).catch(() => ({}));
+                if(signal.aborted)return
                 for (const a of d.rows)
                     if (results[a.id])
                         Object.assign(a, results[a.id]);
@@ -2490,6 +2499,8 @@ function mount(root             , d     , api     , signal             , Papa   
             root.querySelectorAll('[data-action^="preset"]').forEach(x => x.classList.remove("active"));
             if (page === "screen")
                 document.getElementById("results").innerHTML = table();
+            const current=root.querySelector("#forecast")
+            if(current)current.innerHTML=forecast()
         }
         if (field)
             E[field] = input.type === "number" ? Math.max(0, Math.floor(+input.value)) : input.value;
@@ -2557,6 +2568,7 @@ function mount(root             , d     , api     , signal             , Papa   
             render()
         }
         if (!input.files) {
+            if(input.closest?.(".result-form"))return
             if (input.id !== "note")
                 persist();
             return;
@@ -2643,8 +2655,8 @@ const offline=async b=>{
  if(b.open){
  const meta=events.find(e=>e.id===id)
  let saved=cache[id]
- if(!initial.demo)try{saved=JSON.parse(localStorage.getItem(key))||saved}catch{}
- const state={...mockEvent(initial,meta),...saved}
+ if(!saved)try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ const state={...mockEvent(initial,meta),...structuredClone(saved),past:initial.past,demo:!!initial.demo}
  const original=structuredClone(meta)
  original.guest_counts.approved=state.rows.filter(a=>a.platform_status==="approved").length
  return restoreForm(state,initial,original)

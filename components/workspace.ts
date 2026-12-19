@@ -402,8 +402,12 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     }
     function choose(k) {
         const a = d.rows.find(a => a.id === selected);
-        if (!a || !d.screened)
+        if (!a || !d.screened||a.imported||a.archived||a.failure)
             return;
+        if(k==="accept"&&!approvedGuest(a)&&d.meta&&d.rows.filter(approvedGuest).length+anonymousApprovals(d)>=roomSize(d)){
+            alert("All places are committed. Free a place before accepting another guest.")
+            return
+        }
         const rows = visible(), i = rows.indexOf(a);
         decide(d, a, k, (document.getElementById("note") as HTMLTextAreaElement)?.value || "",assignmentChoice);
         assignmentChoice=""
@@ -417,6 +421,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             if (page !== "screen" || busy || e.ctrlKey || e.metaKey || e.altKey || e.repeat)
                 return;
             if (e.key === "Escape") {
+                assignmentChoice=""
                 selected = "";
                 render();
                 return;
@@ -425,6 +430,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 return;
             const key = e.key.toLowerCase(), rows = visible(), i = rows.findIndex(a => a.id === selected);
             if (["j", "k"].includes(key)) {
+                assignmentChoice=""
                 selected = rows[Math.max(0, Math.min(rows.length - 1, i + (key === "j" ? 1 : -1)))]?.id;
                 render();
             }
@@ -439,7 +445,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             render();
             return;
         }
-        if(target.closest("button")||target.closest("tr[data-id]"))assignmentChoice=(document.getElementById("assignment") as HTMLSelectElement)?.value||""
+
         const row = target.closest<HTMLElement>("tr[data-id]");
         if (row && !target.closest("button")) {
             assignmentChoice=""
@@ -501,6 +507,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             if(act==="group")inspect=inspect===id?"":id
             if(act==="guest"){selected=id;assignmentChoice=""}
             if(act==="assign"){
+                assignmentChoice=(document.getElementById("assignment") as HTMLSelectElement)?.value||assignmentChoice
                 const a=d.rows.find(a=>a.id===selected)
                 if(a&&approvedGuest(a))assign(d,a,assignmentChoice)
                 assignmentChoice=""
@@ -576,6 +583,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 render();
                 screen(d);
                 const results = await api({ screen: d.rows, event: E, objectives:P }).catch(() => ({}));
+                if(signal.aborted)return
                 for (const a of d.rows)
                     if (results[a.id])
                         Object.assign(a, results[a.id]);
@@ -619,6 +627,8 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             root.querySelectorAll('[data-action^="preset"]').forEach(x => x.classList.remove("active"));
             if (page === "screen")
                 document.getElementById("results").innerHTML = table();
+            const current=root.querySelector("#forecast")
+            if(current)current.innerHTML=forecast()
         }
         if (field)
             E[field] = input.type === "number" ? Math.max(0, Math.floor(+input.value)) : input.value;
@@ -686,6 +696,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             render()
         }
         if (!input.files) {
+            if(input.closest?.(".result-form"))return
             if (input.id !== "note")
                 persist();
             return;

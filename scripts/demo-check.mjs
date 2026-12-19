@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const code=fs.readFileSync('Lineup.html','utf8').split('<script type="module">')[1].split('</script>')[0]
-const root={querySelector:()=>null},store=new Map()
+const root={insertAdjacentHTML:(pos,message)=>{if(pos==="afterbegin")throw Error(message)},querySelector:()=>null},store=new Map()
 let keyboard
 const doc={getElementById:id=>id==='app'?root:{value:'Demo note'},addEventListener:(_,f)=>keyboard=f}
 let calls=0
@@ -101,7 +101,7 @@ console.log('Offline simulation, highlight and visit badge OK')
 const loc={protocol:'file:',hash:'#/setup?event=warsaw'}
 const stack=[loc.hash]
 let at=0,pop
-globalThis.window={addEventListener(type,fn){if(type==='popstate')pop=fn}}
+globalThis.window={setTimeout:()=>{},addEventListener(type,fn){if(type==='popstate')pop=fn}}
 globalThis.history={pushState(_,__,hash){stack.splice(++at,Infinity,hash);loc.hash=hash}}
 new Function('document','location','localStorage','confirm','alert',code)(doc,loc,{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},()=>true,msg=>{throw Error(msg)})
 await new Promise(r=>setImmediate(r))
@@ -134,3 +134,25 @@ await action('open:founder-social')
 assert.deepEqual(objectiveIds(),original)
 assert.equal(Object.values(JSON.parse(store.get('lineup-warsaw-v1-founder-social')).weights).reduce((a,b)=>a+b),100)
 console.log('Objective selection, exact weight balance and event restoration OK')
+await action('events')
+await action('open:parallel-computing')
+await action('screen')
+assert.match(root.innerHTML,/314 registrations/)
+assert.equal(root.innerHTML.match(/<tr class=/g).length,314)
+assert.equal(root.innerHTML.match(/class="seat-dot proposed"/g).length,100)
+const seat=root.innerHTML.match(/data-action="(guest:[^"]+)" class="seat-dot proposed"/)[1]
+await action(seat)
+assert.match(root.innerHTML,/Recommended for/)
+assert.match(root.innerHTML,/id="assignment"/)
+await action('decide:accept')
+assert.match(root.innerHTML,/1 accepted · 99 remaining/)
+assert.equal(root.innerHTML.match(/class="seat-dot approved"/g).length,1)
+await action('go:followup')
+assert.match(root.innerHTML,/Learn from completed event/)
+assert.match(root.innerHTML,/Save outcome/)
+await action('events')
+await action('open:parallel-computing')
+await action('tab:accept')
+assert.match(root.innerHTML,/1 accepted · 99 remaining/)
+assert.equal(calls,0)
+console.log("Offline 314-person queue, named seat, drawer, acceptance, outcome form and reload OK")

@@ -9,6 +9,7 @@ export function recordOutcome(d,a,input){
         checked:!!input.checked&&!!input.date&&label!==null,
         features:structuredClone(a.applicationFeatures||a.features)}
     d.records??={}
+    if(d.records[a.id]){d.recordHistory??=[];d.recordHistory.push(d.records[a.id])}
     d.records[a.id]=record
     return record
 }

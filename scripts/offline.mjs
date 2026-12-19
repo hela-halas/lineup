@@ -59,8 +59,8 @@ const offline=async b=>{
  if(b.open){
  const meta=events.find(e=>e.id===id)
  let saved=cache[id]
- if(!initial.demo)try{saved=JSON.parse(localStorage.getItem(key))||saved}catch{}
- const state={...mockEvent(initial,meta),...saved}
+ if(!saved)try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+ const state={...mockEvent(initial,meta),...structuredClone(saved),past:initial.past,demo:!!initial.demo}
  const original=structuredClone(meta)
  original.guest_counts.approved=state.rows.filter(a=>a.platform_status==="approved").length
  return restoreForm(state,initial,original)

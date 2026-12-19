@@ -20,7 +20,7 @@ export function propose(d,scored){
     function place(a,g,locked=false,priority=false){
         const gap=g.target-g.expected
         a.roomTag=g.id
-        a.pickReason=(locked?"Host approved · ":priority?"Must-invite · ":"")+g.name+" · "+Math.max(0,gap).toFixed(1)+" expected seats open · "+Math.round(100*(a.scores?.[g.id]?.final||0)/10)+"% fit"
+        a.pickReason=(locked?"Host approved · ":priority?"Must-invite · ":"")+g.name+" · "+Math.max(0,g.target-g.count)+" target places open · "+Math.round(100*(a.scores?.[g.id]?.final||0)/10)+"% fit"
         if(locked)g.approved+=g.rate
         else a.suggestion="accept"
         picks.push(a)
