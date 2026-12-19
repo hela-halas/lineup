@@ -2,7 +2,7 @@
 
 Lineup turns events into measurable pipeline, hires and builders.
 
-Event teams spend hours reading applications, struggle to match guests to an event’s purpose and lose track of follow-ups. Lineup ranks the same registrations against different goals, explains each suggestion and gives each accepted guest one team contact. Organisers make all admission decisions. The only automatic status is an overridable eligibility failure.
+Event teams spend hours reading applications, struggle to match guests to an event’s purpose and lose track of follow-ups. Lineup ranks the same registrations against different goals, explains each suggestion and gives each accepted guest one team contact. Organisers make all admission decisions. The eligibility gate flags hard-rule failures locally. It never changes a Luma status.
 
 ## Run locally
 
@@ -19,12 +19,29 @@ Open [localhost](http://localhost:3000). Run `npm run build` then `npm start` fo
 
 - Leave `AI_GATEWAY_API_KEY` unset for local heuristics. With a key, the server sends selected fictional application answers, brand context and rubrics through Vercel AI Gateway. Set `LINEUP_MODEL` to override `openai/gpt-4.1-mini`. Keep keys in .env.local.
 - Successful validated model results go in data/cache, keyed by applicant, answers, model, scoring configuration and pillars. With a key, cached results are checked before network calls. Missing keys, failures and unverified quotes use local scoring. No live cache is bundled.
-- `LUMA_API_KEY` is reserved and unused. All syncs are simulated, require confirmation and disable email. No real Luma or Eventbrite integration is enabled. LinkedIn values are mocked CSV text.
-- The Next.js app detects Vercel and retains changes in the open page only. Reload discards those edits. The local server saves under data/ including applicants, session, decisions, feedback, models and the mock sync log. The standalone version stores its own state separately.
+## Events and Luma
+
+The Events tab is the home page. “Signed in as Northwind AI (demo)” is a label only. Without a key, Builders Night Warsaw uses the 84 supplied registrations. Hiring night, GTM hackathon and Pipeline dinner each use their 60 approved attendees from the historical CSV. The past dates come from the CSV. The Warsaw date, evening start times, venues, past capacities and four SVG covers are fictional demo details. The badge counts the increase in approved, pending and waitlisted guests combined since the previous visit in this browser.
+
+For a fictional test calendar, set `LUMA_API_KEY` on the Next.js server. The [Luma Plus calendar key](https://docs.luma.com/reference/getting-started-with-your-api) stays server-side. The adapter reads [managed events](https://docs.luma.com/reference/get_v1-calendars-events-list), [event details](https://docs.luma.com/reference/get_v1-events-get) and [guest pages](https://docs.luma.com/reference/get_v1-events-guests-list). The app reads approval requirements, waitlist status, guest counts and registration questions on import. Question IDs and labels are matched automatically. Put exceptional mappings in `lib/fieldMap.ts`, keyed by question ID or exact wording. LinkedIn is mocked text. Sync is a confirmed simulation with email disabled, even with a calendar key.
+
+Capacity comes from Luma and is read-only. If Luma omits it, Lineup asks for a local value and saves it for the event. The room can suggest at most `max_capacity − guest_counts.approved` additional approvals. Already approved Luma guests do not consume a second seat. Host approvals and priorities are preserved when the proposal changes.
+
+### Live signups
+
+In the production design, each company connects its own calendar API key (Luma Plus) and Lineup registers a [guest.registered webhook](https://docs.luma.com/reference/webhook_guest_registered). This demo supports one configured calendar. It implements the receiver, not automatic webhook provisioning. For a test integration, configure Luma to send registration and [guest.updated](https://docs.luma.com/reference/webhook_guest_updated) deliveries to the deployment’s `/api/webhooks/luma` endpoint. Use fictional data only. Before production, add tenant authentication, webhook authenticity checks and access controls for stored applications.
+
+The receiver expects `{ type, data }` with an event ID and guest ID in the guest data. It ignores later deliveries of either type for the same event and guest ID. It checks eligibility and scores new registrations without issuing an admission decision. The review queue polls every five seconds. **Simulate new Luma registration** posts a fictional guest to the same handler. The standalone HTML runs its simulation in the browser with no network requests.
+
+### Storage
+
+- Connect Upstash Redis through the Vercel Marketplace and expose `KV_REST_API_URL` and `KV_REST_API_TOKEN` to the server. Snapshots and incoming guest records use separate per-event keys. A guest is inserted only once.
+- Without Redis, local development writes JSON under `data/events/`. The first Warsaw load can reuse the original single-event session. Vercel without Redis uses process memory, which can be lost on restart and is not shared across instances. Use Redis for cross-instance webhook delivery.
+- The standalone version keeps separate event snapshots in browser storage. Decisions, feedback, training fits, rules, presets and weights belong to the selected event. The 180 historical examples are shared training data.
 
 ## Walkthrough
 
-1. Choose Hiring event on Setup and click Screen applicants. Open a row to see its reasons and evidence.
+1. Open Builders Night Warsaw from Events. Choose Hiring event on Setup and click Screen applicants. Open a row to see its reasons and evidence.
 2. Switch to Pipeline dinner. Inspect a blocked VP Sales in Ineligible. Override returns a registration to review.
 3. Open Model and train. Compare five-fold mean AUC for title seniority alone, the heuristic and the learned model.
 4. Return to Review. Press J to select the first row, then A three times. Add a note and click Decline on another suggested accept. J and K navigate, W waitlists, D declines and Escape closes. Retrain to incorporate feedback.
@@ -53,7 +70,7 @@ npm run offline
 node scripts/demo-check.mjs
 ```
 
-The first check uses Python 3's CSV reader as a test fixture loader. Training is entirely TypeScript. The offline build uses Node's type stripping and a standalone CSV reader. The demo check exercises the generated script with simulated DOM events and storage. These checks do not replace browser testing. The production build was checked with `npm run build -- --webpack`. Browser layout, live Gateway scoring and deployment remain unverified. The offline build also refreshes public/offline.html.
+The first check uses Python 3's CSV reader as a test fixture loader. Training is entirely TypeScript. The offline build uses Node's type stripping and a standalone CSV reader. The demo check exercises the generated script with simulated DOM events and storage. These checks do not replace browser testing. The production build was checked with `npm run build -- --webpack`. The automated checks use mocked Luma and Redis responses and test the webhook handler directly. Live services, browser layout and deployment remain unverified. The offline build also refreshes public/offline.html.
 
 Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.
 
@@ -65,7 +82,7 @@ The local scorer adds one raw point for each literal positive phrase and subtrac
 
 ### Attendance planning
 
-Capacity is the target number of attendees. The initial venue cap is 120% of the supplied target, rounded up. Edit it to match the actual venue. The free-event prior interpolates between 90% at 30 seats, 80% at 100, 70% at 300 and 62% at 1,000. Paid tickets add 15 percentage points up to 95%. Per-pillar inputs override the free prior.
+The attendance target is the remaining Luma capacity. The separate risk setting can further limit suggestions. It cannot raise the Luma limit. The free-event prior interpolates between 90% at 30 seats, 80% at 100, 70% at 300 and 62% at 1,000. Paid tickets add 15 percentage points up to 95%. Per-pillar inputs override the free prior.
 
 Each extra approval addresses the largest remaining expected-seat gap. The planner sums independent show probabilities and their variances, then limits the mean plus the selected number of standard deviations to the hard cap. The displayed range rounds outwards. This estimate cannot guarantee a physical occupancy limit and never approves a guest.
 
