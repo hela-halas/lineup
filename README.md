@@ -62,3 +62,9 @@ Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.
 Yes, Maybe and No are recommendations. Ineligible means a hard rule failed. An incomplete or superseded registration has a manual-review explanation and no suggestion. A missing fit is displayed as zero in the data and a dash in the table. Confidence describes evidence completeness or the certainty of a hard rule, not outcome probability. Priority emails and guest IDs, or CSV flags named notable, vip or must_invite, prevent a No verdict without bypassing eligibility.
 
 The local scorer adds one raw point for each literal positive phrase and subtracts one for each negative phrase from the configured rubric, alongside the weighted features. Coloured indicators describe self-reported evidence only. Nothing is verified against external profiles.
+
+### Attendance planning
+
+Capacity is the target number of attendees. The initial venue cap is 120% of the supplied target, rounded up. Edit it to match the actual venue. The free-event prior interpolates between 90% at 30 seats, 80% at 100, 70% at 300 and 62% at 1,000. Paid tickets add 15 percentage points up to 95%. Per-pillar inputs override the free prior.
+
+Each extra approval addresses the largest remaining expected-seat gap. The planner sums independent show probabilities and their variances, then limits the mean plus the selected number of standard deviations to the hard cap. The displayed range rounds outwards. This estimate cannot guarantee a physical occupancy limit and never approves a guest.

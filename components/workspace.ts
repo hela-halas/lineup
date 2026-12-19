@@ -1,3 +1,4 @@
+import {attendance,showRate} from "../lib/attendance.ts";
 import { addPillar } from "../lib/pillar.ts";
 import { outreach } from "../lib/followup.ts";
 import { train } from "../lib/train.ts";
@@ -57,16 +58,35 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     const presets = () => `<div class="row">${Object.keys(E.presets).map(k => btn("preset:" + k, esc(k), E.active_preset === k ? "active" : "")).join("")}</div>`;
     const sliders = () => `<div class="grid">${P.map(p => `<label title="${esc(p.description)}"><b style="color:${p.color}">●</b> ${esc(p.name)} <strong id="v-${p.id}">${d.weights[p.id]}%</strong><input type="range" data-weight="${p.id}" value="${d.weights[p.id]}" style="accent-color:${p.color}"></label>`).join("")}</div>`;
     const field = (key, label, type = "text") => `<label>${label}<input type="${type}" min="0" data-field="${key}" value="${esc(E[key])}"></label>`;
+    E.hard_cap??=Math.ceil(E.capacity*1.2)
+    E.risk??=1.65
+    E.rates??={}
+    function forecast(){
+        const f=attendance(d)
+        return `<div class="forecast"><h2>Approve ${f.count} → expect ${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))} attendees</h2>
+        <p>Mean ${f.mean.toFixed(1)} · target ${f.target} · venue cap ${f.cap} · planning estimate</p>
+        ${f.mean+1e-8<f.target?"<p class='bad'>The current supply or risk limit leaves the target out of reach.</p>":""}
+        <div class="grid">${f.groups.map(g=>`<label><b style="color:${g.color}">${esc(g.name)}</b><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></label>`).join("")}</div></div>`
+    }
+    function assumptions(){
+        return `<section><h2>Attendance planning</h2>
+        <div class="row">${field("hard_cap","Venue hard cap","number")}
+        <label>Tickets<select id="paid"><option value="free">Free</option><option value="paid" ${E.paid?"selected":""}>Paid</option></select></label>
+        <label>Safety margin <strong id="riskValue">${E.risk} σ</strong><input id="risk" type="range" min="0" max="3" step=".05" value="${E.risk}"></label></div>
+        <details><summary>Free-event show rates by pillar</summary><p>Leave blank for size-based estimates. Paid events add 15 percentage points, capped at 95%.</p>
+        <div class="grid">${P.map(p=>`<label>${esc(p.name)} (%)<input type="number" min="1" max="95" data-rate="${p.id}" placeholder="${Math.round(100*showRate(E.capacity))}" value="${E.rates[p.id]==null?"":Math.round(E.rates[p.id]*100)}"></label>`).join("")}</div></details>
+        <div id="forecast">${forecast()}</div></section>`
+    }
     function setup() {
         const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0].features).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
         return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
- <section><h2>Event details</h2><div class="row">${field("event_name", "Event name")}${field("capacity", "Capacity", "number")}${field("waitlist_size", "Waitlist size", "number")}</div>
+ <section><h2>Event details</h2><div class="row">${field("event_name", "Event name")}${field("capacity", "Target attendance", "number")}${field("waitlist_size", "Waitlist size", "number")}</div>
  <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
  <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
  <div class="row"><b>${d.rows.length} registrations</b><label class="button">Import CSV<input type="file" accept=".csv" hidden></label> Mock Luma exports only</div></section>
  <section><h2>What matters at this event?</h2>${presets()}${sliders()}
  <details><summary>Scoring notes</summary>${P.map(p => `<label>${esc(p.name)}<textarea data-note="${p.id}">${esc(E.pillar_notes[p.id])}</textarea></label>`).join("")}</details>${extra}</section>
- <section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
+ ${assumptions()}<section><h2>Eligibility rules</h2>${E.eligibility_rules.map((r, i) => `<div class="row"><select data-rule="${i}" data-key="field">${["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].map(k => `<option ${k === r.field ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><select data-rule="${i}" data-key="operator">${["in", "not_in", "==", "!=", "<=", ">=", "contains"].map(k => `<option ${k === r.operator ? "selected" : ""}>${esc(k)}</option>`).join("")}</select><input data-rule="${i}" data-key="value" value="${esc(r.value)}">${btn("remove:" + i, "Remove")}</div>`).join("")}${btn("add", "＋ Add rule")}</section>`;
     }
     function visible() {
         return (d.screened ? rank(d) : d.rows).filter(a => status(a) === tab && (!query || [a.name, a.email, a.title, a.company, a.city].join(" ").toLowerCase().includes(query.toLowerCase())));
@@ -92,7 +112,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
         return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
  <section>${presets()}${sliders()}<label>Trust learned model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
- <div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
+ <div id="forecast">${forecast()}</div><div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
  <div id="results">${table()}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
     }
     function panel() {
@@ -273,6 +293,19 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         }
         if (field)
             E[field] = input.type === "number" ? Math.max(0, Math.floor(+input.value)) : input.value;
+        if(input.id==="paid")E.paid=input.value==="paid"
+        if(input.id==="risk"){
+            E.risk=+input.value
+            document.getElementById("riskValue").textContent=E.risk+" σ"
+        }
+        if(input.dataset.rate){
+            if(input.value==="")delete E.rates[input.dataset.rate]
+            else E.rates[input.dataset.rate]=Math.min(95,Math.max(1,+input.value))/100
+        }
+        if(weight||field||input.dataset.rate||["paid","risk"].includes(input.id)){
+            const box=document.getElementById("forecast")
+            if(box)box.innerHTML=forecast()
+        }
         if (note)
             E.pillar_notes[note] = input.value;
         if (field || rule || note)

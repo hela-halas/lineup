@@ -146,3 +146,25 @@ dimension.negative_signals.push(checked[0].why_attend)
 screen(audit)
 assert.notDeepEqual(checked.map(a=>a.scores?.[dimension.id]?.score),original)
 console.log('All 84 verdicts explained, priority protection and configured signals OK')
+import {showRate,attendance} from '../lib/attendance.ts'
+for(const [n,p] of [[30,.9],[100,.8],[300,.7],[1000,.62]]){
+ assert.equal(showRate(n),p)
+ assert.equal(showRate(n,true),Math.min(.95,p+.15))
+}
+const plan=structuredClone(d)
+plan.event.capacity=30
+plan.event.hard_cap=36
+let f=attendance(plan)
+assert.equal(f.count,34)
+assert(f.mean>=30&&f.high<=36)
+plan.event.hard_cap=30
+assert( attendance(plan).count<f.count)
+plan.event.risk=0
+assert(attendance(plan).count>30)
+plan.event.hard_cap=40
+plan.event.risk=1.65
+plan.event.rates=Object.fromEntries(plan.pillars.map((p,i)=>[p.id,.65+.08*i]))
+f=attendance(plan)
+assert(f.mean>=30&&f.high<=40)
+assert(f.groups.every(g=>Math.abs(g.expected/f.mean-g.target/f.target)<=.05))
+console.log('Attendance curve, cap, risk and per-pillar mix OK')

@@ -60,3 +60,7 @@ aside p{margin:10px 0}
 .why{min-width:240px;max-width:310px;white-space:normal}
 .why small{margin-top:7px}
 aside ol{list-style:decimal;padding-left:22px}
+.forecast{background:#f0f1ff;border:1px solid #dadafa;border-radius:14px;padding:18px 22px;margin-top:15px}
+.forecast h2,.forecast p{margin-bottom:4px}
+.forecast .grid{margin:12px 0 0}
+#paid{display:block;margin:6px 0 12px;width:100%}
