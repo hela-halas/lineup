@@ -17,10 +17,10 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         root.innerHTML=`<header class="app-header calendar-header"><div class="header-inner">
         <b class="logo">${lineupStar(32)}<span>Lineup</span></b>
         <nav class="main-nav" aria-label="Main navigation"><span class="active" aria-current="page">Events</span></nav>
-        <div class="header-context"><span class="calendar-avatar" aria-hidden="true">N</span><div><small>Signed in as</small><b>Northwind AI <span class="calendar-demo">(demo)</span></b></div></div>
+        <div class="header-context"><span class="calendar-avatar" aria-hidden="true">N</span><div><b>Northwind AI</b><small>Demo workspace</small></div></div>
         </div></header>
         <main class="calendar"><div class="calendar-intro"><div><p class="section-kicker">YOUR WORKSPACE</p><h1>Events</h1>
-        <p class="calendar-guidance">Good rooms start here. Open an event, then choose Setup to import its CSV or review the form.</p></div>
+        <p class="calendar-guidance">Explore this interactive demo with fictional guests. Open an event, then choose Setup to import its CSV or review the form.</p></div>
         <div class="calendar-total">${calendarOutlineIcon("calendar")}<span>${events.length} managed ${events.length===1?"event":"events"}</span></div></div>
         <div class="cards">${events.map((e,index)=>{
             const counts=e.guest_counts

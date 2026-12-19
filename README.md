@@ -6,7 +6,7 @@ Event teams spend hours reading applications, struggle to match guests to an eve
 
 ## Run locally
 
-Open **Lineup.html** for the standalone demo. It includes the supplied fictional data and the shared review, training and follow-up code. It uses heuristics and browser local storage. File storage depends on browser settings. Keep the tab open if the demo-mode warning appears.
+Open **Lineup.html** for the standalone demo. It includes the supplied fictional data and the shared review, training and follow-up code. It uses heuristics and browser local storage. File storage depends on browser settings. Keep the tab open if the temporary storage warning appears.
 
 For the Next.js App Router version with local JSON persistence, use Node 24 and npm from the repository root.
 
@@ -36,7 +36,7 @@ Weights, presets, eligibility rules, question mappings, accepted suggestions and
 
 ### Calendar adapter
 
-The Events tab is the home page. “Signed in as Northwind AI (demo)” is a label only. Without a key, Builders Night Warsaw uses the 84 supplied registrations. Hiring night, GTM hackathon and Pipeline dinner each use their 60 approved attendees from the historical CSV. The past dates come from the CSV. The Warsaw date, evening start times, venues, past capacities and four SVG covers are fictional demo details. The badge shows registration growth since the previous visit in this browser.
+The Events tab is the home page. Northwind AI is a fictional single demo workspace with no authentication. Anyone with access can review and edit the same workspace. Authentication, company onboarding and isolated workspaces are future work. Without a key, Builders Night Warsaw uses the 84 supplied registrations. Hiring night, GTM hackathon and Pipeline dinner each use their 60 approved attendees from the historical CSV. The past dates come from the CSV. The Warsaw date, evening start times, venues, past capacities and four SVG covers are fictional demo details. The badge shows registration growth since the previous visit in this browser.
 
 The optional `LumaPlatform` reader activates only when you set `LUMA_API_KEY` on the Next.js server. The [Luma Plus calendar key](https://docs.luma.com/reference/getting-started-with-your-api) stays server-side. The adapter is designed to read [managed events](https://docs.luma.com/reference/get_v1-calendars-events-list), [event details](https://docs.luma.com/reference/get_v1-events-get) and [guest pages](https://docs.luma.com/reference/get_v1-events-guests-list). The adapter expects approval requirements, waitlist status, guest counts and registration questions. The integration checks use mocked responses only. Question IDs and labels are matched automatically. Put exceptional mappings in `lib/fieldMap.ts`, keyed by question ID or exact wording. LinkedIn is mocked text. Sync is a confirmed simulation with email disabled, even with a calendar key.
 
