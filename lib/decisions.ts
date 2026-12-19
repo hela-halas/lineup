@@ -3,7 +3,7 @@ export function status(a: any) {
     return a.decision || (a.failure ? "ineligible" : "review");
 }
 export function decide(d: any, a: any, decision: string, note = "") {
-    if (a.archived || a.failure || !["accept", "waitlist", "decline"].includes(decision))
+    if (a.imported || a.archived || a.failure || !["accept", "waitlist", "decline"].includes(decision))
         return;
     if (decision === "accept" && a.decision !== "accept")
         assign(d, a);

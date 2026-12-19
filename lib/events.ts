@@ -22,3 +22,15 @@ export function mockEvent(base,meta){
     return {...base,meta,rows:structuredClone(rows),event:{...structuredClone(base.event),event_name:meta.name,capacity:meta.max_capacity},
         decisions:[],feedback:[],models:{},screened:false}
 }
+
+export function applyMeta(d,meta){
+    d.meta=meta
+    const total=meta.max_capacity??d.localCapacity
+    d.event.event_name=meta.name
+    d.event.capacity=Math.max(0,(total??0)-meta.guest_counts.approved)
+    d.event.require_approval=meta.require_approval
+    d.event.waitlist_status=meta.waitlist_status
+    d.event.registration_questions=meta.registration_questions
+    for(const a of d.rows)a.imported=!!a.platform_status&&a.platform_status!=="pending_approval"
+    return d
+}

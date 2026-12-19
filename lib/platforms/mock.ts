@@ -1,6 +1,6 @@
 import { read, save } from "../store.ts";
 import { readFileSync } from "node:fs";
-import type { RawRow } from "../fieldMap.ts";
+import type { RawRow } from "../applicants.ts";
 type Guest = {
     id?: string;
     email: string;

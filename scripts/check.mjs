@@ -229,3 +229,29 @@ assert.equal(applied.roomTag,stable)
 assert.equal(applied.decision,"accept")
 assert(roomTest.room.groups.find(g=>g.id===stable).approved>0)
 console.log("Host approval preserved through room changes")
+import {mockCalendar,mockEvent,applyMeta} from '../lib/events.ts'
+import {mapGuest,applicants} from '../lib/applicants.ts'
+const source=load(parse,true)
+const calendarEvents=mockCalendar(source)
+assert.deepEqual(calendarEvents.map(e=>e.guest_counts.approved),[0,60,60,60])
+const imported=applyMeta(mockEvent(source,calendarEvents[0]),structuredClone(calendarEvents[0]))
+imported.meta.guest_counts.approved=23
+applyMeta(imported,imported.meta)
+imported.weights=imported.event.presets['Hiring event']
+assert.equal(imported.event.capacity,7)
+assert(screen(imported).filter(a=>a.suggestion==='accept').length<=7)
+assert.equal(imported.meta.max_capacity,30)
+const mapped=applicants([mapGuest({id:'gst-sample',registration_answers:[{question_id:'q1',answer:'Engineer'},{question_id:'q2',answer:'Yes'}]},[{id:'q1',label:'Your job title?'},{id:'q2',label:'Open to new roles?'}])])[0]
+assert.equal(mapped.title,'Engineer')
+assert(mapped.features.open_to_roles)
+const {readState,writeState}=await import('../lib/repository.ts')
+const sandbox=fs.mkdtempSync(os.tmpdir()+'/calendar-')
+process.chdir(sandbox)
+try{
+ await writeState('one',imported)
+ await writeState('two',{event:{eligibility_rules:[]},weights:{}})
+ assert.deepEqual((await readState('one')).weights,imported.weights)
+ assert.deepEqual((await readState('one')).event.eligibility_rules,imported.event.eligibility_rules)
+ assert.deepEqual((await readState('two')).weights,{})
+}finally{process.chdir(cwd);fs.rmSync(sandbox,{recursive:true})}
+console.log('Question mapping, remaining seats and event isolation OK')

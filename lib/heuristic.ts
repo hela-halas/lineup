@@ -4,7 +4,7 @@ export const labels = {
     is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers"
 };
 export function failed(a: any, event: any) {
-    if (a.incomplete || a.archived || a.override)
+    if (a.imported || a.incomplete || a.archived || a.override)
         return "";
     for (const { field, operator, value } of event.eligibility_rules) {
         if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
@@ -46,7 +46,7 @@ export function redistribute(pillars: any[], weights: any, id = "", value = 0) {
 }
 export function rank(d: any) {
     const { event, pillars, weights } = d;
-    const scored = d.rows.filter(a => !a.archived && !a.incomplete && !a.failure);
+    const scored = d.rows.filter(a => !a.imported && !a.archived && !a.incomplete && !a.failure);
     for (const a of scored) {
         a.total = 0;
         // Shift only the selection order, leaving displayed outcome probabilities intact.
@@ -70,7 +70,7 @@ export function rank(d: any) {
     const ordered=propose(d,scored)
     ordered.forEach((a,i)=>a.rank=i+1)
     for(const a of d.rows)explain(a,d);
-    return [...ordered, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
+    return [...ordered, ...d.rows.filter(a => a.imported || a.archived || a.incomplete || a.failure)];
 }
 export function screen(d: any) {
     for (const a of d.rows) {
@@ -102,12 +102,12 @@ export function isPriority(a,event){
 
 export function explain(a,d){
     const priority=isPriority(a,d.event)
-    const pending=a.incomplete||a.archived
+    const pending=a.imported||a.incomplete||a.archived
     a.verdict=a.failure?"Ineligible":pending?"Maybe":a.suggestion==="accept"?"Yes":priority||a.suggestion==="waitlist"?"Maybe":"No"
     if(priority&&!a.failure&&!pending&&a.suggestion==="decline")a.suggestion="waitlist"
     a.confidence=a.failure?"High":pending||a.junk?"Low":a.features.answer_quality>=.5&&a.title&&a.company?"High":"Medium"
     a.fit=Object.fromEntries(d.pillars.map(p=>[p.id,(a.scores?.[p.id]?.final??a.scores?.[p.id]?.score??0)/10]))
-    const why=a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
+    const why=a.imported?"Already "+a.platform_status+" on Luma.":a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
         a.verdict==="Yes"?"Within the proposed approval count.":priority?"Host priority. Keep for review.":a.verdict==="Maybe"?"Within the waitlist range.":"Outside the proposed room and waitlist."))
     const factors=d.pillars.filter(p=>d.weights[p.id]>0&&a.scores?.[p.id]).sort((p,q)=>a.fit[q.id]*d.weights[q.id]-a.fit[p.id]*d.weights[p.id])
     a.reasons=[why,...factors.map(p=>p.name+" · "+a.scores[p.id].reason),

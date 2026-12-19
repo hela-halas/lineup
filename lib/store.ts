@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { applicants } from "./fieldMap.ts";
+import { applicants } from "./applicants.ts";
 export function read(name: string, fallback: any = null) {
     const path = "data/" + name + ".json";
     return fs.existsSync(path) ? JSON.parse(fs.readFileSync(path, "utf8")) : fallback;

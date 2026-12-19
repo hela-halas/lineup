@@ -1,18 +1,14 @@
 import { addPillar } from "../../lib/pillar.ts";
 import { MockLumaPlatform } from "../../lib/platforms/mock.ts";
 import { score } from "../../lib/score.ts";
-import Papa from "papaparse";
-import { load, save, read, persist } from "../../lib/store.ts";
+
+import { save, read } from "../../lib/store.ts";
 export const dynamic = "force-dynamic";
-import {homeId,mockCalendar,mockEvent} from "../../lib/events.ts"
-export function GET(req:Request) {
-    const parse=text=>Papa.parse(text,{header:true,skipEmptyLines:true}).data
-    const base=load(parse,true),events=mockCalendar(base)
+import {listEvents,openState,writeState} from "../../lib/repository.ts"
+export async function GET(req:Request) {
     const id=new URL(req.url).searchParams.get("event")
-    if(!id)return Response.json(events)
-    const meta=events.find(e=>e.id===id)
-    if(!meta)return new Response(null,{status:404})
-    return Response.json(id===homeId?{...load(parse),meta}:mockEvent(base,meta))
+    const data=id?await openState(id):await listEvents()
+    return data?Response.json(data):new Response(null,{status:404})
 }
 export async function POST(req: Request) {
     if (!req.headers.get("content-type")?.startsWith("application/json"))
@@ -32,7 +28,6 @@ export async function POST(req: Request) {
     }
     if (b.screen)
         return Response.json(await score(b.screen, b.event, read("pillars")));
-    if (b.state && b.eventId===homeId)
-        persist(b.state);
+    if (b.state && b.eventId===b.state.meta?.id)await writeState(b.eventId,b.state);
     return Response.json({});
 }

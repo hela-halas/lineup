@@ -1,5 +1,5 @@
 import {mount,esc} from "./workspace.ts"
-import {homeId} from "../lib/events.ts"
+import {applyMeta,homeId} from "../lib/events.ts"
 export function calendar(root,events,api,signal,Papa,covers={}){
     let child
     const offline=location.protocol==="file:"
@@ -37,6 +37,13 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         try{
             const state=await api({open:id})
             if(active.aborted||signal.aborted)return
+            if(state.meta.max_capacity==null&&state.localCapacity==null){
+                const answer=prompt("Luma has no capacity for this event. Enter the number of seats to use in Lineup.")
+                if(!answer||!Number.isSafeInteger(+answer)||+answer<1){home();return}
+                state.localCapacity=+answer
+                applyMeta(state,state.meta)
+                await api({eventId:id,state:{...state,past:undefined}})
+            }
             const counts=state.meta.guest_counts
             Object.assign(meta,state.meta)
             seen[id]=counts.approved+counts.pending_approval+counts.waitlist

@@ -9,3 +9,4 @@ data/feedback.json
 data/models.json
 data/sync-log.json
 *.tsbuildinfo
+data/events/

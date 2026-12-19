@@ -16,7 +16,7 @@ export function attendance(d){
     let mean=0,variance=0,count=0
     const band=(m,v)=>m+z*Math.sqrt(v)
     // Give the next invitation to the largest expected-seat deficit.
-    while(mean+1e-8<target && count<d.rows.length){
+    while(mean+1e-8<target && count<Math.min(d.rows.length,d.meta?target:Infinity)){
         let next
         for(const g of groups){
             if(g.target<=0 || band(mean+g.rate,variance+g.rate*(1-g.rate))>cap+1e-8)continue

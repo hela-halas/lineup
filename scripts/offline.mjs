@@ -21,7 +21,7 @@ function parse(text){
  if(quoted||records.some(r=>r.length!==headers.length))errors.push('Invalid CSV')
  return {errors,data:records.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]])))}
 }
-const js=['lib/events','components/calendar','lib/room','lib/attendance','lib/features','lib/fieldMap','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
+const js=['lib/events','components/calendar','lib/room','lib/attendance','lib/features','lib/fieldMap','lib/applicants','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
 const raw={decisions:[],feedback:[],models:{}}
 for(const name of ['pillars','team','event'])raw[name]=JSON.parse(read('data/'+name+'.json'))
 for(const [key,name] of [['rows','applicants'],['past','past_events']])raw[key]=parse(read('data/mock_luma_'+name+'.csv')).data
@@ -47,7 +47,7 @@ const offline=async b=>{
  const meta=events.find(e=>e.id===id)
  let saved=cache[id]
  if(!initial.demo)try{saved=JSON.parse(localStorage.getItem(key))||saved}catch{}
- return {...mockEvent(initial,meta),...saved,meta}
+ return applyMeta({...mockEvent(initial,meta),...saved},meta)
  }
  if(b.state)cache[id]=b.state
  if(!initial.demo)try{

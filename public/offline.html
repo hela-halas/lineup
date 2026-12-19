@@ -116,6 +116,18 @@ function mockEvent(base,meta){
         decisions:[],feedback:[],models:{},screened:false}
 }
 
+function applyMeta(d,meta){
+    d.meta=meta
+    const total=meta.max_capacity??d.localCapacity
+    d.event.event_name=meta.name
+    d.event.capacity=Math.max(0,(total??0)-meta.guest_counts.approved)
+    d.event.require_approval=meta.require_approval
+    d.event.waitlist_status=meta.waitlist_status
+    d.event.registration_questions=meta.registration_questions
+    for(const a of d.rows)a.imported=!!a.platform_status&&a.platform_status!=="pending_approval"
+    return d
+}
+
 
 
 function calendar(root,events,api,signal,Papa,covers={}){
@@ -155,6 +167,13 @@ function calendar(root,events,api,signal,Papa,covers={}){
         try{
             const state=await api({open:id})
             if(active.aborted||signal.aborted)return
+            if(state.meta.max_capacity==null&&state.localCapacity==null){
+                const answer=prompt("Luma has no capacity for this event. Enter the number of seats to use in Lineup.")
+                if(!answer||!Number.isSafeInteger(+answer)||+answer<1){home();return}
+                state.localCapacity=+answer
+                applyMeta(state,state.meta)
+                await api({eventId:id,state:{...state,past:undefined}})
+            }
             const counts=state.meta.guest_counts
             Object.assign(meta,state.meta)
             seen[id]=counts.approved+counts.pending_approval+counts.waitlist
@@ -275,7 +294,7 @@ function attendance(d){
     let mean=0,variance=0,count=0
     const band=(m,v)=>m+z*Math.sqrt(v)
     // Give the next invitation to the largest expected-seat deficit.
-    while(mean+1e-8<target && count<d.rows.length){
+    while(mean+1e-8<target && count<Math.min(d.rows.length,d.meta?target:Infinity)){
         let next
         for(const g of groups){
             if(g.target<=0 || band(mean+g.rate,variance+g.rate*(1-g.rate))>cap+1e-8)continue
@@ -308,21 +327,58 @@ function features(a     ) {
     };
 }
 
+// Optional per-export overrides. Keys are Luma question IDs or exact labels.
+const fieldMap                        = {}
 
-const fieldMap = {
-    sector: "sector", id: "guest_id", name: "name", email: "email", platform_status: "approval_status", referrer: "referrer", created_at: "created_at",
-    linkedin_url: "What is your LinkedIn profile?", x_url: "What is your X (Twitter) handle?",
-    company: "What company do you work for?", title: "What is your job title?", city: "Which city are you based in?",
-    is_student_raw: "Are you currently a student?", company_size: "How many people work at your company?",
-    why_attend: "Why do you want to attend?", built: "What have you built or shipped recently? (links welcome)",
-    open_to_roles_raw: "Are you open to new roles?", demo: "Would you like to demo something? If so, what?",
-    event_label: "event_label", event_date: "event_date"
-};
+
+
+const standardFields={
+    sector:"sector", id:"guest_id", name:"name", email:"email", platform_status:"approval_status",
+    referrer:"referrer",created_at:"created_at",event_label:"event_label",event_date:"event_date"
+}
+const patterns                  =[
+    ["linkedin_url",/linkedin/i],["x_url",/twitter|\bx (handle|profile|url)/i],
+    ["company_size",/company size|how many people|employees|team size/i],
+    ["title",/job title|role|position|^title$/i],["company",/company|employer|organisation|organization/i],
+    ["city",/city|based in|location/i],["is_student_raw",/student/i],
+    ["why_attend",/why.*attend|motivation|why.*join|interest in/i],
+    ["built",/built|shipped|project|portfolio/i],["demo",/demo/i],
+    ["sector",/sector|industry/i],["email",/e-?mail/i],["name",/^(full )?name$/i]
+]
+function questionField(title       ,id=""){
+    if(Object.hasOwn(fieldMap,id))return fieldMap[id]
+    if(Object.hasOwn(fieldMap,title))return fieldMap[title]
+    if(title==="open_to_roles_raw"||/open to.*role|looking for.*work/i.test(title))return "open_to_roles_raw"
+    return patterns.find(([key,re])=>title===key||re.test(title))?.[0]
+}
+function mapGuest(guest,questions=[]){
+    const g=guest.guest||guest
+    const user=g.user||{}
+    const row    ={guest_id:g.id||g.api_id||g.guest_id,name:g.name||g.user_name||user.name,email:g.email||g.user_email||user.email,
+        first_name:g.first_name||user.first_name,last_name:g.last_name||user.last_name,created_at:g.registered_at||g.created_at,
+        approval_status:g.approval_status||"pending_approval",referrer:g.referrer}
+    const answers=g.registration_answers||[]
+    for(const a of Array.isArray(answers)?answers:Object.entries(answers).map(([question_id,answer])=>({question_id,answer}))){
+        const id=a.question_id||a.question_api_id||a.question?.id||a.id
+        const q=questions.find(q=>id&&[q.id,q.api_id,q.question_id].includes(id))
+        const title=a.question?.label||a.question?.title||q?.label||q?.title||q?.name||a.label||(typeof a.question==="string"?a.question:id)||""
+        const key=questionField(title,id)
+        const value=a.answer??a.value
+        if(key&&value!=null&&!row[key])row[key]=Array.isArray(value)?value.join(", "):String(value)
+    }
+    return row
+}
                                      
 function applicants(rows          ) {
     const newest = new Map(), ids = new Set();
     return rows.map(row => {
-        const a      = Object.fromEntries(Object.entries(fieldMap).map(([key, col]) => [key, (row[col] || "").trim()]));
+        const a    =Object.fromEntries(Object.entries(standardFields).map(([k,col])=>[k,String(row[col]||"").trim()]))
+        for(const k of [...patterns.map(([key])=>key),"open_to_roles_raw"])a[k]??=""
+        for(const [col,v] of Object.entries(row)){
+            if(Object.values(standardFields).includes(col)||col.startsWith("outcome_"))continue
+            const key=questionField(col)
+            if(key&&v)a[key]=String(v).trim()
+        }
         if (!a.id || ids.has(a.id))
             throw Error("Check that every guest_id is present and unique.");
         ids.add(a.id);
@@ -355,7 +411,7 @@ const labels = {
     is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers"
 };
 function failed(a     , event     ) {
-    if (a.incomplete || a.archived || a.override)
+    if (a.imported || a.incomplete || a.archived || a.override)
         return "";
     for (const { field, operator, value } of event.eligibility_rules) {
         if(!["city","company_size","demo","built","why_attend","offers_demo","has_shipped"].includes(field))continue;
@@ -397,7 +453,7 @@ function redistribute(pillars       , weights     , id = "", value = 0) {
 }
 function rank(d     ) {
     const { event, pillars, weights } = d;
-    const scored = d.rows.filter(a => !a.archived && !a.incomplete && !a.failure);
+    const scored = d.rows.filter(a => !a.imported && !a.archived && !a.incomplete && !a.failure);
     for (const a of scored) {
         a.total = 0;
         // Shift only the selection order, leaving displayed outcome probabilities intact.
@@ -421,7 +477,7 @@ function rank(d     ) {
     const ordered=propose(d,scored)
     ordered.forEach((a,i)=>a.rank=i+1)
     for(const a of d.rows)explain(a,d);
-    return [...ordered, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
+    return [...ordered, ...d.rows.filter(a => a.imported || a.archived || a.incomplete || a.failure)];
 }
 function screen(d     ) {
     for (const a of d.rows) {
@@ -453,12 +509,12 @@ function isPriority(a,event){
 
 function explain(a,d){
     const priority=isPriority(a,d.event)
-    const pending=a.incomplete||a.archived
+    const pending=a.imported||a.incomplete||a.archived
     a.verdict=a.failure?"Ineligible":pending?"Maybe":a.suggestion==="accept"?"Yes":priority||a.suggestion==="waitlist"?"Maybe":"No"
     if(priority&&!a.failure&&!pending&&a.suggestion==="decline")a.suggestion="waitlist"
     a.confidence=a.failure?"High":pending||a.junk?"Low":a.features.answer_quality>=.5&&a.title&&a.company?"High":"Medium"
     a.fit=Object.fromEntries(d.pillars.map(p=>[p.id,(a.scores?.[p.id]?.final??a.scores?.[p.id]?.score??0)/10]))
-    const why=a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
+    const why=a.imported?"Already "+a.platform_status+" on Luma.":a.failure|| (a.archived?"Duplicate registration. The current entry is linked.":a.incomplete?"No name or answers. Review manually.":a.pickReason||(
         a.verdict==="Yes"?"Within the proposed approval count.":priority?"Host priority. Keep for review.":a.verdict==="Maybe"?"Within the waitlist range.":"Outside the proposed room and waitlist."))
     const factors=d.pillars.filter(p=>d.weights[p.id]>0&&a.scores?.[p.id]).sort((p,q)=>a.fit[q.id]*d.weights[q.id]-a.fit[p.id]*d.weights[p.id])
     a.reasons=[why,...factors.map(p=>p.name+" · "+a.scores[p.id].reason),
@@ -601,7 +657,7 @@ function status(a     ) {
     return a.decision || (a.failure ? "ineligible" : "review");
 }
 function decide(d     , a     , decision        , note = "") {
-    if (a.archived || a.failure || !["accept", "waitlist", "decline"].includes(decision))
+    if (a.imported || a.archived || a.failure || !["accept", "waitlist", "decline"].includes(decision))
         return;
     if (decision === "accept" && a.decision !== "accept")
         assign(d, a);
@@ -725,10 +781,16 @@ function mount(root             , d     , api     , signal             , Papa   
         <div class="grid">${P.map(p=>`<label>${esc(p.name)} (%)<input type="number" min="1" max="95" data-rate="${p.id}" placeholder="${Math.round(100*showRate(E.capacity))}" value="${E.rates[p.id]==null?"":Math.round(E.rates[p.id]*100)}"></label>`).join("")}</div></details>
         <div id="forecast">${forecast()}</div></section>`
     }
+    function capacity(){
+        const m=d.meta
+        if(!m)return ""
+        return `<div class="row"><b>Capacity ${m.max_capacity??d.localCapacity}</b><span class="accept">${m.max_capacity==null?"Saved in Lineup":"from Luma"}</span>
+        ${m.guest_counts.approved} approved · ${E.capacity} remaining · Approval ${m.require_approval?"required":"optional"} · Waitlist ${esc(m.waitlist_status)}</div>`
+    }
     function setup() {
-        const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0].features).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
+        const extra = `<details><summary>＋ Add pillar</summary><form id="pillar"><div class="row"><input name="name" placeholder="Name"><input name="scorer_question" placeholder="Scoring question"><input name="outcome_label" placeholder="Optional outcome label"><select name="feature">${Object.keys(d.rows[0]?.features||{}).map(k => "<option>" + k + "</option>").join("")}</select><select name="owner_role">${d.team.map(t => "<option>" + esc(t.role) + "</option>").join("")}</select><input type="color" name="color" value="#7648cd"><button type="button" data-action="pillar">Add pillar</button></div></form></details>`;
         return `<div class="row spread"><h1>Event setup</h1>${btn("screen", busy ? "Screening…" : "Screen applicants →", "primary", busy ? "disabled" : "")}</div>
- <section><h2>Event details</h2><div class="row">${field("event_name", "Event name")}${field("capacity", "Target attendance", "number")}${field("waitlist_size", "Waitlist size", "number")}</div>
+ <section><h2>Event details</h2><div class="row">${capacity()}${field("waitlist_size", "Waitlist size", "number")}</div>
  <label>Must-invite emails or guest IDs<textarea data-field="must_invite">${esc(E.must_invite)}</textarea></label>
  <label>Brand description<textarea data-field="brand_description">${esc(E.brand_description)}</textarea></label>
  <div class="row"><b>${d.rows.length} registrations</b><label class="button">Import CSV<input type="file" accept=".csv" hidden></label> Mock Luma exports only</div></section>
@@ -783,7 +845,7 @@ function mount(root             , d     , api     , signal             , Papa   
         const body=table()
         const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
         return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
- <section>${presets()}${sliders()}<label>Trust historical model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
+ <section>${capacity()}${presets()}${sliders()}<label>Trust historical model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
  <div id="forecast">${forecast()}</div><div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
  <div id="results">${body}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
     }
@@ -796,7 +858,7 @@ function mount(root             , d     , api     , signal             , Papa   
  <p>Self-reported application · ${esc(a.verdict)} · ${esc(a.confidence)} confidence</p>
  <ol>${(a.reasons||[]).map(r=>"<li>"+esc(r)+"</li>").join("")}</ol><p>${esc(a.summary)}</p>
  ${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span> · ${a.total.toFixed(2)} / 10 · ${a.source}` : ""}
- ${!d.screened ? "Screen applicants to start review." : a.failure ? btn("override", "Override and review") : a.archived ? "" : `<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea><div class="row">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, tabs[k] === "Accepted" ? "Accept" : k === "decline" ? "Decline" : "Waitlist", k === "accept" ? "primary" : "")).join("")}</div>`}
+ ${a.imported ? "Luma · "+esc(a.platform_status) : !d.screened ? "Screen applicants to start review." : a.failure ? btn("override", "Override and review") : a.archived ? "" : `<textarea id="note" placeholder="Optional decision note">${esc(a.note)}</textarea><div class="row">${["accept", "waitlist", "decline"].map(k => btn("decide:" + k, tabs[k] === "Accepted" ? "Accept" : k === "decline" ? "Decline" : "Waitlist", k === "accept" ? "primary" : "")).join("")}</div>`}
  ${P.map(p => { const s = a.scores?.[p.id]; const evidence=signals(a,p);return !s ? "" : `<article><b style="color:${p.color}">${esc(p.name)} · ${(a.fit?.[p.id]??0).toFixed(2)} fit</b>
  ${evidence.positive.map(v=>'<div class="good">＋ '+esc(v)+'</div>').join("")}
  ${evidence.negative.map(v=>'<div class="bad">− '+esc(v)+'</div>').join("")}
@@ -807,7 +869,7 @@ function mount(root             , d     , api     , signal             , Papa   
         const rows = visible();
         if (!rows.length)
             return "<section>No matching registrations.</section>";
-        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : a.imported?esc(a.platform_status):"–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
         root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${home?btn("events","Events"):""}${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
@@ -1055,7 +1117,7 @@ const offline=async b=>{
  const meta=events.find(e=>e.id===id)
  let saved=cache[id]
  if(!initial.demo)try{saved=JSON.parse(localStorage.getItem(key))||saved}catch{}
- return {...mockEvent(initial,meta),...saved,meta}
+ return applyMeta({...mockEvent(initial,meta),...saved},meta)
  }
  if(b.state)cache[id]=b.state
  if(!initial.demo)try{

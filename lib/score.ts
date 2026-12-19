@@ -16,7 +16,7 @@ export async function score(rows, event, pillars, key = process.env.AI_GATEWAY_A
     if (!key)
         return results;
     const { active_preset, presets, capacity, waitlist_size, ...config } = event;
-    const queue = rows.filter(a => !a.incomplete && !a.archived && !a.failure);
+    const queue = rows.filter(a => !a.imported && !a.incomplete && !a.archived && !a.failure);
     await Promise.all(Array.from({ length: 8 }, async () => {
         while (queue.length) {
             const a = queue.shift();
