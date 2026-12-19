@@ -61,12 +61,26 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     E.hard_cap??=Math.ceil(E.capacity*1.2)
     E.risk??=1.65
     E.rates??={}
+    function composition(g){
+        const ceiling=Math.max(1,g.target,g.expected+g.waiting)
+        const width=n=>(100*n/ceiling).toFixed(2)+"%"
+        return `<div><b style="color:${g.color}">${esc(g.name)}</b>
+        <small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small>
+        <div class="mix" style="--tone:${g.color}" aria-hidden="true">
+        <div style="width:${width(g.approved)}"></div>
+        <div style="width:${width(g.expected-g.approved)}"></div>
+        <div style="width:${width(g.waiting)}"></div>
+        <i style="left:${width(g.target)}"></i></div>
+        <small>${g.approved.toFixed(1)} approved · ${g.target.toFixed(1)} target · ${g.waiting.toFixed(1)} waitlist</small></div>`
+    }
     function forecast(){
-        const f=attendance(d)
-        return `<div class="forecast"><h2>Approve ${f.count} → expect ${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))} attendees</h2>
+        const live=page==="screen"&&d.screened&&d.room
+        const f=live||attendance(d)
+        return `<div class="forecast"><h2>Approve ${f.count}${live?" total":""} → expect ${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))} attendees</h2>
         <p>Mean ${f.mean.toFixed(1)} · target ${f.target} · venue cap ${f.cap} · planning estimate</p>
         ${f.mean+1e-8<f.target?"<p class='bad'>The current supply or risk limit leaves the target out of reach.</p>":""}
-        <div class="grid">${f.groups.map(g=>`<label><b style="color:${g.color}">${esc(g.name)}</b><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></label>`).join("")}</div></div>`
+        ${live?live.warnings.map(w=>"<small>"+esc(w)+"</small>").join("")+"<small>Expected seats · solid approved · light proposed · striped waitlist · vertical mark target</small>":""}
+        <div class="grid">${f.groups.map(g=>live?composition(g):`<label><b style="color:${g.color}">${esc(g.name)}</b><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></label>`).join("")}</div></div>`
     }
     function assumptions(){
         return `<section><h2>Attendance planning</h2>
@@ -109,11 +123,12 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         }).join("")}</div>`;
     }
     function review() {
+        const body=table()
         const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
         return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
  <section>${presets()}${sliders()}<label>Trust learned model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
  <div id="forecast">${forecast()}</div><div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
- <div id="results">${table()}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
+ <div id="results">${body}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
     }
     function panel() {
         const a = d.rows.find(a => a.id === selected);
@@ -134,7 +149,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         const rows = visible();
         if (!rows.length)
             return "<section>No matching registrations.</section>";
-        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
         root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
@@ -239,8 +254,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 if (all.length && confirm("Accept these guests?\n" + all.map(a => a.name).join("\n")))
                     all.forEach(a => decide(d, a, "accept"));
             }
-            if (act === "preset")
-                preset(id);
+            if (act === "preset"){preset(id);if(d.screened)rank(d)}
             if (act === "add" || act === "remove")
                 d.screened = false;
             if (act === "add")
@@ -255,6 +269,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 for (const a of d.rows)
                     if (results[a.id])
                         Object.assign(a, results[a.id]);
+                rank(d);
                 page = "screen";
                 query = "";
                 tab = "review";
@@ -302,13 +317,13 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             if(input.value==="")delete E.rates[input.dataset.rate]
             else E.rates[input.dataset.rate]=Math.min(95,Math.max(1,+input.value))/100
         }
-        if(weight||field||input.dataset.rate||["paid","risk"].includes(input.id)){
+        if(input.id==="trust"||weight||field||input.dataset.rate||["paid","risk"].includes(input.id)){
             const box=document.getElementById("forecast")
             if(box)box.innerHTML=forecast()
         }
         if (note)
             E.pillar_notes[note] = input.value;
-        if (field || rule || note)
+        if (field || rule || note || input.dataset.rate || ["paid","risk"].includes(input.id))
             d.screened = false;
         if (rule) {
             const r = E.eligibility_rules[+rule];

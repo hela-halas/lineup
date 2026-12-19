@@ -1,5 +1,5 @@
 export function assign(d, a) {
-    a.acceptedTag = a.tag || d.pillars[0].id;
+    a.acceptedTag = a.roomTag || a.tag || d.pillars[0].id;
     const p = d.pillars.find(p => p.id === a.acceptedTag);
     const owners = d.team.filter(t => t.owns_pillars.includes(p.id));
     d.turns ??= {};

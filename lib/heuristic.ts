@@ -1,3 +1,4 @@
+import {propose} from "./room.ts"
 import { probability } from "./train.ts";
 export const labels = {
     is_student: "student status", is_engineer: "technical role", is_senior: "leadership role", mid_size_company: "11–1,000 employees", has_shipped: "reported shipped work", offers_demo: "offered a demo", open_to_roles: "open to roles", mentions_pain: "mentions a concrete pain", uses_product: "mentions product use", is_community_or_media: "community or media role", has_x_handle: "provided an X handle", mentions_audience_size: "mentions audience size", answer_quality: "detailed answers", score: "screening score"
@@ -63,12 +64,11 @@ export function rank(d: any) {
         }
 
     }
-    scored.sort((x, y) => y.total - x.total).forEach((a, i) => {
-        a.rank = i + 1;
-        a.suggestion = i < event.capacity ? "accept" : i < event.capacity + event.waitlist_size ? "waitlist" : "decline";
-    });
+    scored.sort((a,b)=>b.total-a.total)
+    const ordered=propose(d,scored)
+    ordered.forEach((a,i)=>a.rank=i+1)
     for(const a of d.rows)explain(a,d);
-    return [...scored, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
+    return [...ordered, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
 }
 export function screen(d: any) {
     for (const a of d.rows) {

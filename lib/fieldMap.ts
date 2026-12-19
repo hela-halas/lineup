@@ -1,6 +1,6 @@
 import { features } from "./features.ts";
 export const fieldMap = {
-    id: "guest_id", name: "name", email: "email", platform_status: "approval_status", referrer: "referrer", created_at: "created_at",
+    sector: "sector", id: "guest_id", name: "name", email: "email", platform_status: "approval_status", referrer: "referrer", created_at: "created_at",
     linkedin_url: "What is your LinkedIn profile?", x_url: "What is your X (Twitter) handle?",
     company: "What company do you work for?", title: "What is your job title?", city: "Which city are you based in?",
     is_student_raw: "Are you currently a student?", company_size: "How many people work at your company?",

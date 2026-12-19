@@ -21,7 +21,7 @@ function parse(text){
  if(quoted||records.some(r=>r.length!==headers.length))errors.push('Invalid CSV')
  return {errors,data:records.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]])))}
 }
-const js=['lib/attendance','lib/features','lib/fieldMap','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
+const js=['lib/room','lib/attendance','lib/features','lib/fieldMap','lib/heuristic','lib/train','lib/followup','lib/decisions','lib/pillar','components/workspace'].map(f=>stripTypeScriptTypes(read(f+'.ts').replace(/^import .*$/gm,'').replace(/^export /gm,''))).join('\n')
 const raw={decisions:[],feedback:[],models:{}}
 for(const name of ['pillars','team','event'])raw[name]=JSON.parse(read('data/'+name+'.json'))
 for(const [key,name] of [['rows','applicants'],['past','past_events']])raw[key]=parse(read('data/mock_luma_'+name+'.csv')).data
@@ -52,3 +52,5 @@ new Function('document','location','localStorage',code)({getElementById:()=>root
 if(!root.innerHTML.includes('84 registrations'))throw Error('Offline startup failed')
 fs.writeFileSync('Lineup.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineup · Offline</title><style>${read('app/global.css').split('\n').slice(1).join('\n')}</style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">${code}</script></body></html>`)
 console.log('Offline startup OK')
+fs.mkdirSync('public',{recursive:true})
+fs.copyFileSync('Lineup.html','public/offline.html')

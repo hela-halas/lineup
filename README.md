@@ -35,7 +35,7 @@ Open [localhost](http://localhost:3000). Run `npm run build` then `npm start` fo
 
 The four pillars describe what the brand gets from a guest. Talent covers labour, Builder / IP covers output and ideas, Customer covers money or usage, and Amplifier covers audience. A guest can score well on several dimensions. Each trained pillar needs its own outcome label.
 
-Edit data/pillars.json or use Add pillar. The form creates a simple one-feature rubric. New dimensions start at zero weight in existing presets. Screen again after configuration changes. The fallback adds weighted features and rescales within the cohort. Sliders redistribute whole percentages to total 100. Weight changes reuse scores. Capacity and waitlist size determine suggestions, never decisions. Acceptance locks the largest weighted contribution and rotates among matching owners. New pillars fall back to the configured role, then the first team member. Drafts use template cues, with a generic invitation for unfamiliar templates.
+Edit data/pillars.json or use Add pillar. The form creates a simple one-feature rubric. New dimensions start at zero weight in existing presets. Screen again after configuration changes. The fallback adds weighted features and rescales within the cohort. Sliders redistribute whole percentages to total 100. Weight changes reuse scores. Capacity and waitlist size determine suggestions, never decisions. Acceptance locks the proposed room pillar, falling back to the largest weighted contribution for manual additions, and rotates among matching owners. New pillars fall back to the configured role, then the first team member. Drafts use template cues, with a generic invitation for unfamiliar templates.
 
 The local logistic regressions use standardised features plus the pillar score, gradient descent and L2 regularisation. Past attendees use heuristic scores. Accept and decline feedback adds positive and negative examples for the leading pillar. Waitlist feedback is logged without a binary label. Training skips missing outcome labels and fewer than 30 labelled examples. Repeated decisions remain separate feedback rows.
 
@@ -53,7 +53,7 @@ npm run offline
 node scripts/demo-check.mjs
 ```
 
-The first check uses Python 3's CSV reader as a test fixture loader. Training is entirely TypeScript. The offline build uses Node's type stripping and a standalone CSV reader. The demo check exercises the generated script with simulated DOM events and storage. These checks do not replace browser testing. The development sandbox lacked npm, registry access and localhost binding, and Chrome exited at launch. Next.js build, browser layout, live Gateway scoring and deployment remain unverified.
+The first check uses Python 3's CSV reader as a test fixture loader. Training is entirely TypeScript. The offline build uses Node's type stripping and a standalone CSV reader. The demo check exercises the generated script with simulated DOM events and storage. These checks do not replace browser testing. The production build was checked with `npm run build -- --webpack`. Browser layout, live Gateway scoring and deployment remain unverified. The offline build also refreshes public/offline.html.
 
 Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.
 
@@ -68,3 +68,9 @@ The local scorer adds one raw point for each literal positive phrase and subtrac
 Capacity is the target number of attendees. The initial venue cap is 120% of the supplied target, rounded up. Edit it to match the actual venue. The free-event prior interpolates between 90% at 30 seats, 80% at 100, 70% at 300 and 62% at 1,000. Paid tickets add 15 percentage points up to 95%. Per-pillar inputs override the free prior.
 
 Each extra approval addresses the largest remaining expected-seat gap. The planner sums independent show probabilities and their variances, then limits the mean plus the selected number of standard deviations to the hard cap. The displayed range rounds outwards. This estimate cannot guarantee a physical occupancy limit and never approves a guest.
+
+### Room selection
+
+Screen applicants generates a proposal. The planner counts each guest once, first keeping host approvals and then prioritising eligible must-invites. Open seats go to the highest gain across candidate and pillar pairs, subject to the attendance plan. Gain multiplies fit, weight and the expected seats still needed, adds 0.08 times the share of other pillars already selected, and subtracts 0.04 times a penalty for repeated employers and job titles. These constants are assumptions. Changing weights rebuilds the proposal without changing decisions.
+
+A proposal allows two people per company and 25% of guests per declared sector. The supplied CSV lacks sectors. An optional `sector` column enables that check. Missing sectors remain unknown. Conflicting host approvals stay in place with a warning. A priority guest who cannot fit remains available for manual review. The review bars show expected seats for approved, proposed and waitlisted guests against each pillar's target.

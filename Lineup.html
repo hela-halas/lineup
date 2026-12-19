@@ -63,7 +63,100 @@ aside ol{list-style:decimal;padding-left:22px}
 .forecast h2,.forecast p{margin-bottom:4px}
 .forecast .grid{margin:12px 0 0}
 #paid{display:block;margin:6px 0 12px;width:100%}
+.mix{position:relative;display:flex;height:10px;margin:12px 0;background:#dfe2f1;border-radius:4px}
+.mix div{background:var(--tone)}
+.mix div:nth-child(2){opacity:.42}
+.mix div:nth-child(3){background:repeating-linear-gradient(135deg,transparent 0 3px,var(--tone) 3px 5px)}
+.mix i{position:absolute;top:-3px;width:2px;height:16px;background:#222a42}
 </style><body><p id="notice" hidden>Storage unavailable. Changes will last only in this tab.</p><div id="app"></div><script type="module">"use strict";
+
+
+
+// Keep planning assignments separate from the host's decisions and owner routing.
+function propose(d,scored){
+    const forecast=attendance(d)
+    const groups=forecast.groups.map(g=>({...g,quota:g.count,count:0,expected:0,approved:0,waiting:0}))
+    const byId=new Map            (groups.map(g=>[g.id,g]))
+    const companies=new Map(),sectors=new Map(),roles=new Map()
+    const key=v=>(v||"").trim().toLowerCase()
+    const inc=(m,k)=>{if(k)m.set(k,(m.get(k)||0)+1)}
+    const picks=[],warnings=[]
+    let variance=0,mean=0
+    let sectorLimit=Math.floor(forecast.count*.25)
+    const choices=scored.filter(a=>!a.decision)
+    for(const a of d.rows){
+        delete a.pickReason
+        delete a.roomTag
+    }
+    function place(a,g,locked=false,priority=false){
+        const gap=g.target-g.expected
+        a.roomTag=g.id
+        a.pickReason=(locked?"Host approved · ":priority?"Must-invite · ":"")+g.name+" · "+Math.max(0,gap).toFixed(1)+" expected seats open · "+Math.round(100*(a.scores?.[g.id]?.final||0)/10)+"% fit"
+        if(locked)g.approved+=g.rate
+        else a.suggestion="accept"
+        picks.push(a)
+        g.count++
+        g.expected+=g.rate
+        mean+=g.rate
+        variance+=g.rate*(1-g.rate)
+        inc(companies,key(a.company));inc(sectors,key(a.sector));inc(roles,key(a.title))
+    }
+    const locked=d.rows.filter(a=>a.decision==="accept")
+    const priority=new Set     (choices.filter(a=>isPriority(a,d.event)))
+    // Recalculate the sector limit if the candidate supply cannot fill the plan.
+    function fill(){
+        for(const a of locked)place(a,byId.get(a.acceptedTag)||byId.get(a.tag)||groups[0],true)
+        while(mean+1e-8<forecast.target){
+            let best,high=-Infinity
+            for(const g of groups){
+                if(g.count>=g.quota)continue
+                const nextHigh=mean+g.rate+forecast.z*Math.sqrt(variance+g.rate*(1-g.rate))
+                if(nextHigh>forecast.cap+1e-8)continue
+                const gap=g.target-g.expected
+                for(const a of choices){
+                    if(a.roomTag||(companies.get(key(a.company))||0)>=2)continue
+                    if(a.sector&&(sectors.get(key(a.sector))||0)>=sectorLimit)continue
+                    const fit=a.scores[g.id].final/10
+                    const complement=picks.length?1-g.count/picks.length:0
+                    const redundancy=(companies.get(key(a.company))||0)+Math.min(1,(roles.get(key(a.title))||0)/3)
+                    const gain=fit*d.weights[g.id]/100*Math.max(0,gap)+.08*complement-.04*redundancy
+                    if(!best||(+priority.has(a)>+priority.has(best.a))||
+                        (priority.has(a)===priority.has(best.a)&&gain>high)){
+                        best={a,g};high=gain
+                    }
+                }
+            }
+            if(!best)break
+            place(best.a,best.g,false,priority.has(best.a))
+        }
+    }
+    fill()
+    while([...sectors.values()].some(n=>n>Math.floor(picks.length/4))&&sectorLimit>Math.floor(picks.length/4)){
+        sectorLimit=Math.floor(picks.length/4)
+        for(const a of picks){delete a.roomTag;delete a.pickReason}
+        picks.length=0;mean=variance=0
+        companies.clear();roles.clear();sectors.clear()
+        for(const g of groups)g.count=g.approved=g.expected=0
+        fill()
+    }
+    if([...companies.values()].some(n=>n>2)||[...sectors.values()].some(n=>n>picks.length/4))warnings.push("Existing approvals exceed a diversity cap.")
+    if(picks.some(a=>!a.sector))warnings.push("Sector data missing for some guests. Only declared sectors can be capped.")
+    if([...priority].some(a=>!a.roomTag))warnings.push("A priority guest could not fit within the limits. Review manually.")
+    const high=mean+forecast.z*Math.sqrt(variance)
+    if(high>forecast.cap)warnings.push("Existing approvals exceed the risk limit.")
+    const waiting=scored.filter(a=>!a.roomTag).sort((a,b)=>Number(priority.has(b))-Number(priority.has(a))||b.total-a.total)
+    let left=Math.max(0,d.event.waitlist_size-waiting.filter(a=>a.decision==="waitlist").length)
+    for(const a of waiting){
+        if(!a.decision){
+            a.suggestion=left>0||priority.has(a)?"waitlist":"decline"
+            if(left>0)left--
+        }
+        if((a.decision||a.suggestion)==="waitlist")byId.get(a.tag).waiting+=byId.get(a.tag).rate
+    }
+    d.room={...forecast,groups,mean,variance,high,low:Math.max(0,mean-forecast.z*Math.sqrt(variance)),count:picks.length,warnings}
+    return [...picks.filter(a=>scored.includes(a)),...waiting]
+}
+
 // Editable assumptions, independent Bernoulli attendance and a normal approximation.
 function showRate(size       ,paid=false,override        ){
     const knots=[[30,.9],[100,.8],[300,.7],[1000,.62]]
@@ -117,7 +210,7 @@ function features(a     ) {
 
 
 const fieldMap = {
-    id: "guest_id", name: "name", email: "email", platform_status: "approval_status", referrer: "referrer", created_at: "created_at",
+    sector: "sector", id: "guest_id", name: "name", email: "email", platform_status: "approval_status", referrer: "referrer", created_at: "created_at",
     linkedin_url: "What is your LinkedIn profile?", x_url: "What is your X (Twitter) handle?",
     company: "What company do you work for?", title: "What is your job title?", city: "Which city are you based in?",
     is_student_raw: "Are you currently a student?", company_size: "How many people work at your company?",
@@ -155,6 +248,7 @@ function applicants(rows          ) {
         return a;
     });
 }
+
 
 
 const labels = {
@@ -221,12 +315,11 @@ function rank(d     ) {
         }
 
     }
-    scored.sort((x, y) => y.total - x.total).forEach((a, i) => {
-        a.rank = i + 1;
-        a.suggestion = i < event.capacity ? "accept" : i < event.capacity + event.waitlist_size ? "waitlist" : "decline";
-    });
+    scored.sort((a,b)=>b.total-a.total)
+    const ordered=propose(d,scored)
+    ordered.forEach((a,i)=>a.rank=i+1)
     for(const a of d.rows)explain(a,d);
-    return [...scored, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
+    return [...ordered, ...d.rows.filter(a => a.archived || a.incomplete || a.failure)];
 }
 function screen(d     ) {
     for (const a of d.rows) {
@@ -355,7 +448,7 @@ function train(d) {
 }
 
 function assign(d, a) {
-    a.acceptedTag = a.tag || d.pillars[0].id;
+    a.acceptedTag = a.roomTag || a.tag || d.pillars[0].id;
     const p = d.pillars.find(p => p.id === a.acceptedTag);
     const owners = d.team.filter(t => t.owns_pillars.includes(p.id));
     d.turns ??= {};
@@ -394,7 +487,7 @@ function decide(d     , a     , decision        , note = "") {
     const record = { applicant_id: a.id, decision, note, decided_at: new Date().toISOString(), suggestion: a.suggestion ?? null, agreed: a.suggestion === decision };
     Object.assign(a, record, { sync: "not synced" });
     d.decisions = d.decisions.filter(x => x.applicant_id !== a.id).concat(record);
-    d.feedback.push({ ...record, tag: a.tag, features: a.features, scores: a.scores });
+    d.feedback.push({ ...record, tag: a.roomTag || a.tag, features: a.features, scores: a.scores });
 }
 
 function addPillar(d, input) {
@@ -475,12 +568,26 @@ function mount(root             , d     , api     , signal             , Papa   
     E.hard_cap??=Math.ceil(E.capacity*1.2)
     E.risk??=1.65
     E.rates??={}
+    function composition(g){
+        const ceiling=Math.max(1,g.target,g.expected+g.waiting)
+        const width=n=>(100*n/ceiling).toFixed(2)+"%"
+        return `<div><b style="color:${g.color}">${esc(g.name)}</b>
+        <small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small>
+        <div class="mix" style="--tone:${g.color}" aria-hidden="true">
+        <div style="width:${width(g.approved)}"></div>
+        <div style="width:${width(g.expected-g.approved)}"></div>
+        <div style="width:${width(g.waiting)}"></div>
+        <i style="left:${width(g.target)}"></i></div>
+        <small>${g.approved.toFixed(1)} approved · ${g.target.toFixed(1)} target · ${g.waiting.toFixed(1)} waitlist</small></div>`
+    }
     function forecast(){
-        const f=attendance(d)
-        return `<div class="forecast"><h2>Approve ${f.count} → expect ${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))} attendees</h2>
+        const live=page==="screen"&&d.screened&&d.room
+        const f=live||attendance(d)
+        return `<div class="forecast"><h2>Approve ${f.count}${live?" total":""} → expect ${Math.floor(f.low)}–${Math.min(f.count,Math.ceil(f.high))} attendees</h2>
         <p>Mean ${f.mean.toFixed(1)} · target ${f.target} · venue cap ${f.cap} · planning estimate</p>
         ${f.mean+1e-8<f.target?"<p class='bad'>The current supply or risk limit leaves the target out of reach.</p>":""}
-        <div class="grid">${f.groups.map(g=>`<label><b style="color:${g.color}">${esc(g.name)}</b><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></label>`).join("")}</div></div>`
+        ${live?live.warnings.map(w=>"<small>"+esc(w)+"</small>").join("")+"<small>Expected seats · solid approved · light proposed · striped waitlist · vertical mark target</small>":""}
+        <div class="grid">${f.groups.map(g=>live?composition(g):`<label><b style="color:${g.color}">${esc(g.name)}</b><small>${g.count} approvals × ${Math.round(100*g.rate)}% → ${g.expected.toFixed(1)} seats</small></label>`).join("")}</div></div>`
     }
     function assumptions(){
         return `<section><h2>Attendance planning</h2>
@@ -523,11 +630,12 @@ function mount(root             , d     , api     , signal             , Papa   
         }).join("")}</div>`;
     }
     function review() {
+        const body=table()
         const count = d.rows.filter(a => a.decision).length, n = d.rows.filter(a => !a.archived).length;
         return `<div class="row spread"><h1>Review queue</h1>${d.screened ? btn("bulk", "Accept all suggested accepts") : btn("screen", "Screen applicants →", "primary")}</div>
  <section>${presets()}${sliders()}<label>Trust learned model <strong id="pct">${Math.round((d.trust ?? .5) * 100)}%</strong><input type="range" id="trust" value="${(d.trust ?? .5) * 100}"></label><div class="row"><progress max="${n}" value="${count}"></progress>${count} of ${n} reviewed · ${d.rows.length} registrations</div></section>
  <div id="forecast">${forecast()}</div><div class="row tabs">${Object.entries(tabs).map(([k, v]) => btn("tab:" + k, v + " " + d.rows.filter(a => status(a) === k).length, k === tab ? "active" : "")).join("")}<input id="search" placeholder="Search applicants" value="${esc(query)}"></div>
- <div id="results">${table()}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
+ <div id="results">${body}</div><small>J / K move · A accept · W waitlist · D decline · Esc close</small>${panel()}`;
     }
     function panel() {
         const a = d.rows.find(a => a.id === selected);
@@ -548,7 +656,7 @@ function mount(root             , d     , api     , signal             , Papa   
         const rows = visible();
         if (!rows.length)
             return "<section>No matching registrations.</section>";
-        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
+        return `<div class="scroll"><table><thead><tr><th>#</th><th>Applicant</th><th>Verdict · host review</th><th>City</th><th>Total</th>${P.map(p => `<th style="color:${p.color}">${esc(p.name)}</th>`).join("")}<th>Suggestion</th><th>Decision</th><th>Sync</th><th>Owner</th></tr></thead><tbody>${rows.map(a => `<tr data-id="${esc(a.id)}" id="${esc(a.id)}"><td>${a.rank || "–"}</td><td><b>${esc(a.name || a.email)}</b><small>${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small>${flags(a)}${isPriority(a,E)?" · Priority":""}<small>Self-reported${a.sector?" · "+esc(a.sector):""}</small></td><td class="why">${d.screened?`<span class="${a.suggestion||""}">${esc(a.verdict)}</span> · ${esc(a.confidence)} confidence<small>${esc(a.reasons[0])}</small>`:"–"}</td><td>${esc(a.city)}</td><td title="${esc(a.reason)}"><b>${a.total?.toFixed(1) ?? "–"}</b><small>${a.total != null ? a.source : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<i style="background:linear-gradient(to right,${p.color} ${s.final * 10}%,#ebedf3 0)"></i> ${s.final.toFixed(1)}` : "–"}</td>`; }).join("")}<td>${a.suggestion ? `<span class="${a.suggestion}">Suggest ${a.suggestion}</span>` : esc(a.failure)}</td><td>${a.decision ? tabs[a.decision] : "–"}</td><td>${a.sync === "Failed" ? btn("sync", "Failed · Retry") : a.sync || "–"}</td><td>${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
         root.innerHTML = `<header><div class="row"><b class="logo">◩ Lineup</b>${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, v, page === k ? "active" : "")).join("")}<small>${esc(E.event_name)}</small>${page === "screen" ? btn("sync", "Sync " + pending().length + " decisions to Luma", "primary") : ""}</div></header><main>${d.demo ? "<p>Demo mode · changes not saved</p>" : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer>Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
@@ -653,8 +761,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 if (all.length && confirm("Accept these guests?\n" + all.map(a => a.name).join("\n")))
                     all.forEach(a => decide(d, a, "accept"));
             }
-            if (act === "preset")
-                preset(id);
+            if (act === "preset"){preset(id);if(d.screened)rank(d)}
             if (act === "add" || act === "remove")
                 d.screened = false;
             if (act === "add")
@@ -669,6 +776,7 @@ function mount(root             , d     , api     , signal             , Papa   
                 for (const a of d.rows)
                     if (results[a.id])
                         Object.assign(a, results[a.id]);
+                rank(d);
                 page = "screen";
                 query = "";
                 tab = "review";
@@ -716,13 +824,13 @@ function mount(root             , d     , api     , signal             , Papa   
             if(input.value==="")delete E.rates[input.dataset.rate]
             else E.rates[input.dataset.rate]=Math.min(95,Math.max(1,+input.value))/100
         }
-        if(weight||field||input.dataset.rate||["paid","risk"].includes(input.id)){
+        if(input.id==="trust"||weight||field||input.dataset.rate||["paid","risk"].includes(input.id)){
             const box=document.getElementById("forecast")
             if(box)box.innerHTML=forecast()
         }
         if (note)
             E.pillar_notes[note] = input.value;
-        if (field || rule || note)
+        if (field || rule || note || input.dataset.rate || ["paid","risk"].includes(input.id))
             d.screened = false;
         if (rule) {
             const r = E.eligibility_rules[+rule];

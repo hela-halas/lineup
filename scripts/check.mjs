@@ -26,7 +26,7 @@ const start=performance.now()
 list=rank(d)
 console.log(list.slice(0,5).map(a=>a.title),performance.now()-start)
 assert.notEqual(first,list[0].id)
-assert.equal(list.filter(a=>a.suggestion==='accept').length,30)
+assert.equal(list.filter(a=>a.suggestion==='accept').length,34)
 for(let i=0;i<=100;i++)assert.equal(Object.values(redistribute(d.pillars,d.weights,d.pillars[0].id,i)).reduce((a,b)=>a+b),100)
 import {score} from '../lib/score.ts'
 assert.deepEqual(await score(list,d.event,d.pillars,''),{})
@@ -76,7 +76,7 @@ location.pathname='/followup'
 mount(root,session,async()=>({}),new AbortController().signal,null)
 assert.match(root.innerHTML,/cal.com/)
 assert.match(root.innerHTML,/Pre-event brief/)
-const accepted=session.rows.filter(a=>a.decision==='accept').sort((a,b)=>a.rank-b.rank)
+const accepted=session.decisions.filter(x=>x.decision==='accept').map(x=>session.rows.find(a=>a.id===x.applicant_id))
 assert.notEqual(accepted[0].owner.id,accepted[1].owner.id)
 location.protocol='http:';globalThis.history={replaceState(){}}
 const click=action=>root.onclick({target:{dataset:{},closest:k=>k==='button'?{dataset:{action}}:null}})
@@ -168,3 +168,39 @@ f=attendance(plan)
 assert(f.mean>=30&&f.high<=40)
 assert(f.groups.every(g=>Math.abs(g.expected/f.mean-g.target/f.target)<=.05))
 console.log('Attendance curve, cap, risk and per-pillar mix OK')
+import {propose} from '../lib/room.ts'
+const roomTest=structuredClone(d)
+for(const weights of Object.values(roomTest.event.presets)){
+ roomTest.weights=weights
+ const proposed=screen(roomTest).filter(a=>a.suggestion==='accept')
+ const result=roomTest.room
+ assert(result.mean>=result.target&&result.high<=result.cap)
+ assert(result.groups.every(g=>Math.abs(g.expected/result.mean-g.target/result.target)<=.05))
+ assert(proposed.every(a=>a.pickReason&&!a.decision&&proposed.filter(b=>a.company===b.company).length<=2))
+}
+const tiny=structuredClone(d)
+tiny.pillars=tiny.pillars.slice(0,1)
+const dim=tiny.pillars[0].id
+tiny.weights={[dim]:100}
+tiny.event.capacity=3
+tiny.event.hard_cap=6
+tiny.rows=tiny.rows.slice(0,7).map((a,i)=>({...a,company:i<3?'A':String(i),sector:String(Math.max(0,i-1)),scores:{[dim]:{final:10-i}},tag:dim,total:10-i}))
+tiny.event.must_invite=tiny.rows[6].id
+const known=propose(tiny,tiny.rows).slice(0,4)
+assert.deepEqual(known.map(a=>tiny.rows.indexOf(a)),[6,0,2,3])
+assert(known.every(a=>known.filter(b=>b.sector===a.sector).length===1))
+assert(known.every(a=>a.pickReason))
+location.pathname='/screen'
+mount(root,roomTest,async()=>({}),new AbortController().signal,null)
+assert.match(root.innerHTML,/class="mix"/)
+console.log('Known greedy order, priority, mix across all presets, caps, reasons and bars OK')
+const applied=roomTest.rows.find(a=>a.roomTag)
+const stable=applied.roomTag
+decide(roomTest,applied,"accept")
+roomTest.weights=roomTest.event.presets["Hiring event"]
+rank(roomTest)
+assert.equal(applied.acceptedTag,stable)
+assert.equal(applied.roomTag,stable)
+assert.equal(applied.decision,"accept")
+assert(roomTest.room.groups.find(g=>g.id===stable).approved>0)
+console.log("Host approval preserved through room changes")

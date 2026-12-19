@@ -15,5 +15,5 @@ export function decide(d: any, a: any, decision: string, note = "") {
     const record = { applicant_id: a.id, decision, note, decided_at: new Date().toISOString(), suggestion: a.suggestion ?? null, agreed: a.suggestion === decision };
     Object.assign(a, record, { sync: "not synced" });
     d.decisions = d.decisions.filter(x => x.applicant_id !== a.id).concat(record);
-    d.feedback.push({ ...record, tag: a.tag, features: a.features, scores: a.scores });
+    d.feedback.push({ ...record, tag: a.roomTag || a.tag, features: a.features, scores: a.scores });
 }
