@@ -1,0 +1,18 @@
+{
+  "event_name": "Builders Night Warsaw",
+  "brand_name": "Northwind AI (fictional)",
+  "brand_description": "Northwind AI sells an AI tool that researches target accounts and drafts outbound for B2B sales teams. Ideal customers are 11-1000 person B2B companies whose sales teams do account research by hand.",
+  "capacity": 30,
+  "waitlist_size": 10,
+  "eligibility_rules": [
+    { "field": "city", "operator": "in", "value": ["London", "Warsaw"] }
+  ],
+  "pillar_notes": {},
+  "presets": {
+    "Hiring event":    { "talent": 60, "builder": 25, "pipeline": 5,  "reach": 10 },
+    "Hackathon / IP":  { "talent": 20, "builder": 60, "pipeline": 5,  "reach": 15 },
+    "Pipeline dinner": { "talent": 5,  "builder": 10, "pipeline": 75, "reach": 10 },
+    "Brand launch":    { "talent": 10, "builder": 15, "pipeline": 25, "reach": 50 }
+  },
+  "active_preset": "Pipeline dinner"
+}

@@ -1,0 +1,93 @@
+[
+  {
+    "id": "talent",
+    "name": "Talent / hiring",
+    "description": "People the brand would want to hire.",
+    "scorer_question": "Would this brand want to hire this person?",
+    "rubric": {
+      "0-3": "No relevant skills or not looking.",
+      "4-6": "Relevant skills but weak evidence, or not open to roles.",
+      "7-10": "Strong, evidenced skills (shipped work) and open to new roles."
+    },
+    "positive_signals": ["shipped a concrete project", "engineering title", "open to new roles", "specific technical detail"],
+    "negative_signals": ["vague answers", "not open to roles", "no evidence of work"],
+    "heuristic_features": [
+      { "field": "has_shipped", "weight": 3 },
+      { "field": "is_engineer", "weight": 3 },
+      { "field": "open_to_roles", "weight": 3 },
+      { "field": "answer_quality", "weight": 1 }
+    ],
+    "outcome_label": "hired",
+    "owner_role": "recruiter",
+    "followup_template": "Invite them to an informal chat about roles on the team. Reference what they built.",
+    "color": "#4F46E5"
+  },
+  {
+    "id": "builder",
+    "name": "Builder / IP",
+    "description": "People who can solve the brand's technical problem or build on its product.",
+    "scorer_question": "Could this person build something valuable on or for this brand's product during or after the event?",
+    "rubric": {
+      "0-3": "No building track record.",
+      "4-6": "Some building, not clearly relevant.",
+      "7-10": "Relevant shipped work, hackathon wins, or a demo offer that matches the brand's problem."
+    },
+    "positive_signals": ["hackathon wins", "users or stars on a project", "offers a demo", "already prototyped on the brand's product"],
+    "negative_signals": ["no projects", "only theory"],
+    "heuristic_features": [
+      { "field": "has_shipped", "weight": 3 },
+      { "field": "offers_demo", "weight": 3 },
+      { "field": "is_engineer", "weight": 2 },
+      { "field": "answer_quality", "weight": 2 }
+    ],
+    "outcome_label": "shipped_winning_project",
+    "owner_role": "engineer",
+    "followup_template": "Invite them to a paid build challenge or pilot project. Reference their demo or project.",
+    "color": "#0EA5E9"
+  },
+  {
+    "id": "pipeline",
+    "name": "Pipeline",
+    "description": "People whose company could buy from the brand.",
+    "scorer_question": "Could this person or their company become a customer of this brand, and can they influence the purchase?",
+    "rubric": {
+      "0-3": "Not a plausible buyer (student, wrong company type, competitor).",
+      "4-6": "Plausible company but low seniority or no stated need.",
+      "7-10": "Decision maker at a fitting company who describes a concrete pain the brand solves."
+    },
+    "positive_signals": ["describes a concrete pain", "actively evaluating tools", "decision-making title", "company of 11-1000 people", "recently raised or scaling team"],
+    "negative_signals": ["student", "works for a competitor", "just networking"],
+    "heuristic_features": [
+      { "field": "is_senior", "weight": 3 },
+      { "field": "mid_size_company", "weight": 2 },
+      { "field": "mentions_pain", "weight": 4 },
+      { "field": "is_student", "weight": -3 }
+    ],
+    "outcome_label": "became_customer",
+    "owner_role": "AE",
+    "followup_template": "Offer a short call about the pain they described, with the booking link https://cal.com/demo-brand/intro.",
+    "color": "#16A34A"
+  },
+  {
+    "id": "reach",
+    "name": "Brand / reach",
+    "description": "People who will amplify the brand to an audience.",
+    "scorer_question": "Will this person meaningfully amplify the brand (audience, community, content)?",
+    "rubric": {
+      "0-3": "No audience or community role.",
+      "4-6": "Some public presence.",
+      "7-10": "Runs a community, newsletter, podcast or has a large engaged following."
+    },
+    "positive_signals": ["runs a community", "newsletter or podcast", "follower numbers stated", "has an X handle"],
+    "negative_signals": ["no public presence"],
+    "heuristic_features": [
+      { "field": "is_community_or_media", "weight": 5 },
+      { "field": "has_x_handle", "weight": 2 },
+      { "field": "mentions_audience_size", "weight": 3 }
+    ],
+    "outcome_label": "posted_about_brand",
+    "owner_role": "marketing",
+    "followup_template": "Ask if they'd like to co-host, write about, or feature something from the event. Offer early access or content.",
+    "color": "#EA580C"
+  }
+]
