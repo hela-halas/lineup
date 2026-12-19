@@ -45,7 +45,7 @@ export function flags(a: any) {
     return [a.incomplete ? "Incomplete application" : "", a.junk ? "Junk answer" : "", a.duplicate ? '<button data-link="' + esc(a.duplicate) + '">Possible duplicate · ' + (a.archived ? "archived" : "current") + '</button>' : ""].filter(Boolean).join(" ");
 }
 import { screen, rank, refreshRanking, redistribute, signals, isPriority } from "../lib/heuristic.ts";
-export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, Papa: any, initialPage="",home?:()=>void) {
+export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, Papa: any, initialPage="",home?:()=>void,navigate?:(page:string)=>void) {
     const pending = () => d.rows.filter(a => a.decision && a.sync !== "Synced ✓");
     async function sync() {
         const rows = pending();
@@ -317,7 +317,8 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
         return `<div class="scroll"><table class="review-table applicant-table" aria-label="Applicant ranking and host decisions"><thead><tr><th class="col-rank" scope="col">#</th><th class="col-applicant" scope="col">Applicant</th><th class="col-verdict" scope="col">Verdict · host review</th><th class="col-secondary col-city" scope="col">City</th><th class="col-total" scope="col">Total</th>${P.map(p => `<th class="col-pillar" scope="col" style="--pillar-color:${p.color}"><i class="pillar-dot" style="background:${p.color}" aria-hidden="true"></i>${esc(p.name)}</th>`).join("")}<th class="col-suggestion" scope="col">Suggestion</th><th class="col-decision" scope="col">Decision</th><th class="col-secondary col-sync" scope="col">Sync</th><th class="col-secondary col-owner" scope="col">Owner</th></tr></thead><tbody>${rows.map(a => `<tr class="${highlights.has(a.id)?"arrived":a.id===selected?"selected":""}" data-id="${esc(a.id)}" id="${esc(a.id)}" aria-selected="${a.id===selected}"><td class="col-rank">${a.rank || "–"}</td><td class="col-applicant"><div class="applicant-cell">${personAvatar(a.name || a.email)}<div class="applicant-info"><div class="applicant-name"><b>${esc(a.name || a.email)}</b>${highlights.has(a.id)?'<span class="accept new-label">New</span>':""}${isPriority(a,E)?'<span class="priority-label">Priority</span>':""}</div><small class="applicant-company" title="${esc([a.title, a.company].filter(Boolean).join(" @ "))}">${esc([a.title, a.company].filter(Boolean).join(" @ "))}</small><div class="row-flags">${flags(a)}</div><small class="source-label">Self-reported${a.sector?" · "+esc(a.sector):""}</small></div></div></td><td class="why col-verdict">${d.screened?`<div class="verdict-line"><span class="verdict ${esc(a.suggestion||"")}">${esc(a.verdict)}</span><small>${esc(a.confidence)} confidence</small></div><small class="verdict-reason" title="${esc(a.reasons[0])}">${esc(a.reasons[0])}</small>`:"–"}</td><td class="col-secondary col-city">${esc(a.city)}</td><td class="col-total" title="${esc(a.reason)}"><b class="fit-score">${a.total?.toFixed(1) ?? "–"}</b><small class="score-source">${a.total != null ? esc(a.source) : ""}</small></td>${P.map(p => { const s = a.scores?.[p.id]; return `<td class="col-pillar pillar-score" style="--pillar-color:${p.color}" title="${esc(s ? s.reason + " · “" + s.evidence + "”" : "")}">${s?.final != null ? `<div class="score-cell"><span class="score-bar" aria-hidden="true"><i style="width:${s.final * 10}%;background:${p.color}"></i></span><span class="score-value">${s.final.toFixed(1)}</span></div>` : '<span class="score-unknown">–</span>'}</td>`; }).join("")}<td class="col-suggestion">${a.suggestion ? `<span class="suggestion ${esc(a.suggestion)}">Suggest ${esc(a.suggestion)}</span>` : `<small class="eligibility-failure">${esc(a.failure)}</small>`}</td><td class="col-decision">${a.decision ? `<span class="decision ${esc(a.decision)}">${tabs[a.decision]}</span>` : a.imported?`<span class="decision imported">${esc(a.platform_status)}</span>`:'<span class="decision-pending">–</span>'}</td><td class="col-secondary col-sync">${a.sync === "Failed" ? btn("sync", "Failed · Retry", "sync-retry") : esc(a.sync || "–")}</td><td class="col-secondary col-owner">${esc(a.owner?.name || "–")}</td></tr>`).join("")}</tbody></table></div>`;
     }
     function render() {
-        root.innerHTML = `<header class="app-header"><div class="header-inner"><b class="logo">${lineupStar(32)}<span>Lineup</span></b><nav class="main-nav" aria-label="Main navigation">${home?btn("events",uiIcon("arrow-left")+"Events","nav-button events-back"):""}${Object.entries({ setup: "Setup", screen: "Review", train: "Model", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, uiIcon({setup:"setup",screen:"review",train:"model",followup:"followup"}[k])+`<span>${v}</span>`, "nav-button"+(page === k ? " active" : ""), page === k ? 'aria-current="page"' : "")).join("")}</nav><div class="header-context"><span class="context-event" title="${esc(E.event_name)}">${uiIcon("calendar")}<small>${esc(E.event_name)}</small></span>${page === "screen" ? btn("sync", uiIcon("sync")+"Sync " + pending().length + " decisions to Luma", "primary sync-primary") : ""}</div></div></header><main class="workspace page-${esc(page)}">${d.demo ? `<p class="demo-notice">${uiIcon("info")}Temporary storage · changes may be lost when this session ends</p>` : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer class="app-footer">Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
+        if(signal.aborted)return
+        root.innerHTML = `<header class="app-header"><div class="header-inner"><button class="logo home-logo" data-action="events" aria-label="Lineup · Back to Events">${lineupStar(32)}<span>Lineup</span></button><nav class="main-nav" aria-label="Main navigation">${home?btn("events",uiIcon("arrow-left")+"Events","nav-button events-back"):""}${Object.entries({ setup: "Setup", screen: "Review", train: "Learning", followup: "Follow-ups" }).map(([k, v]) => btn("go:" + k, uiIcon({setup:"setup",screen:"review",train:"model",followup:"followup"}[k])+`<span>${v}</span>`, "nav-button"+(page === k ? " active" : ""), page === k ? 'aria-current="page"' : "")).join("")}</nav><div class="header-context"><span class="context-event" title="${esc(E.event_name)}">${uiIcon("calendar")}<small>${esc(E.event_name)}</small></span>${page === "screen" ? btn("sync", uiIcon("sync")+"Sync " + pending().length + " decisions to Luma", "primary sync-primary") : ""}</div></div></header><main class="workspace page-${esc(page)}">${d.demo ? `<p class="demo-notice">${uiIcon("info")}Temporary storage · changes may be lost when this session ends</p>` : ""}${page === "setup" ? setup() : page === "train" ? model() : page === "followup" ? board() : review()}</main><footer class="app-footer">Built at the Codex for GTM Engineering Hackathon, Warsaw, 19 Dec 2026.</footer>`;
     }
     function decisionFeedback(a, k) {
         if (a.decision !== k || typeof window === "undefined" || typeof root.insertAdjacentHTML !== "function") return;
@@ -381,7 +382,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
             render();
             return;
         }
-        if(el.dataset.action==="events"){await saving;home?.();return}
+        if(el.dataset.action==="events")return home?.()
         const [act, ...args] = (el.dataset.action || "").split(":"), id = args.join(":");
         try {
             if(act==="copy"||act==="keep"){
@@ -480,8 +481,7 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
                 selected = "";
             }
             persist();
-            if (!d.standalone&&location.protocol !== "file:")
-                history.replaceState(null, "", "/"+page+(d.meta?"?event="+encodeURIComponent(d.meta.id):""));
+            if(!signal.aborted&&(act==="go"||act==="screen"))navigate?.(page)
         }
         catch (error) {
             alert(error.message);
@@ -587,4 +587,5 @@ export function mount(root: HTMLElement, d: any, api: any, signal: AbortSignal, 
     for(const a of d.rows)if(a.receivedAt&&a.receivedAt>(d.lastVisit||0))highlights.add(a.id)
     if(d.meta){d.lastVisit=Date.now();persist()}
     render();
+    return ()=>saving;
 }

@@ -94,3 +94,23 @@ await action("events")
 assert.match(root.innerHTML,/1 new since last visit/)
 assert.equal(calls,0)
 console.log('Offline simulation, highlight and visit badge OK')
+
+const loc={protocol:'file:',hash:'#/setup?event=warsaw'}
+const stack=[loc.hash]
+let at=0,pop
+globalThis.window={addEventListener(type,fn){if(type==='popstate')pop=fn}}
+globalThis.history={pushState(_,__,hash){stack.splice(++at,Infinity,hash);loc.hash=hash}}
+new Function('document','location','localStorage','confirm','alert',code)(doc,loc,{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},()=>true,msg=>{throw Error(msg)})
+await new Promise(r=>setImmediate(r))
+assert.match(root.innerHTML,/page-setup/)
+for(const page of ['screen','train','train','followup'])await action('go:'+page)
+assert.equal(stack.length,4)
+loc.hash=stack[--at];await pop()
+assert.match(root.innerHTML,/page-train/)
+assert.match(root.innerHTML,/>Learning</)
+loc.hash=stack[++at];await pop()
+assert.match(root.innerHTML,/page-followup/)
+await action('events')
+assert.equal(loc.hash,'#/')
+assert.match(root.innerHTML,/eventcard/)
+console.log('Direct link, browser history, duplicate route guard and Events return OK')

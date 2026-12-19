@@ -2,7 +2,28 @@ import {mount,esc,lineupStar} from "./workspace.ts"
 import {applyMeta,homeId,summaryFor} from "../lib/events.ts"
 const calendarOutlineIcon=(name)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${name==="arrow"?'<path d="M5 12h14m-6-6 6 6-6 6"/>':name==="pin"?'<path d="M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>':'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-11 5h2"/>'}</svg>`
 export function calendar(root,events,api,signal,Papa,covers={}){
-    let child
+    let child, flush=()=>Promise.resolve()
+    let revision=0
+    const address=(id="",page="")=>page?"/"+page+"?event="+encodeURIComponent(id):"/"
+    const path=()=>offline?(location.hash||"").slice(1)||"/":location.pathname+(location.search||"")
+    function push(id="",page=""){
+        const next=address(id,page)
+        if(next!==path()&&typeof history!=="undefined")history.pushState(null,"",offline?"#"+next:next)
+    }
+    async function route(){
+        const version=++revision
+        child?.abort()
+        root.onclick=root.onchange=root.oninput=null
+        const [pathname,query]=path().split("?")
+        const page=pathname.slice(1)
+        if(child)await flush()
+        if(signal.aborted||version!==revision)return
+        if(["setup","screen","train","followup"].includes(page)){
+            return openEvent(new URLSearchParams(query).get("event")||events[0]?.id||homeId,page)
+        }
+        if(child)try{events=await api({list:true})}catch{}
+        if(!signal.aborted&&version===revision)home()
+    }
     const offline=location.protocol==="file:"||Object.keys(covers).length>0
     const seen={}
     function visits(id){
@@ -11,7 +32,7 @@ export function calendar(root,events,api,signal,Papa,covers={}){
     function home(){
         child?.abort()
         root.oninput=root.onchange=null
-        if(!offline)history.replaceState(null,"","/")
+
         const now=Date.now()
         const eventPeriods=events.map(e=>new Date(e.start_at).getTime()>=now?"Upcoming":"Past")
         root.innerHTML=`<header class="app-header calendar-header"><div class="header-inner">
@@ -57,7 +78,7 @@ export function calendar(root,events,api,signal,Papa,covers={}){
         <p class="plusNote">Luma Plus live sync — built to Luma's documented API, not tested live.</p></main>`
         root.onclick=e=>{
             const action=e.target.closest("button")?.dataset.action
-            if(action?.startsWith("open:"))return openEvent(action.slice(5),"screen")
+            if(action?.startsWith("open:")){push(action.slice(5),"screen");return openEvent(action.slice(5),"screen")}
         }
     }
     async function openEvent(id,page){
@@ -81,18 +102,21 @@ export function calendar(root,events,api,signal,Papa,covers={}){
             Object.assign(meta,state.meta)
             seen[id]=state.rows.length
             try{localStorage.setItem("lineup-seen-"+id,JSON.stringify(seen[id]))}catch{}
-            if(!offline)history.replaceState(null,"","/"+page+"?event="+encodeURIComponent(id))
-            mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,async()=>{
-                child.abort()
-                Object.assign(meta,state.meta,{localCapacity:state.localCapacity})
-                try{events=await api({list:true})}catch{}
+            if(active.aborted)return
+            active.addEventListener("abort",()=>{
                 if(offline)Object.assign(meta,summaryFor(state.meta,state))
-                if(!signal.aborted)home()
             })
-        }catch(err){home();root.insertAdjacentHTML("afterbegin","<p>"+esc(err.message)+"</p>")}
+            flush=mount(root,state,b=>api({...b,eventId:id}),active,Papa,page,()=>{
+                push()
+                return route()
+            },next=>push(id,next))
+        }catch(err){
+            if(active.aborted)return
+            home()
+            root.insertAdjacentHTML("afterbegin","<p>"+esc(err.message)+"</p>")
+        }
     }
     signal.addEventListener("abort",()=>child?.abort())
-    const page=offline?"":location.pathname.slice(1)
-    if(page)void openEvent(new URLSearchParams(location.search).get("event")||events[0]?.id||homeId,page)
-    else home()
+    if(typeof window!=="undefined")window.addEventListener("popstate",route,{signal})
+    void route()
 }

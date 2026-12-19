@@ -743,3 +743,6 @@ main.calendar {
 .calendar .featured .event-art{display:flex;background:#F5E88E}
 .calendar .featured .eventcard{align-items:stretch}
 .calendar .featured img{width:100%;height:100%;object-fit:cover;display:block}
+
+button.home-logo,button.home-logo:hover{background:transparent;border:0;padding:0;box-shadow:none;font-weight:750}
+@media(max-width:900px){.app-header .header-context .context-event{display:flex;max-width:48vw}.app-header .header-context{flex-wrap:wrap}}
